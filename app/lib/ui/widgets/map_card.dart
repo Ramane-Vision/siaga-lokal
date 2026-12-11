@@ -62,9 +62,20 @@ class MapCard extends StatelessWidget {
                       child: const Icon(Icons.location_on, size: 44, color: kAlert),
                     ),
                   ]),
-                  const SimpleAttributionWidget(
-                    source: Text('OpenStreetMap contributors', style: TextStyle(fontSize: 11)),
-                    backgroundColor: Color(0xCCFFFFFF),
+                  // Atribusi OSM wajib (ODbL). Label sendiri agar tidak memuat awalan "flutter_map".
+                  Align(
+                    alignment: Alignment.bottomRight,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      decoration: const BoxDecoration(
+                        color: Color(0xE6FFFFFF),
+                        borderRadius: BorderRadius.only(topLeft: Radius.circular(8)),
+                      ),
+                      child: const Text(
+                        '© OpenStreetMap contributors',
+                        style: TextStyle(fontSize: 11, color: kInk),
+                      ),
+                    ),
                   ),
                 ],
               ),
