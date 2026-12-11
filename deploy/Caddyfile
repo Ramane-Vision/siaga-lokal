@@ -1,0 +1,28 @@
+# HTTPS otomatis (Let's Encrypt) bila SITE_ADDRESS berupa nama domain publik dan port 80/443 terbuka.
+# Untuk uji lokal: SITE_ADDRESS=localhost
+{$SITE_ADDRESS:localhost} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Permissions-Policy "geolocation=(self), camera=(), microphone=()"
+		-Server
+	}
+
+	# API: hanya backend Node yang memegang kunci MAGMA.
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	# Aplikasi Flutter Web (hasil build di app/build/web).
+	handle {
+		root * /srv
+		# Berkas yang menentukan versi aplikasi tidak boleh di-cache lama.
+		@fresh path /index.html /flutter_service_worker.js /flutter_bootstrap.js /version.json /manifest.json
+		header @fresh Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -2,7 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { TtlCache } from "../cache.js";
 import type { Config } from "../config.js";
-import { envelope } from "../meta.js";
+import { envelope, SAFE_POINTS_SOURCE } from "../meta.js";
+import { fetchSafePoints, safePointsQuery, SafePointsUnavailable } from "../safepoints.js";
 import { MagmaAuthError } from "../magma/auth.js";
 import { MagmaHttpError, type MagmaClient } from "../magma/client.js";
 
@@ -31,6 +32,15 @@ export function registerApiRoutes(
       magma.getJson<unknown>(`/api/public/geohazard/my-location?lat=${lat}&lng=${lng}`, { auth: false }),
     );
     return envelope(r);
+  });
+
+  // Titik kumpul terdekat + rute. Dilayani layanan C# terpisah; Node hanya memvalidasi dan menyimpan cache.
+  app.get("/api/safe-points", async (req, reply) => {
+    const q = safePointsQuery.safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: "Parameter tidak valid" });
+    const key = `safe:${q.data.lat.toFixed(3)},${q.data.lng.toFixed(3)},${q.data.radius_m},${q.data.limit}`;
+    const r = await cache.get(key, sec(cfg.CACHE_TTL_SAFEPOINTS), () => fetchSafePoints(cfg, q.data));
+    return envelope(r, SAFE_POINTS_SOURCE);
   });
 
   app.get("/api/volcano/status", async () => {
@@ -65,6 +75,9 @@ export function registerApiRoutes(
     if (err instanceof MagmaAuthError) {
       if (err.retryAfterSec) reply.header("retry-after", String(err.retryAfterSec));
       return reply.code(503).send({ error: "Autentikasi ke MAGMA belum tersedia, coba lagi nanti" });
+    }
+    if (err instanceof SafePointsUnavailable) {
+      return reply.code(503).send({ error: "Data titik kumpul belum tersedia saat ini" });
     }
     if (err instanceof MagmaHttpError) {
       if (err.retryAfterSec) reply.header("retry-after", String(err.retryAfterSec));

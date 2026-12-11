@@ -1,0 +1,31 @@
+{
+  "origin": { "lat": -7.5, "lng": 110.4 },
+  "points": [
+    {
+      "id": "node/0000001",
+      "name": "CONTOH titik kumpul A",
+      "kind": "assembly_point",
+      "lat": -7.508,
+      "lng": 110.405,
+      "distance_m": 1100,
+      "zones": [],
+      "route": {
+        "distance_m": 1350,
+        "duration_s": 980,
+        "geometry": [[-7.5, 110.4], [-7.504, 110.402], [-7.508, 110.405]]
+      }
+    },
+    {
+      "id": "node/0000002",
+      "name": null,
+      "kind": "shelter",
+      "lat": -7.495,
+      "lng": 110.43,
+      "distance_m": 3200,
+      "zones": [{ "type": "earthquake", "label": "CONTOH teks dari MAGMA", "level": "Rendah" }],
+      "route": null
+    }
+  ],
+  "attribution": ["© OpenStreetMap contributors (ODbL)", "Rute: OSRM"],
+  "generated_at": "2026-12-12T03:00:00Z"
+}

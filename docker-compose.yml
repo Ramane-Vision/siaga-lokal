@@ -1,0 +1,44 @@
+# Jalankan: SITE_ADDRESS=siaga.contoh.id docker compose up -d --build
+# Prasyarat: backend/.env terisi, dan aplikasi web sudah dibangun (scripts/build-web.sh).
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: backend/.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8080"
+    volumes:
+      # Token MAGMA disimpan agar restart tidak menghabiskan jatah login 1x/jam.
+      - magma_cache:/app/.cache
+    expose:
+      - "8080"
+    restart: unless-stopped
+
+  # Layanan titik aman (C#) ditambahkan di sini setelah jadi:
+  # safepoints:
+  #   build: ./safepoints
+  #   environment: { NODE_BASE_URL: http://backend:8080 }
+  #   env_file: backend/.env   # memuat INTERNAL_KEY
+
+  web:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./app/build/web:/srv:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  magma_cache:
+  caddy_data:
+  caddy_config:

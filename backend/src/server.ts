@@ -18,7 +18,12 @@ async function main(): Promise<void> {
   });
 
   await app.register(cors, { origin: cfg.CORS_ORIGINS.split(",").map((s) => s.trim()) });
-  await app.register(rateLimit, { max: 120, timeWindow: "1 minute" });
+  await app.register(rateLimit, {
+    max: 120,
+    timeWindow: "1 minute",
+    // Layanan titik aman (C#) memanggil /api/risk beberapa kali per permintaan; lewati batas bila kunci internal cocok.
+    allowList: (req) => Boolean(cfg.INTERNAL_KEY) && req.headers["x-internal-key"] === cfg.INTERNAL_KEY,
+  });
 
   const tokens = new TokenManager(cfg);
   const magma = new MagmaClient(cfg, tokens);

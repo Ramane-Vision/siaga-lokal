@@ -1,6 +1,8 @@
 import type { Fetched } from "./cache.js";
 
 export const SOURCE = "MAGMA Indonesia, PVMBG";
+export const SAFE_POINTS_SOURCE =
+  "Titik kumpul: OpenStreetMap contributors. Zona bahaya: MAGMA Indonesia, PVMBG";
 export const DISCLAIMER =
   "Siaga Lokal bukan kanal peringatan resmi PVMBG. Untuk keputusan keselamatan, rujuk magma.esdm.go.id dan arahan BPBD setempat.";
 
@@ -16,11 +18,11 @@ export interface Envelope<T> {
   meta: Meta;
 }
 
-export function envelope<T>(f: Fetched<T>): Envelope<T> {
+export function envelope<T>(f: Fetched<T>, source: string = SOURCE): Envelope<T> {
   return {
     data: f.value,
     meta: {
-      source: SOURCE,
+      source,
       fetched_at: new Date(f.fetchedAt).toISOString(),
       stale: f.stale,
       disclaimer: DISCLAIMER,

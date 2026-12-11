@@ -1,12 +1,14 @@
 {
-    "name": "siaga_lokal",
-    "short_name": "siaga_lokal",
+    "name": "Siaga Lokal",
+    "short_name": "Siaga Lokal",
+    "id": "/",
     "start_url": ".",
+    "scope": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#0B5D4B",
+    "theme_color": "#0B5D4B",
+    "description": "Bahaya geologi di sekitar lokasi Anda, dari data resmi MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi.",
+    "lang": "id",
     "prefer_related_applications": false,
     "icons": [
         {

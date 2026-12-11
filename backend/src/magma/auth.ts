@@ -29,7 +29,10 @@ export class TokenManager {
   private blockedUntil = 0;
 
   constructor(
-    private readonly cfg: Pick<Config, "MAGMA_APP_ID" | "MAGMA_SECRET_KEY" | "MAGMA_BASE_URL">,
+    private readonly cfg: Pick<Config, "MAGMA_APP_ID" | "MAGMA_SECRET_KEY" | "MAGMA_BASE_URL"> & {
+      /** Token awal opsional (env MAGMA_TOKEN) untuk server tanpa disk permanen. */
+      MAGMA_TOKEN?: string | undefined;
+    },
     private readonly cacheFile = path.resolve(".cache", "token.json"),
     private readonly now: () => number = Date.now,
     private readonly doFetch: typeof fetch = fetch,
@@ -37,13 +40,25 @@ export class TokenManager {
 
   async getToken(): Promise<string> {
     if (!this.current) this.current = await this.readFromDisk();
+    // Urutan: token di disk (hasil login/refresh terbaru) > token awal dari env > login baru.
+    if (!this.current && this.cfg.MAGMA_TOKEN) this.current = this.seedFromEnv();
     if (this.current) return this.current.token;
     return this.login();
+  }
+
+  /** loginAt = 0: waktu login asli tidak diketahui, jadi 401 boleh memicu login ulang (429 ditangani). */
+  private seedFromEnv(): StoredToken {
+    return { token: this.cfg.MAGMA_TOKEN as string, loginAt: 0 };
   }
 
   /** Dipanggil saat API menjawab 401. Login ulang hanya bila sudah lewat 1 jam sejak login terakhir. */
   async refreshAfter401(rejectedToken: string): Promise<string> {
     if (this.current && this.current.token !== rejectedToken) return this.current.token;
+    // Token di env bisa lebih baru dari yang tersimpan (mis. diganti manual): coba itu sebelum login.
+    if (this.cfg.MAGMA_TOKEN && this.cfg.MAGMA_TOKEN !== rejectedToken) {
+      this.current = this.seedFromEnv();
+      return this.current.token;
+    }
     const last = this.current?.loginAt ?? 0;
     const wait = last + LOGIN_INTERVAL_MS - this.now();
     if (wait > 0) {
