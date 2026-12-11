@@ -124,7 +124,7 @@ class _MapCardState extends State<MapCard> {
           selected: selected,
           onSelected: (_) => onTap(),
           showCheckmark: false,
-          backgroundColor: Colors.white,
+          backgroundColor: kPaper,
           selectedColor: kYellow,
           side: BorderSide(color: selected ? kInk : kLine, width: 1.5),
           shape: const StadiumBorder(),

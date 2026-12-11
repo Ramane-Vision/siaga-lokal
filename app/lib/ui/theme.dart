@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 
-/// Gaya editorial monokrom: latar putih, tinta hitam, garis 1 px, aksen kuning, biru untuk tautan.
-/// Kontras teks kecil diperiksa >= 4,5:1 terhadap putih. Tanpa logo PVMBG/ESDM/Badan Geologi.
-const Color kInk = Color(0xFF0B0B0C);
-const Color kMuted = Color(0xFF6B6F76);
-const Color kLine = Color(0xFFE3E3E6);
+/// Gaya editorial: kertas krem hangat, tinta hitam, garis 1 px, kuning sebagai aksen kecil, biru untuk tautan.
+/// Kontras teks kecil diperiksa >= 4,5:1 terhadap kertas (kPaper) dan kSoft. Tanpa logo PVMBG/ESDM/Badan Geologi.
+const Color kInk = Color(0xFF1B1B1B);
+const Color kPaper = Color(0xFFF6F5EF);
+const Color kMuted = Color(0xFF5A5850);
+const Color kLine = Color(0xFFE2E0D3);
 const Color kBlue = Color(0xFF1B6FD1);
 /// Aksen kuning dipakai sebagai isian kecil (penanda, pilihan aktif, lencana); teks di atasnya selalu kInk.
 const Color kYellow = Color(0xFFFFE600);
 const Color kAlert = Color(0xFFBF3A10);
-const Color kSoft = Color(0xFFF3F4F6);
+const Color kSoft = Color(0xFFE9E7DB);
 
 const String kFont = 'Inter';
 
@@ -57,7 +58,7 @@ ThemeData buildTheme() {
     error: kAlert,
     errorContainer: Color(0xFFFBE9E3),
     onErrorContainer: Color(0xFF5C1300),
-    surface: Colors.white,
+    surface: kPaper,
     onSurface: kInk,
     onSurfaceVariant: kMuted,
     surfaceContainerHighest: kSoft,
@@ -67,7 +68,7 @@ ThemeData buildTheme() {
   final base = ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: kFont);
   final t = base.textTheme;
   return base.copyWith(
-    scaffoldBackgroundColor: Colors.white,
+    scaffoldBackgroundColor: kPaper,
     textTheme: t.copyWith(
       titleLarge: t.titleLarge?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.5),
       titleMedium: t.titleMedium?.copyWith(fontWeight: FontWeight.w600),
@@ -79,7 +80,7 @@ ThemeData buildTheme() {
     cardTheme: CardThemeData(
       elevation: 0,
       margin: EdgeInsets.zero,
-      color: Colors.white,
+      color: kPaper,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28), side: const BorderSide(color: kLine)),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -102,7 +103,7 @@ ThemeData buildTheme() {
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: kPaper,
       showDragHandle: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     ),

@@ -15,10 +15,10 @@ class AppHeader extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: kYellow, width: 5), bottom: BorderSide(color: kLine)),
+        color: kPaper,
+        border: Border(bottom: BorderSide(color: kLine)),
       ),
-      padding: EdgeInsets.fromLTRB(24, 8 + MediaQuery.of(context).padding.top, 12, 8),
+      padding: const EdgeInsets.fromLTRB(24, 8, 12, 8),
       child: Row(
         children: [
           const _Mark(),
