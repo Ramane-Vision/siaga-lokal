@@ -23,7 +23,7 @@ class RiskData {
   bool get hasZones => zones.isNotEmpty;
 
   /// Menerima badan respons MAGMA `{success, data:{...}}` maupun isi `data` langsung.
-  /// Pemetaan field disusun dari contoh di dokumentasi; sesuaikan setelah respons nyata disampel.
+  /// Pemetaan field sudah dicocokkan dengan respons nyata `my-location` (11 Des 2026).
   factory RiskData.fromUpstream(Map<String, dynamic> body) {
     final d = (body['data'] is Map) ? Map<String, dynamic>.from(body['data'] as Map) : body;
     final zones = <HazardZone>[];
@@ -33,7 +33,7 @@ class RiskData {
       zones.add(HazardZone(
         title: 'Kawasan Rawan Bencana Gunung Api ${v['namobj'] ?? ''}'.trim(),
         detail: v['remark'] as String?,
-        level: v['indga'] != null ? 'KRB ${v['indga']}' : null,
+        level: v['indga'] != null ? 'KRB ${v['indga']}' : null, // indga = tingkat KRB 1-3 (dokumen API)
       ));
     }
     final g = d['ground_movement'];

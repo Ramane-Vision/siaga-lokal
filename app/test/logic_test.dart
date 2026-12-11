@@ -43,6 +43,27 @@ void main() {
       expect(r.zones.first.level, 'KRB 3');
     });
 
+    test('memetakan respons nyata Boyolali (tsunami null)', () {
+      final r = RiskData.fromUpstream({
+        'success': true,
+        'data': {
+          'provinsi': 'JAWA TENGAH',
+          'kab_kota': 'BOYOLALI',
+          'volcano': {'id': 254, 'namobj': 'MERAPI', 'remark': 'sering terlanda aliran awan panas', 'indga': 3},
+          'volcano_advisory': null,
+          'ground_movement': {'unsur': 'Tinggi', 'keterangan': 'Daerah yang mempunyai tingkat kerentanan tinggi', 'zona': '004'},
+          'earthquake': {
+            'kelas': 'Kawasan Rawan Bencana Gempabumi Rendah',
+            'namobj': 'Kawasan berpotensi terlanda goncangan gempabumi',
+          },
+          'tsunami': null,
+        },
+      });
+      expect(r.kabKota, 'BOYOLALI');
+      expect(r.zones.length, 3);
+      expect(r.zones.last.level, 'Kawasan Rawan Bencana Gempabumi Rendah');
+    });
+
     test('toleran terhadap field kosong', () {
       final r = RiskData.fromUpstream({'data': {}});
       expect(r.hasZones, isFalse);
