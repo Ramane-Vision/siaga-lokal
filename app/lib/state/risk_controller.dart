@@ -20,11 +20,24 @@ class RiskController extends ChangeNotifier {
   /// True bila yang tampil adalah snapshot tersimpan karena permintaan gagal.
   bool usingCache = false;
 
+  /// True selama data tersimpan sudah tampil dan versi terbaru sedang diambil.
+  bool refreshing = false;
+
   Future<void> load(SavedPlace p) async {
     place = p;
-    status = LoadStatus.loading;
     error = null;
     usingCache = false;
+
+    // Tampilkan snapshot lebih dulu (umurnya tetap terlihat di stempel), lalu segarkan.
+    final cached = await store.loadRisk(p.lat, p.lng);
+    if (place != p) return;
+    if (cached != null) {
+      envelope = cached;
+      status = LoadStatus.ready;
+      refreshing = true;
+    } else {
+      status = LoadStatus.loading;
+    }
     notifyListeners();
 
     try {
@@ -35,7 +48,6 @@ class RiskController extends ChangeNotifier {
       status = LoadStatus.ready;
     } catch (e) {
       if (place != p) return;
-      final cached = await store.loadRisk(p.lat, p.lng);
       if (cached != null) {
         // Snapshot lama selalu ditandai stale agar tidak tampil sebagai data terkini.
         envelope = cached.markStale();
@@ -47,6 +59,7 @@ class RiskController extends ChangeNotifier {
         status = LoadStatus.error;
       }
     }
+    refreshing = false;
     notifyListeners();
   }
 }

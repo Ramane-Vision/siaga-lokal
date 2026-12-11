@@ -6,6 +6,7 @@ import 'data/local_store.dart';
 import 'data/mock_repository.dart';
 import 'data/repository.dart';
 import 'services/location_service.dart';
+import 'state/latest_controller.dart';
 import 'state/risk_controller.dart';
 import 'ui/home_page.dart';
 import 'ui/theme.dart';
@@ -17,6 +18,7 @@ void main() {
     controller: RiskController(repository: repo, store: store),
     store: store,
     location: GeolocatorService(),
+    latest: LatestController(repository: repo, store: store),
   ));
 }
 
@@ -26,12 +28,14 @@ class SiagaApp extends StatelessWidget {
     required this.controller,
     required this.store,
     required this.location,
+    this.latest,
     this.showMap = true,
   });
 
   final RiskController controller;
   final LocalStore store;
   final LocationService location;
+  final LatestController? latest;
   final bool showMap;
 
   @override
@@ -41,7 +45,7 @@ class SiagaApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       themeMode: ThemeMode.light,
-      home: HomePage(controller: controller, store: store, location: location, showMap: showMap),
+      home: HomePage(controller: controller, store: store, location: location, latest: latest, showMap: showMap),
     );
   }
 }
