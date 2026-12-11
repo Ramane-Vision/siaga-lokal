@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../models/envelope.dart';
 import '../../util/time_format.dart';
+import '../theme.dart';
 
 enum BannerKind { mock, offline, stale }
 
+/// Pita tipis selebar layar di bawah bar atas. Hitam untuk mode tiruan/offline, merah untuk data lama.
 class StatusBanner extends StatelessWidget {
   const StatusBanner({super.key, required this.kind, required this.message});
 
@@ -40,25 +42,27 @@ class StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final (bg, fg, icon) = switch (kind) {
-      BannerKind.mock => (cs.tertiaryContainer, cs.onTertiaryContainer, Icons.science_outlined),
-      BannerKind.offline => (cs.secondaryContainer, cs.onSecondaryContainer, Icons.cloud_off_outlined),
-      BannerKind.stale => (cs.errorContainer, cs.onErrorContainer, Icons.history_toggle_off),
+    final (bg, icon) = switch (kind) {
+      BannerKind.mock => (kInk, Icons.science_outlined),
+      BannerKind.offline => (kInk, Icons.cloud_off_outlined),
+      BannerKind.stale => (kAlert, Icons.history_toggle_off),
     };
     return Semantics(
       liveRegion: true,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+        width: double.infinity,
+        color: bg,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: fg, size: 18),
+            Padding(padding: const EdgeInsets.only(top: 1), child: Icon(icon, color: Colors.white, size: 16)),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(message, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: fg, fontWeight: FontWeight.w700)),
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+              ),
             ),
           ],
         ),

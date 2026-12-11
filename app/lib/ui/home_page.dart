@@ -6,11 +6,12 @@ import '../data/local_store.dart';
 import '../data/presets.dart';
 import '../services/location_service.dart';
 import '../state/risk_controller.dart';
+import '../util/time_format.dart';
 import 'theme.dart';
 import 'widgets/app_header.dart';
+import 'widgets/cell.dart';
 import 'widgets/disclaimer_footer.dart';
 import 'widgets/guidance_card.dart';
-import 'widgets/landscape.dart';
 import 'widgets/map_card.dart';
 import 'widgets/risk_card.dart';
 import 'widgets/status_banner.dart';
@@ -173,39 +174,22 @@ class _HomePageState extends State<HomePage> {
                 if (p != null) await c.load(p);
               },
               child: ListView(
-                padding: EdgeInsets.only(bottom: 24 + MediaQuery.of(context).viewPadding.bottom),
+                padding: EdgeInsets.zero,
                 children: [
                   AppHeader(
                     title: kAppName,
-                    placeLabel: place?.name ?? 'Pilih lokasi',
-                    locating: _locating,
-                    onPickPlace: _pickManual,
                     onRefresh: place == null ? null : () => c.load(place),
                     onSave: _canSave ? _savePlace : null,
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ...StatusBanner.forData(
-                          isMock: c.repository.isMock,
-                          usingCache: c.usingCache,
-                          meta: env?.meta,
-                          now: now,
-                        ),
-                        if (_locationError != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Text(_locationError!, style: const TextStyle(color: kAlert, fontWeight: FontWeight.w600)),
-                          ),
-                        _body(now),
-                        const DisclaimerFooter(),
-                      ],
-                    ),
+                  ...StatusBanner.forData(
+                    isMock: c.repository.isMock,
+                    usingCache: c.usingCache,
+                    meta: env?.meta,
+                    now: now,
                   ),
-                  const SizedBox(height: 8),
-                  const Landscape(),
+                  _hero(now),
+                  _body(now),
+                  const DisclaimerFooter(),
                 ],
               ),
             ),
@@ -215,33 +199,96 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget _hero(DateTime now) {
+    final env = c.envelope;
+    final place = c.place;
+    final where = env != null ? '${env.data.kabKota}, ${env.data.provinsi}' : (place?.name ?? 'Lokasi belum dipilih');
+    final stale = env?.meta.isStale(now) ?? false;
+    final status = env == null
+        ? null
+        : 'DIPERBARUI ${relativeAge(now, env.meta.fetchedAt).toUpperCase()} · ${c.repository.isMock ? 'DATA TIRUAN' : 'SUMBER MAGMA'}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (_locating) ...[
+                const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kInk)),
+                const SizedBox(width: 8),
+              ],
+              Flexible(child: Text(where.toUpperCase(), style: eyebrowStyle(color: kInk))),
+              Text('  ·  ', style: eyebrowStyle()),
+              TextButton(
+                onPressed: _pickManual,
+                style: TextButton.styleFrom(
+                  foregroundColor: kBlue,
+                  minimumSize: const Size(48, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  textStyle: linkStyle(),
+                ),
+                child: Text(place == null ? 'Pilih lokasi' : 'Ganti'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Semantics(header: true, child: Text('Bahaya geologi\ndi sekitar Anda.', style: headlineStyle(42))),
+          const SizedBox(height: 16),
+          Container(width: 56, height: 6, color: kYellow),
+          const SizedBox(height: 16),
+          Text(
+            'Zona resmi MAGMA untuk titik lokasi Anda, ditampilkan apa adanya, lengkap dengan umur datanya.',
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: kMuted, height: 1.6),
+          ),
+          if (status != null) ...[
+            const SizedBox(height: 22),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 5),
+                  child: Container(width: 8, height: 8, decoration: BoxDecoration(color: stale ? kAlert : kInk, shape: BoxShape.circle)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text(status, style: eyebrowStyle())),
+              ],
+            ),
+          ],
+          if (_locationError != null) ...[
+            const SizedBox(height: 16),
+            Text(_locationError!, style: const TextStyle(color: kAlert, fontWeight: FontWeight.w600)),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _body(DateTime now) {
     switch (c.status) {
       case LoadStatus.idle:
         return const Padding(
-          padding: EdgeInsets.symmetric(vertical: 32),
-          child: Center(child: Text('Pilih lokasi untuk melihat bahaya geologi di sekitar Anda.')),
+          padding: EdgeInsets.fromLTRB(24, 8, 24, 40),
+          child: Text('Pilih lokasi untuk melihat bahaya geologi di sekitar Anda.'),
         );
       case LoadStatus.loading:
         return const Padding(
           padding: EdgeInsets.symmetric(vertical: 48),
-          child: Center(child: CircularProgressIndicator()),
+          child: Center(child: CircularProgressIndicator(color: kInk)),
         );
       case LoadStatus.error:
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(c.error ?? 'Terjadi kesalahan.'),
-                const SizedBox(height: 8),
-                FilledButton(
-                  onPressed: c.place == null ? null : () => c.load(c.place!),
-                  child: const Text('Coba lagi'),
-                ),
-              ],
-            ),
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(c.error ?? 'Terjadi kesalahan.'),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: c.place == null ? null : () => c.load(c.place!),
+                child: const Text('Coba lagi'),
+              ),
+            ],
           ),
         );
       case LoadStatus.ready:
@@ -250,10 +297,9 @@ class _HomePageState extends State<HomePage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            RiskCard(envelope: e, now: now),
-            const SizedBox(height: 12),
-            if (widget.showMap) ...[MapCard(lat: p.lat, lng: p.lng), const SizedBox(height: 12)],
-            GuidanceCard(isMock: c.repository.isMock),
+            Cell(label: 'Zona di titik Anda', child: RiskCard(envelope: e, now: now)),
+            if (widget.showMap) Cell(label: 'Peta lokasi', child: MapCard(lat: p.lat, lng: p.lng)),
+            Cell(label: 'Panduan tindakan', child: GuidanceCard(isMock: c.repository.isMock)),
           ],
         );
     }

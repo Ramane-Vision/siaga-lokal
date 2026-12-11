@@ -37,38 +37,24 @@ class _MapCardState extends State<MapCard> {
   @override
   Widget build(BuildContext context) {
     final point = LatLng(widget.lat, widget.lng);
-    final t = Theme.of(context).textTheme;
     final layer = _layer;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-            child: Row(children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(color: kYellow, shape: BoxShape.circle),
-                child: const Icon(Icons.map_outlined, size: 20, color: kInk),
-              ),
-              const SizedBox(width: 12),
-              Text('Peta lokasi', style: t.titleMedium),
-            ]),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 52,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              _chip('Tanpa lapisan', layer == null, () => _select(null)),
+              for (final l in _layers) _chip(l.label, layer?.id == l.id, () => _select(l)),
+            ],
           ),
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                _chip('Tanpa lapisan', layer == null, () => _select(null)),
-                for (final l in _layers) _chip(l.label, layer?.id == l.id, () => _select(l)),
-              ],
-            ),
-          ),
-          SizedBox(
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
             height: 240,
             child: Semantics(
               label: 'Peta lokasi terpilih',
@@ -125,9 +111,9 @@ class _MapCardState extends State<MapCard> {
               ),
             ),
           ),
-          if (layer != null) _layerInfo(context, layer),
-        ],
-      ),
+        ),
+        if (layer != null) _layerInfo(context, layer),
+      ],
     );
   }
 
@@ -138,9 +124,11 @@ class _MapCardState extends State<MapCard> {
           selected: selected,
           onSelected: (_) => onTap(),
           showCheckmark: false,
+          backgroundColor: Colors.white,
           selectedColor: kYellow,
-          side: BorderSide(color: selected ? kInk : kLine, width: selected ? 1.5 : 1),
-          labelStyle: TextStyle(color: kInk, fontWeight: selected ? FontWeight.w800 : FontWeight.w500),
+          side: BorderSide(color: selected ? kInk : kLine, width: 1.5),
+          shape: const StadiumBorder(),
+          labelStyle: const TextStyle(color: kInk, fontWeight: FontWeight.w600),
         ),
       );
 
@@ -149,25 +137,30 @@ class _MapCardState extends State<MapCard> {
     final small = Theme.of(context).textTheme.bodySmall?.copyWith(color: kMuted);
     final loaded = _layerLoadedAt;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+      padding: const EdgeInsets.only(top: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(layer.label, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 2),
+          Text(layer.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: -0.3, color: kInk)),
+          const SizedBox(height: 4),
           Text(layer.about, style: small),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
             'Sumber: MAGMA Indonesia, PVMBG. Lapisan dimuat langsung dari server MAGMA'
             '${loaded == null ? '' : ' (${absoluteTime(loaded)})'}.\n'
             'Bukan kanal peringatan resmi PVMBG.',
             style: small,
           ),
-          const SizedBox(height: 4),
-          TextButton.icon(
+          TextButton(
             onPressed: () => setState(() => _showLegend = !_showLegend),
-            icon: Icon(_showLegend ? Icons.expand_less : Icons.expand_more),
-            label: Text(_showLegend ? 'Sembunyikan legenda' : 'Lihat legenda'),
+            style: TextButton.styleFrom(
+              foregroundColor: kBlue,
+              minimumSize: const Size(48, 48),
+              padding: EdgeInsets.zero,
+              alignment: Alignment.centerLeft,
+              textStyle: linkStyle(),
+            ),
+            child: Text(_showLegend ? 'SEMBUNYIKAN LEGENDA ↑' : 'LIHAT LEGENDA →'),
           ),
           if (_showLegend)
             Image.network(
