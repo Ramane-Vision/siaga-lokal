@@ -8,6 +8,7 @@ import 'data/repository.dart';
 import 'services/location_service.dart';
 import 'state/risk_controller.dart';
 import 'ui/home_page.dart';
+import 'ui/theme.dart';
 
 void main() {
   final RiskRepository repo = useMockData ? MockRiskRepository() : HttpRiskRepository(kApiBase);
@@ -38,14 +39,8 @@ class SiagaApp extends StatelessWidget {
     return MaterialApp(
       title: kAppName,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0B5D4B)),
-        useMaterial3: true,
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0B5D4B), brightness: Brightness.dark),
-        useMaterial3: true,
-      ),
+      theme: buildTheme(),
+      themeMode: ThemeMode.light,
       home: HomePage(controller: controller, store: store, location: location, showMap: showMap),
     );
   }
