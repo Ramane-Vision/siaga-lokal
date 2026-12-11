@@ -25,7 +25,8 @@ class MapCard extends StatelessWidget {
               initialCenter: point,
               initialZoom: 11,
               interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.drag | InteractiveFlag.pinchZoom | InteractiveFlag.doubleTapZoom,
+                // Geser satu jari dimatikan agar halaman tetap bisa digulir lewat area peta.
+                flags: InteractiveFlag.pinchZoom | InteractiveFlag.pinchMove | InteractiveFlag.doubleTapZoom,
               ),
             ),
             children: [
