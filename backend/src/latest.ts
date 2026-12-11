@@ -6,7 +6,7 @@
 
 const NAMED_ENTITIES: Record<string, string> = {
   nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'",
-  ndash: "–", mdash: "—", deg: "°", sup2: "²", ldquo: "“", rdquo: "”", lsquo: "‘", rsquo: "’",
+  ndash: "–", mdash: "\u2014", deg: "°", sup2: "²", ldquo: "“", rdquo: "”", lsquo: "‘", rsquo: "’",
   hellip: "…", plusmn: "±",
 };
 
