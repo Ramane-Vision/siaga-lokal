@@ -1,0 +1,78 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import type { TtlCache } from "../cache.js";
+import type { Config } from "../config.js";
+import { envelope } from "../meta.js";
+import { MagmaAuthError } from "../magma/auth.js";
+import { MagmaHttpError, type MagmaClient } from "../magma/client.js";
+
+const locationQuery = z.object({
+  lat: z.coerce.number().min(-11.5).max(6.5),
+  lng: z.coerce.number().min(94.5).max(141.5),
+});
+
+export function registerApiRoutes(
+  app: FastifyInstance,
+  deps: { cfg: Config; cache: TtlCache; magma: MagmaClient },
+): void {
+  const { cfg, cache, magma } = deps;
+  const sec = (n: number) => n * 1000;
+
+  app.get("/api/health", async () => ({ ok: true }));
+
+  // Bahaya di titik pengguna (publik di MAGMA, tetap lewat backend agar ter-cache).
+  app.get("/api/risk", async (req, reply) => {
+    const q = locationQuery.safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: "lat/lng tidak valid (wilayah Indonesia)" });
+    // Pembulatan ~110 m agar permintaan berdekatan berbagi cache.
+    const lat = q.data.lat.toFixed(3);
+    const lng = q.data.lng.toFixed(3);
+    const r = await cache.get(`risk:${lat},${lng}`, sec(cfg.CACHE_TTL_LOCATION), () =>
+      magma.getJson<unknown>(`/api/public/geohazard/my-location?lat=${lat}&lng=${lng}`, { auth: false }),
+    );
+    return envelope(r);
+  });
+
+  app.get("/api/volcano/status", async () => {
+    const r = await cache.get("volcano:status-date", sec(cfg.CACHE_TTL_STATUS), () =>
+      magma.getJson<unknown>("/api/v2/volcano/list/status-date"),
+    );
+    return envelope(r);
+  });
+
+  // Kejadian terkini. Tiap sumber di-cache terpisah; kegagalan satu sumber tidak menjatuhkan yang lain.
+  app.get("/api/latest", async () => {
+    const sources = {
+      earthquake: "/api/v2/earthquake-tsunami/latest",
+      ground_movement: "/api/v2/ground-movement/latest",
+      vona: "/api/v2/volcano/vona/latest",
+    } as const;
+
+    const entries = await Promise.all(
+      Object.entries(sources).map(async ([key, p]) => {
+        try {
+          const r = await cache.get(`latest:${key}`, sec(cfg.CACHE_TTL_LATEST), () => magma.getJson<unknown>(p));
+          return [key, envelope(r)] as const;
+        } catch {
+          return [key, null] as const;
+        }
+      }),
+    );
+    return Object.fromEntries(entries);
+  });
+
+  app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof MagmaAuthError) {
+      if (err.retryAfterSec) reply.header("retry-after", String(err.retryAfterSec));
+      return reply.code(503).send({ error: "Autentikasi ke MAGMA belum tersedia, coba lagi nanti" });
+    }
+    if (err instanceof MagmaHttpError) {
+      if (err.retryAfterSec) reply.header("retry-after", String(err.retryAfterSec));
+      return reply.code(err.status === 429 ? 429 : 502).send({ error: "Layanan MAGMA tidak tersedia" });
+    }
+    // Pesan galat internal tidak dikirim ke klien.
+    const e = err instanceof Error ? err : new Error("unknown");
+    app.log.error({ err: { name: e.name, message: e.message } }, "unhandled");
+    return reply.code(500).send({ error: "Terjadi kesalahan pada server" });
+  });
+}

@@ -1,0 +1,46 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../models/envelope.dart';
+import '../models/risk.dart';
+
+abstract class RiskRepository {
+  /// True bila data berasal dari sumber tiruan, bukan MAGMA. UI wajib menampilkannya.
+  bool get isMock;
+  Future<RiskEnvelope> fetchRisk(double lat, double lng);
+}
+
+class HttpRiskRepository implements RiskRepository {
+  HttpRiskRepository(this.baseUrl, {http.Client? client}) : _client = client ?? http.Client();
+
+  final String baseUrl;
+  final http.Client _client;
+
+  @override
+  bool get isMock => false;
+
+  @override
+  Future<RiskEnvelope> fetchRisk(double lat, double lng) async {
+    final uri = Uri.parse('$baseUrl/api/risk').replace(queryParameters: {
+      'lat': lat.toStringAsFixed(5),
+      'lng': lng.toStringAsFixed(5),
+    });
+    final res = await _client.get(uri).timeout(const Duration(seconds: 15));
+    if (res.statusCode != 200) {
+      throw RepositoryException('Server menjawab ${res.statusCode}');
+    }
+    final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    return Envelope(
+      data: RiskData.fromUpstream(Map<String, dynamic>.from(json['data'] as Map)),
+      meta: Meta.fromJson(Map<String, dynamic>.from(json['meta'] as Map)),
+    );
+  }
+}
+
+class RepositoryException implements Exception {
+  RepositoryException(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}

@@ -1,0 +1,35 @@
+import cors from "@fastify/cors";
+import rateLimit from "@fastify/rate-limit";
+import Fastify from "fastify";
+import { TtlCache } from "./cache.js";
+import { loadConfig } from "./config.js";
+import { TokenManager } from "./magma/auth.js";
+import { MagmaClient } from "./magma/client.js";
+import { registerApiRoutes } from "./routes/api.js";
+
+async function main(): Promise<void> {
+  const cfg = loadConfig();
+  const app = Fastify({
+    logger: {
+      level: "info",
+      // Pastikan header otorisasi tidak pernah tercatat.
+      redact: ["req.headers.authorization", "req.headers.cookie"],
+    },
+  });
+
+  await app.register(cors, { origin: cfg.CORS_ORIGINS.split(",").map((s) => s.trim()) });
+  await app.register(rateLimit, { max: 120, timeWindow: "1 minute" });
+
+  const tokens = new TokenManager(cfg);
+  const magma = new MagmaClient(cfg, tokens);
+  const cache = new TtlCache(cfg.STALE_AFTER * 1000);
+
+  registerApiRoutes(app, { cfg, cache, magma });
+
+  await app.listen({ port: cfg.PORT, host: cfg.HOST });
+}
+
+main().catch((err: unknown) => {
+  console.error(err instanceof Error ? err.message : "Gagal memulai server");
+  process.exit(1);
+});
