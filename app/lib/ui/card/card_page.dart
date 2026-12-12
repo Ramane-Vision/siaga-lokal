@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -7,6 +8,7 @@ import '../../data/local_store.dart';
 import '../../models/risk.dart';
 import '../theme.dart';
 import '../widgets/civic_components.dart';
+import 'card_pdf.dart';
 import '../widgets/source_stamp.dart';
 import '../widgets/ui_kit.dart';
 import 'card_text.dart';
@@ -88,6 +90,15 @@ class CardPage extends StatelessWidget {
                       onPressed: () => SharePlus.instance.share(ShareParams(text: text, subject: 'Kartu Siaga Lokal: ${place.name}')),
                       icon: const Icon(Icons.ios_share_outlined, size: 18),
                       label: const Text('Bagikan ringkasan'),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => Printing.layoutPdf(
+                        name: 'kartu-siaga-${place.name}',
+                        onLayout: (_) async => Uint8List.fromList(await buildCardPdf(place, envelope)),
+                      ),
+                      icon: const Icon(Icons.print_outlined, size: 18),
+                      label: const Text('Cetak atau simpan PDF'),
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
