@@ -516,7 +516,7 @@ class _HomePageState extends State<HomePage> {
       case LoadStatus.ready:
         final e = c.envelope!;
         final p = c.place!;
-        final guidance = GuidanceCard(isMock: c.repository.isMock, left: wide && widget.showMap);
+        final guidance = GuidanceCard(isMock: c.repository.isMock, latest: widget.latest, now: now, left: wide && widget.showMap);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
