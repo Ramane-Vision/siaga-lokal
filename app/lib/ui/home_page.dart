@@ -503,10 +503,12 @@ class _HomePageState extends State<HomePage> {
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.place_outlined, size: 20),
                 const SizedBox(width: 10),
+                // Saat melebar, teks mengambil seluruh sisa ruang (Spacer membagi dua dan memotong nama di layar sempit).
                 Flexible(
+                  fit: expand ? FlexFit.tight : FlexFit.loose,
                   child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 ),
-                if (expand) const Spacer() else const SizedBox(width: 8),
+                if (!expand) const SizedBox(width: 8),
                 const Icon(Icons.expand_more, size: 20, color: kMuted),
               ],
             ),

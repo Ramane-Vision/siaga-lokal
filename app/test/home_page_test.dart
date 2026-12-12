@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:siaga_lokal/data/local_store.dart';
@@ -181,5 +182,17 @@ void main() {
     await _pump(tester, const LocationResult.ok(-7.54, 110.45));
     expect(find.textContaining('Wilayah menurut MAGMA'), findsNothing);
     expect(find.text('MAGELANG'), findsWidgets);
+  });
+
+  testWidgets('layar 320 px: nama lokasi di pil tidak terpotong', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(tester, const LocationResult.ok(-7.54, 110.45));
+
+    final text = tester.widget<Text>(find.text('Lokasi saya').first);
+    final box = tester.renderObject<RenderBox>(find.text('Lokasi saya').first);
+    final painter = TextPainter(text: TextSpan(text: 'Lokasi saya', style: text.style), textDirection: TextDirection.ltr)..layout();
+    expect(box.size.width, greaterThanOrEqualTo(painter.width - 1));
   });
 }
