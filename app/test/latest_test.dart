@@ -128,6 +128,8 @@ void main() {
       showMap: false,
     ));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Kejadian'));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.textContaining('Gempa bumi terbaru'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Gempa bumi terbaru'), findsOneWidget);
     expect(find.textContaining('M 5,0'), findsWidgets); // juga muncul di kartu panduan

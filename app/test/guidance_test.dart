@@ -12,10 +12,17 @@ Future<LatestController> _pump(WidgetTester tester, {bool failing = false}) asyn
     repository: MockRiskRepository(failing: failing, delay: Duration.zero),
     store: LocalStore(),
   );
-  await c.load();
   await tester.pumpWidget(MaterialApp(
-    home: Scaffold(body: SingleChildScrollView(child: GuidanceCard(isMock: true, latest: c, now: DateTime.now()))),
+    home: Scaffold(
+      body: SingleChildScrollView(
+        child: ListenableBuilder(
+          listenable: c,
+          builder: (_, _) => GuidanceCard(isMock: true, latest: c, now: DateTime.now()),
+        ),
+      ),
+    ),
   ));
+  c.load();
   await tester.pumpAndSettle();
   return c;
 }
@@ -35,9 +42,10 @@ void main() {
     expect(find.text('Muat ulang rekomendasi'), findsOneWidget);
   });
 
-  testWidgets('tanpa pengendali: tampil memuat, tidak error', (tester) async {
+  testWidgets('tanpa pengendali: pesan tetap, tanpa spinner', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: GuidanceCard(isMock: true))));
-    expect(find.textContaining('Memuat rekomendasi resmi'), findsOneWidget);
+    expect(find.textContaining('belum tersedia'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

@@ -48,7 +48,10 @@ class GuidanceCard extends StatelessWidget {
   Widget _content(BuildContext context, TextTheme t) {
     final l = latest;
     final muted = t.bodyMedium?.copyWith(color: kMuted);
-    if (l == null || l.status == LoadStatus.idle || l.status == LoadStatus.loading) {
+    if (l == null) {
+      return Text('Rekomendasi resmi belum tersedia.', style: muted);
+    }
+    if (l.status == LoadStatus.idle || l.status == LoadStatus.loading) {
       return Semantics(
         liveRegion: true,
         child: Row(

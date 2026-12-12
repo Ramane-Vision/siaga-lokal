@@ -82,7 +82,7 @@ void main() {
       addTearDown(tester.view.reset);
       await _pump(tester, const LocationResult.ok(-7.54, 110.45));
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('Bahaya geologi di sekitar Anda'), findsOneWidget);
+      expect(find.text('ZONA DI LOKASI ANDA'), findsOneWidget);
       expect(find.textContaining('Bukan kanal peringatan resmi PVMBG'), findsWidgets);
     });
   }
@@ -94,14 +94,16 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await _pump(tester, const LocationResult.ok(-7.54, 110.45), showMap: true);
+    await tester.tap(find.text('Peta'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Peta lokasi'.toUpperCase()), findsOneWidget);
   });
 
   testWidgets('jenis bahaya tercatat ditandai di diagram hero', (tester) async {
     await _pump(tester, const LocationResult.ok(-7.54, 110.45)); // Magelang: gunung api + gerakan tanah
-    expect(find.text('TERCATAT'), findsNWidgets(2));
-    expect(find.text('TIDAK TERCATAT'), findsNWidgets(2));
+    expect(find.text('Tercatat'), findsNWidgets(2));
+    expect(find.text('Tidak tercatat'), findsNWidgets(2));
   });
 
   for (final size in const [Size(390, 844), Size(1280, 900)]) {
@@ -120,6 +122,8 @@ void main() {
         showMap: false,
       ));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Kejadian'));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('KEJADIAN TERBARU'), findsOneWidget);
     });
@@ -127,12 +131,13 @@ void main() {
 
   testWidgets('titik pasang fitur terpasang', (tester) async {
     await _pump(tester, const LocationResult.ok(-7.54, 110.45));
+    await tester.tap(find.text('Kejadian'));
+    await tester.pumpAndSettle();
+    expect(find.byType(VolcanoStatusSection), findsOneWidget);
+    await tester.tap(find.text('Siaga'));
+    await tester.pumpAndSettle();
     expect(find.byType(SafePointsSection), findsOneWidget);
     expect(find.byType(CardEntry), findsOneWidget);
-    expect(find.byType(VolcanoStatusSection), findsOneWidget);
-    // Masih kosong: tinggi nol, jadi tampilan tidak berubah.
-    expect(tester.getSize(find.byType(SafePointsSection)).height, 0);
-    expect(tester.getSize(find.byType(CardEntry)).height, 0);
   });
 
   testWidgets('overlay pemodelan diberi label bukan tingkat KRB dan tanpa pil level', (tester) async {
