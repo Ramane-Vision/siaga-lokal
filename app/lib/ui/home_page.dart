@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
@@ -463,7 +465,8 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 16),
             LayoutBuilder(builder: (context, box) {
               const gap = 10.0;
-              final w = (box.maxWidth - gap) / 2;
+              // Saat pindah dari tab Peta, Android bisa melayout sekali dengan lebar 0.
+              final w = math.max(0.0, (box.maxWidth - gap) / 2);
               return Wrap(
                 spacing: gap,
                 runSpacing: gap,
