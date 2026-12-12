@@ -1,87 +1,131 @@
 import 'package:flutter/material.dart';
 
-/// Identitas visual mengikuti nuansa materi publik kegiatan (kuning cerah + hitam arang).
+/// Identitas visual: putih bersih, hitam tinta, garis tipis 1 px, tipografi tebal dengan jarak huruf
+/// rapat untuk judul (mengikuti ref/WEB-DESIGN.pdf). Warna hanya jadi aksen kecil.
 /// Hanya warna dan gaya: tidak ada logo PVMBG/ESDM/Badan Geologi (aturan panitia).
-const Color kYellow = Color(0xFFFFE600);
-const Color kInk = Color(0xFF1B1B1B);
-const Color kPaper = Color(0xFFF6F5EF);
-const Color kLine = Color(0xFFE2E0D3);
-const Color kMuted = Color(0xFF5A5850);
-const Color kAlert = Color(0xFFD9481C);
+const Color kInk = Color(0xFF0B0B0C);
+const Color kMuted = Color(0xFF63676E); // 5.6:1 di atas putih
+const Color kLine = Color(0xFFE3E3E6);
+const Color kSoft = Color(0xFFF6F6F7);
+const Color kBlue = Color(0xFF1760C4); // tautan
+const Color kTeal = Color(0xFF0B7A6E); // label kecil di atas judul
+const Color kAlert = Color(0xFFC2410C); // khusus penanda zona
+const Color kPaper = Colors.white;
 
-/// Gaya judul tebal miring seperti materi kegiatan.
-TextStyle displayStyle(double size, {Color color = kInk}) => TextStyle(
+/// Lebar mulai tata letak desktop, dan lebar maksimum isi.
+const double kWide = 900;
+const double kMaxContent = 1120;
+
+const String kFont = 'Inter';
+
+/// Judul besar: tebal, jarak huruf -5% ukuran, baris rapat.
+TextStyle headlineStyle(double size, {Color color = kInk}) => TextStyle(
+      fontFamily: kFont,
       fontSize: size,
-      fontWeight: FontWeight.w900,
-      fontStyle: FontStyle.italic,
-      letterSpacing: 0.6,
-      height: 1.1,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -size * 0.05,
+      height: 0.98,
       color: color,
     );
+
+/// Judul kartu/sel: regular-medium, rapat.
+TextStyle titleStyle(double size, {Color color = kInk, FontWeight weight = FontWeight.w500}) => TextStyle(
+      fontFamily: kFont,
+      fontSize: size,
+      fontWeight: weight,
+      letterSpacing: -size * 0.025,
+      height: 1.18,
+      color: color,
+    );
+
+/// Label kecil huruf kapital berjarak lebar. Pemanggil yang memanggil `.toUpperCase()`.
+TextStyle eyebrowStyle({Color color = kInk, FontWeight weight = FontWeight.w700, double size = 11}) => TextStyle(
+      fontFamily: kFont,
+      fontSize: size,
+      fontWeight: weight,
+      letterSpacing: size * 0.18,
+      height: 1.3,
+      color: color,
+    );
+
+/// Margin samping isi: lebih lega di layar lebar.
+double gutterFor(double width) => width >= kWide ? 36 : 20;
 
 ThemeData buildTheme() {
   const scheme = ColorScheme.light(
     primary: kInk,
     onPrimary: Colors.white,
-    primaryContainer: kYellow,
-    onPrimaryContainer: kInk,
-    secondary: kYellow,
-    onSecondary: kInk,
-    secondaryContainer: Color(0xFFFFF4A8),
-    onSecondaryContainer: kInk,
-    tertiaryContainer: Color(0xFFE9E7DB),
-    onTertiaryContainer: kInk,
-    error: kAlert,
-    errorContainer: Color(0xFFFFDAD2),
-    onErrorContainer: Color(0xFF5C1300),
-    surface: kPaper,
+    secondary: kBlue,
+    onSecondary: Colors.white,
+    surface: Colors.white,
     onSurface: kInk,
     onSurfaceVariant: kMuted,
-    surfaceContainerHighest: Color(0xFFECEADF),
-    outline: Color(0xFF8A877A),
+    surfaceContainerHighest: kSoft,
+    outline: Color(0xFFB9B9BF),
     outlineVariant: kLine,
+    error: kAlert,
+    onError: Colors.white,
+    errorContainer: Color(0xFFFFF1EA),
+    onErrorContainer: Color(0xFF7A2606),
+    tertiaryContainer: kSoft,
+    onTertiaryContainer: kInk,
+    secondaryContainer: kSoft,
+    onSecondaryContainer: kInk,
   );
-  final base = ThemeData(colorScheme: scheme, useMaterial3: true);
+  final base = ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: kFont);
   final t = base.textTheme;
   return base.copyWith(
-    scaffoldBackgroundColor: kPaper,
+    scaffoldBackgroundColor: Colors.white,
     textTheme: t.copyWith(
-      titleLarge: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.2),
-      titleMedium: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-      labelSmall: t.labelSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.0),
-      bodyMedium: t.bodyMedium?.copyWith(height: 1.45),
-      bodySmall: t.bodySmall?.copyWith(height: 1.4),
+      titleLarge: t.titleLarge?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.5),
+      titleMedium: t.titleMedium?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.2),
+      titleSmall: t.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+      labelSmall: t.labelSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 1.6),
+      bodyMedium: t.bodyMedium?.copyWith(height: 1.55),
+      bodySmall: t.bodySmall?.copyWith(height: 1.5),
     ),
-    cardTheme: CardThemeData(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: kLine),
-      ),
-    ),
+    dividerTheme: const DividerThemeData(color: kLine, thickness: 1, space: 1),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: kInk, linearTrackColor: kLine),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: kYellow,
-        foregroundColor: kInk,
+        backgroundColor: kInk,
+        foregroundColor: Colors.white,
         shape: const StadiumBorder(),
         minimumSize: const Size(48, 48),
-        textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w700, fontSize: 14),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: kInk,
-        side: const BorderSide(color: kInk, width: 1.5),
+        side: const BorderSide(color: Color(0xFFD4D4D8)),
         shape: const StadiumBorder(),
         minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600, fontSize: 14),
       ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: kBlue,
+        minimumSize: const Size(48, 48),
+        textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600, fontSize: 14),
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(foregroundColor: kInk, minimumSize: const Size(48, 48)),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    ),
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: kInk,
+      contentTextStyle: TextStyle(fontFamily: kFont, color: Colors.white, fontSize: 14),
+      behavior: SnackBarBehavior.floating,
     ),
   );
 }

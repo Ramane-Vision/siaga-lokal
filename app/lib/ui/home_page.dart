@@ -5,15 +5,16 @@ import '../app_info.dart';
 import '../data/local_store.dart';
 import '../data/presets.dart';
 import '../services/location_service.dart';
+import '../util/time_format.dart';
 import '../state/risk_controller.dart';
 import 'theme.dart';
-import 'widgets/app_header.dart';
 import 'widgets/disclaimer_footer.dart';
 import 'widgets/guidance_card.dart';
-import 'widgets/landscape.dart';
 import 'widgets/map_card.dart';
 import 'widgets/risk_card.dart';
+import 'widgets/hazard_orbit.dart';
 import 'widgets/status_banner.dart';
+import 'widgets/ui_kit.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -83,13 +84,15 @@ class _HomePageState extends State<HomePage> {
     final picked = await showModalBottomSheet<SavedPlace>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: 560),
       builder: (sheetContext) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
           children: [
             ListTile(
-              leading: const Icon(Icons.my_location),
+              leading: const Icon(Icons.my_location, color: kInk),
               title: const Text('Gunakan lokasi saya'),
               onTap: () {
                 Navigator.pop(sheetContext);
@@ -100,7 +103,7 @@ class _HomePageState extends State<HomePage> {
               _sheetHeading('TERSIMPAN'),
               for (var i = 0; i < _places.length; i++)
                 ListTile(
-                  leading: const Icon(Icons.bookmark),
+                  leading: const Icon(Icons.bookmark_outline, color: kInk),
                   title: Text(_places[i].name),
                   trailing: IconButton(
                     tooltip: 'Hapus ${_places[i].name}',
@@ -117,7 +120,7 @@ class _HomePageState extends State<HomePage> {
             _sheetHeading('CONTOH LOKASI'),
             for (final p in kPresetPlaces)
               ListTile(
-                leading: const Icon(Icons.place_outlined),
+                leading: const Icon(Icons.place_outlined, color: kInk),
                 title: Text(p.name),
                 onTap: () => Navigator.pop(sheetContext, p),
               ),
@@ -133,7 +136,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _sheetHeading(String text) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Text(text, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: kMuted)),
+        child: Eyebrow(text, color: kMuted, weight: FontWeight.w500),
       );
 
   Future<void> _savePlace() async {
@@ -159,55 +162,58 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final now = widget.clock();
-    final env = c.envelope;
-    final place = c.place;
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= kWide;
+    final inset = wide ? 24.0 : 0.0;
+    final page = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _topBar(wide),
+        ...StatusBanner.forData(
+          isMock: c.repository.isMock,
+          usingCache: c.usingCache,
+          meta: c.envelope?.meta,
+          now: now,
+        ),
+        _hero(wide, now),
+        _body(now),
+        const DisclaimerFooter(),
+      ],
+    );
     return Scaffold(
+      backgroundColor: wide ? kSoft : Colors.white,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: RefreshIndicator(
-              onRefresh: () async {
-                final p = c.place;
-                if (p != null) await c.load(p);
-              },
-              child: ListView(
-                padding: EdgeInsets.only(bottom: 24 + MediaQuery.of(context).viewPadding.bottom),
-                children: [
-                  AppHeader(
-                    title: kAppName,
-                    placeLabel: place?.name ?? 'Pilih lokasi',
-                    locating: _locating,
-                    onPickPlace: _pickManual,
-                    onRefresh: place == null ? null : () => c.load(place),
-                    onSave: _canSave ? _savePlace : null,
+        child: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            color: kInk,
+            onRefresh: () async {
+              final p = c.place;
+              if (p != null) await c.load(p);
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(inset, inset, inset, inset + MediaQuery.of(context).viewPadding.bottom),
+              children: [
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: kMaxContent),
+                    child: wide
+                        ? Container(
+                            clipBehavior: Clip.antiAlias,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              border: Border.all(color: kLine),
+                              borderRadius: BorderRadius.circular(22),
+                              boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 60, offset: Offset(0, 28), spreadRadius: -30)],
+                            ),
+                            child: page,
+                          )
+                        : page,
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ...StatusBanner.forData(
-                          isMock: c.repository.isMock,
-                          usingCache: c.usingCache,
-                          meta: env?.meta,
-                          now: now,
-                        ),
-                        if (_locationError != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Text(_locationError!, style: const TextStyle(color: kAlert, fontWeight: FontWeight.w600)),
-                          ),
-                        _body(now),
-                        const DisclaimerFooter(),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Landscape(),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -215,45 +221,255 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _body(DateTime now) {
-    switch (c.status) {
-      case LoadStatus.idle:
-        return const Padding(
-          padding: EdgeInsets.symmetric(vertical: 32),
-          child: Center(child: Text('Pilih lokasi untuk melihat bahaya geologi di sekitar Anda.')),
-        );
-      case LoadStatus.loading:
-        return const Padding(
-          padding: EdgeInsets.symmetric(vertical: 48),
-          child: Center(child: CircularProgressIndicator()),
-        );
-      case LoadStatus.error:
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(c.error ?? 'Terjadi kesalahan.'),
-                const SizedBox(height: 8),
-                FilledButton(
-                  onPressed: c.place == null ? null : () => c.load(c.place!),
-                  child: const Text('Coba lagi'),
+  // ---------- Bilah atas ----------
+
+  Widget _topBar(bool wide) {
+    final g = gutterFor(MediaQuery.sizeOf(context).width);
+    final place = c.place;
+    return Container(
+      height: 68,
+      padding: EdgeInsets.only(left: g, right: g - 8),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
+      child: Row(
+        children: [
+          const LogoMark(),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Semantics(
+                header: true,
+                child: Text(
+                  kAppName.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: eyebrowStyle(size: 12.5),
                 ),
+              ),
+            ),
+          ),
+          if (wide) ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340), child: _placePill(expand: false)),
+          const SizedBox(width: 4),
+          IconButton(
+            onPressed: place == null ? null : () => c.load(place),
+            tooltip: 'Muat ulang data',
+            icon: const Icon(Icons.refresh),
+          ),
+          if (_canSave)
+            IconButton(
+              onPressed: _savePlace,
+              tooltip: 'Simpan lokasi',
+              icon: const Icon(Icons.bookmark_add_outlined),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _placePill({required bool expand}) {
+    final label = c.place?.name ?? 'Pilih lokasi';
+    return Semantics(
+      button: true,
+      label: 'Lokasi: $label. Ketuk untuk mengganti lokasi',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.white,
+        shape: const StadiumBorder(side: BorderSide(color: Color(0xFFD4D4D8))),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: _pickManual,
+          child: Container(
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                _locating
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.place_outlined, size: 20),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                ),
+                if (expand) const Spacer() else const SizedBox(width: 8),
+                const Icon(Icons.expand_more, size: 20, color: kMuted),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------- Hero ----------
+
+  Widget _hero(bool wide, DateTime now) {
+    final width = MediaQuery.sizeOf(context).width;
+    final g = gutterFor(width);
+    final ready = c.status == LoadStatus.ready && c.envelope != null;
+    final env = ready ? c.envelope! : null;
+    final eyebrow = env != null ? '${env.data.kabKota}, ${env.data.provinsi}' : (c.place?.name ?? 'Belum ada lokasi');
+    final size = wide ? 68.0 : (width < 360 ? 38.0 : 46.0);
+
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Eyebrow(eyebrow, color: kTeal, weight: FontWeight.w500),
+        const SizedBox(height: 16),
+        Semantics(header: true, child: Text('Bahaya geologi di sekitar Anda.', style: headlineStyle(size))),
+        const SizedBox(height: 20),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Text(
+            'Zona resmi MAGMA untuk titik lokasi Anda, ditampilkan apa adanya, lengkap dengan umur datanya.',
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: kMuted, height: 1.6),
+          ),
+        ),
+        if (!wide) ...[const SizedBox(height: 24), _placePill(expand: true)],
+        if (_locationError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Semantics(
+              liveRegion: true,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.info_outline, size: 18, color: kAlert)),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(_locationError!, style: const TextStyle(color: kAlert, fontWeight: FontWeight.w600, height: 1.4))),
+                ],
+              ),
+            ),
+          ),
+        if (env != null) ...[
+          const SizedBox(height: 22),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: env.meta.isStale(now) ? kAlert : kTeal),
+              ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  '${c.repository.isMock ? 'DATA TIRUAN' : (env.meta.isStale(now) ? 'DATA LAMA' : 'DATA TERKINI')}'
+                  ' · ${relativeAge(now, env.meta.fetchedAt).toUpperCase()}',
+                  style: eyebrowStyle(color: kMuted, weight: FontWeight.w500, size: 10.5),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+
+    final orbit = HazardOrbit(zones: env?.data.zones ?? const [], loaded: env != null);
+
+    if (wide) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: g, vertical: 44),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(flex: 11, child: text),
+            const SizedBox(width: 40),
+            Expanded(flex: 10, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: orbit)),
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: EdgeInsets.fromLTRB(g, 32, g, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          text,
+          const SizedBox(height: 28),
+          Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: orbit)),
+        ],
+      ),
+    );
+  }
+
+  // ---------- Isi ----------
+
+  Widget _body(DateTime now) {
+    final wide = MediaQuery.sizeOf(context).width >= kWide;
+    switch (c.status) {
+      case LoadStatus.idle:
+        return Cell(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Eyebrow('Mulai', color: kMuted, weight: FontWeight.w500),
+              const SizedBox(height: 12),
+              Text('Tentukan lokasi untuk melihat bahaya geologi di sekitar Anda.', style: titleStyle(wide ? 28 : 22)),
+              const SizedBox(height: 22),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  FilledButton.icon(onPressed: _useGps, icon: const Icon(Icons.my_location, size: 18), label: const Text('Gunakan lokasi saya')),
+                  OutlinedButton(onPressed: _pickManual, child: const Text('Pilih dari daftar')),
+                ],
+              ),
+            ],
+          ),
+        );
+      case LoadStatus.loading:
+        return Cell(
+          child: Semantics(
+            liveRegion: true,
+            label: 'Memuat data zona',
+            child: Row(
+              children: [
+                const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4)),
+                const SizedBox(width: 14),
+                Text('Memuat data zona…', style: titleStyle(18, color: kMuted)),
+              ],
+            ),
+          ),
+        );
+      case LoadStatus.error:
+        return Cell(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Eyebrow('Terjadi kendala', color: kAlert),
+              const SizedBox(height: 12),
+              Text(c.error ?? 'Terjadi kesalahan.', style: titleStyle(wide ? 26 : 21)),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: c.place == null ? null : () => c.load(c.place!),
+                child: const Text('Coba lagi'),
+              ),
+            ],
           ),
         );
       case LoadStatus.ready:
         final e = c.envelope!;
         final p = c.place!;
+        final guidance = GuidanceCard(isMock: c.repository.isMock, left: wide && widget.showMap);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             RiskCard(envelope: e, now: now),
-            const SizedBox(height: 12),
-            if (widget.showMap) ...[MapCard(lat: p.lat, lng: p.lng), const SizedBox(height: 12)],
-            GuidanceCard(isMock: c.repository.isMock),
+            if (wide && widget.showMap)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(flex: 2, child: MapCard(lat: p.lat, lng: p.lng)),
+                    Expanded(child: guidance),
+                  ],
+                ),
+              )
+            else ...[
+              if (widget.showMap) MapCard(lat: p.lat, lng: p.lng),
+              guidance,
+            ],
           ],
         );
     }
