@@ -18,6 +18,7 @@ class MapCard extends StatefulWidget {
     this.top = true,
     this.left = false,
     this.tall = false,
+    this.onPick,
   });
 
   final double lat;
@@ -29,6 +30,9 @@ class MapCard extends StatefulWidget {
   /// Tinggi lebih besar untuk tab Peta, tempat peta adalah isi utama.
   final bool tall;
 
+  /// Dipanggil saat pengguna menekan lama di peta untuk memindahkan titik.
+  final void Function(double lat, double lng)? onPick;
+
   @override
   State<MapCard> createState() => _MapCardState();
 }
@@ -37,6 +41,13 @@ class _MapCardState extends State<MapCard> {
   MapLayerDef? _layer;
   DateTime? _layerLoadedAt;
   bool _showLegend = false;
+  bool _topo = false;
+  final _mapController = MapController();
+
+  void _zoom(double delta) {
+    final cam = _mapController.camera;
+    _mapController.move(cam.center, (cam.zoom + delta).clamp(3.0, 18.0));
+  }
 
   List<MapLayerDef> get _layers => [...kStaticLayers, forecastLayer(widget.clock())];
 
@@ -80,22 +91,26 @@ class _MapCardState extends State<MapCard> {
                     label: 'Peta lokasi terpilih',
                     child: FlutterMap(
                       key: ValueKey('${widget.lat},${widget.lng}'),
+                      mapController: _mapController,
                       options: MapOptions(
                         initialCenter: point,
                         initialZoom: 11,
+                        onLongPress: widget.onPick == null ? null : (_, p) => widget.onPick!(p.latitude, p.longitude),
                         interactionOptions: InteractionOptions(
                           // Di layar sentuh, geser satu jari dimatikan agar halaman tetap bisa digulir lewat peta.
                           // Di desktop (mouse) semua gerakan dibolehkan.
-                          flags: wide
+                          flags: (wide || widget.tall)
                               ? InteractiveFlag.all & ~InteractiveFlag.rotate
                               : InteractiveFlag.pinchZoom | InteractiveFlag.pinchMove | InteractiveFlag.doubleTapZoom,
                         ),
                       ),
                       children: [
                         TileLayer(
-                          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          key: ValueKey(_topo),
+                          urlTemplate: _topo ? 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png' : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          subdomains: _topo ? const ['a', 'b', 'c'] : const [],
                           userAgentPackageName: 'id.siagalokal.siaga_lokal',
-                          maxNativeZoom: 19,
+                          maxNativeZoom: _topo ? 17 : 19,
                         ),
                         if (layer != null)
                           Opacity(
@@ -127,7 +142,28 @@ class _MapCardState extends State<MapCard> {
                               color: Color(0xE6FFFFFF),
                               borderRadius: BorderRadius.only(topLeft: Radius.circular(8)),
                             ),
-                            child: const Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 11, color: kInk)),
+                            child: Text(
+                              _topo ? '© OpenStreetMap contributors, SRTM | © OpenTopoMap (CC-BY-SA)' : '© OpenStreetMap contributors',
+                              style: const TextStyle(fontSize: 11, color: kInk),
+                            ),
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.topRight,
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _mapButton(Icons.add, 'Perbesar peta', () => _zoom(1)),
+                                const SizedBox(height: 6),
+                                _mapButton(Icons.remove, 'Perkecil peta', () => _zoom(-1)),
+                                const SizedBox(height: 6),
+                                _mapButton(Icons.my_location_outlined, 'Kembali ke lokasi', () => _mapController.move(point, 13)),
+                                const SizedBox(height: 6),
+                                _mapButton(_topo ? Icons.map_outlined : Icons.terrain_outlined, _topo ? 'Peta jalan' : 'Peta topografi', () => setState(() => _topo = !_topo)),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -137,11 +173,34 @@ class _MapCardState extends State<MapCard> {
               ),
             ),
           ),
+          if (widget.onPick != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(g, 8, g, 0),
+              child: Text(
+                'Tekan lama di peta untuk memindahkan titik. Tombol kanan atas: zoom, kembali ke lokasi, dan ganti ke peta topografi.',
+                style: const TextStyle(fontSize: 12, color: kMuted, height: 1.4),
+              ),
+            ),
           if (layer != null) _layerInfo(context, layer, g),
         ],
       ),
     );
   }
+
+  Widget _mapButton(IconData icon, String label, VoidCallback onTap) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: Material(
+          color: Colors.white,
+          shape: const CircleBorder(side: BorderSide(color: kLine)),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(width: 44, height: 44, child: Icon(icon, size: 20, color: kInk)),
+          ),
+        ),
+      );
 
   /// Satu tombol menggantikan deretan kapsul yang terpotong di layar sempit.
   Widget _layerButton(BuildContext context, MapLayerDef? layer) => Semantics(

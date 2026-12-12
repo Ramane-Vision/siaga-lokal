@@ -207,7 +207,7 @@ class _HomePageState extends State<HomePage> {
       // Peta
       [
         _topBar(false),
-        if (ready && p != null && widget.showMap) MapCard(lat: p.lat, lng: p.lng, tall: true) else needLocation('peta zona'),
+        if (ready && p != null && widget.showMap) MapCard(lat: p.lat, lng: p.lng, tall: true, onPick: (la, ln) => c.load(SavedPlace('Titik di peta', la, ln))) else needLocation('peta zona'),
       ],
       // Kejadian
       [
