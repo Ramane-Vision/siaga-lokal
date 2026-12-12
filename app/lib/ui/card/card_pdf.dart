@@ -4,11 +4,13 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../data/local_store.dart';
 import '../../models/risk.dart';
+import '../../models/safe_point.dart';
 import '../../util/time_format.dart';
 import 'card_text.dart';
 
 /// Satu halaman A5 untuk dicetak dan ditempel di balai desa. Isi zona apa adanya dari MAGMA.
-Future<List<int>> buildCardPdf(SavedPlace place, RiskEnvelope env, {Future<pw.Font> Function(String)? loadFont}) async {
+Future<List<int>> buildCardPdf(SavedPlace place, RiskEnvelope env,
+    {SafePointsEnvelope? safe, Future<pw.Font> Function(String)? loadFont}) async {
   Future<pw.Font> font(String f) async => (loadFont ?? _asset)(f);
   final regular = await font('Regular');
   final bold = await font('Bold');
@@ -48,6 +50,8 @@ Future<List<int>> buildCardPdf(SavedPlace place, RiskEnvelope env, {Future<pw.Fo
               ),
           for (final z in d.overlays)
             pw.Text('Pemodelan, bukan tingkat KRB: ${z.title}', style: const pw.TextStyle(fontSize: 10, color: muted)),
+          if (safePointLines(safe, DateTime.now()).isNotEmpty) pw.SizedBox(height: 10),
+          for (final line in safePointLines(safe, DateTime.now())) pw.Text(line, style: const pw.TextStyle(fontSize: 10)),
           pw.Spacer(),
           pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.end,

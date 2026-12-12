@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../data/local_store.dart';
 import '../../models/risk.dart';
+import '../../models/safe_point.dart';
 import '../theme.dart';
 import '../widgets/civic_components.dart';
 import 'card_pdf.dart';
@@ -16,7 +17,7 @@ import 'card_text.dart';
 
 /// Kartu Siaga Desa: ringkasan satu layar untuk dibagikan atau diperlihatkan tanpa menjelaskan panjang.
 /// Hanya memuat apa yang MAGMA catat untuk titik ini, ditambah sumber, umur data, dan QR lokasi.
-class CardPage extends StatelessWidget {
+class CardPage extends StatefulWidget {
   const CardPage({super.key, required this.place, required this.envelope, this.clock = DateTime.now});
 
   final SavedPlace place;
@@ -24,10 +25,27 @@ class CardPage extends StatelessWidget {
   final DateTime Function() clock;
 
   @override
-  Widget build(BuildContext context) {
+  State<CardPage> createState() => _CardPageState();
+}
+
+class _CardPageState extends State<CardPage> {
+  // Dibaca dari salinan di perangkat (diisi bagian titik kumpul), jadi tetap ada saat offline.
+  late final Future<SafePointsEnvelope?> _safe = LocalStore().loadSafePoints(widget.place.lat, widget.place.lng);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<SafePointsEnvelope?>(
+        future: _safe,
+        builder: (context, snap) => _page(context, snap.data),
+      );
+
+  Widget _page(BuildContext context, SafePointsEnvelope? safe) {
+    final place = widget.place;
+    final envelope = widget.envelope;
+    final clock = widget.clock;
     final t = Theme.of(context).textTheme;
     final d = envelope.data;
-    final text = cardText(place, envelope);
+    final text = cardText(place, envelope, safe: safe, now: clock());
+    final nearest = safePointLines(safe, clock());
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -73,6 +91,13 @@ class CardPage extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text('Pemodelan, bukan tingkat KRB: ${z.title}', style: t.bodyMedium?.copyWith(color: kMuted)),
                       ),
+                    if (nearest.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      const Eyebrow('Titik kumpul', color: kMuted, weight: FontWeight.w500),
+                      const SizedBox(height: 10),
+                      Text(nearest.first, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                      for (final line in nearest.skip(1)) Text(line, style: t.bodySmall?.copyWith(color: kMuted)),
+                    ],
                     const SizedBox(height: 20),
                     const DashedDivider(),
                     const SizedBox(height: 20),
@@ -96,7 +121,7 @@ class CardPage extends StatelessWidget {
                     OutlinedButton.icon(
                       onPressed: () => Printing.layoutPdf(
                         name: 'kartu-siaga-${place.name}',
-                        onLayout: (_) async => Uint8List.fromList(await buildCardPdf(place, envelope)),
+                        onLayout: (_) async => Uint8List.fromList(await buildCardPdf(place, envelope, safe: safe)),
                       ),
                       icon: const Icon(LucideIcons.printer, size: 18),
                       label: const Text('Cetak atau simpan PDF'),

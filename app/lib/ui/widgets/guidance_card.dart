@@ -5,6 +5,7 @@ import '../../state/risk_controller.dart';
 import '../../util/time_format.dart';
 import '../motion/motion.dart';
 import '../theme.dart';
+import 'expandable_text.dart';
 import 'source_stamp.dart';
 import 'ui_kit.dart';
 
@@ -88,7 +89,7 @@ class GuidanceCard extends StatelessWidget {
           style: t.bodySmall?.copyWith(color: kMuted),
         ),
         const SizedBox(height: 14),
-        Text(text, style: t.bodyLarge?.copyWith(height: 1.55)),
+        ExpandableText(text, style: t.bodyLarge?.copyWith(height: 1.55), maxLines: 5),
         const SizedBox(height: 16),
         SourceStamp(meta: env.meta, now: clock),
       ],

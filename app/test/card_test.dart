@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:siaga_lokal/data/local_store.dart';
 import 'package:siaga_lokal/data/mock_repository.dart';
+import 'package:siaga_lokal/data/safe_points_repository.dart';
+import 'package:siaga_lokal/models/envelope.dart';
+import 'package:siaga_lokal/models/safe_point.dart';
 import 'package:siaga_lokal/ui/card/card_entry.dart';
 import 'package:siaga_lokal/ui/card/card_page.dart';
 import 'package:siaga_lokal/ui/card/card_text.dart';
@@ -20,6 +23,21 @@ void main() {
     expect(t, contains('Bukan kanal peringatan resmi PVMBG'));
     expect(t, contains('openstreetmap.org'));
     expect(t, isNot(contains(' aman')));
+  });
+
+  test('teks kartu menyertakan titik kumpul terdekat beserta zonanya', () async {
+    final env = await MockRiskRepository(delay: Duration.zero).fetchRisk(magelang.lat, magelang.lng);
+    final safe = await MockSafePointsRepository(delay: Duration.zero).fetchSafePoints(magelang.lat, magelang.lng);
+    final t = cardText(magelang, env, safe: safe);
+    expect(t, contains('Titik kumpul terdekat: CONTOH titik kumpul A'));
+    expect(t, contains('garis lurus'));
+    expect(t, contains('Bukan rekomendasi evakuasi resmi'));
+    final zoned = await MockSafePointsRepository(delay: Duration.zero).fetchSafePoints(magelang.lat, magelang.lng);
+    final withZone = zoned.data.points.firstWhere((p) => p.zones.isNotEmpty);
+    final only = Envelope(data: SafePointsData(origin: zoned.data.origin, points: [withZone], attribution: const [], generatedAt: null), meta: zoned.meta);
+    expect(cardText(magelang, env, safe: only), contains('Gempabumi (Rendah)'));
+    expect(cardText(magelang, env, safe: only), isNot(contains('CONTOH teks dari MAGMA')));
+    expect(cardText(magelang, env), isNot(contains('Titik kumpul')));
   });
 
   test('titik tanpa zona ditulis bukan jaminan keamanan', () async {
