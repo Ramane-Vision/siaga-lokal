@@ -26,6 +26,11 @@ services:
       # Opsional: daftar instance Overpass dipisah koma (dicoba berurutan) dan alamat OSRM sendiri. Kosong = bawaan.
       OVERPASS_URL: ${OVERPASS_URL:-}
       OSRM_BASE_URL: ${OSRM_BASE_URL:-}
+      # Opsional: lokasi yang dipanaskan ("lat,lng;lat,lng") agar tetap ada datanya walau Overpass publik sedang mati.
+      WARMUP_LOCATIONS: ${WARMUP_LOCATIONS:-}
+    volumes:
+      # Simpanan titik kumpul bertahan melewati restart dan gangguan Overpass.
+      - safepoints_data:/data
     expose:
       - "5080"
     depends_on:
@@ -49,6 +54,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  safepoints_data:
   magma_cache:
   caddy_data:
   caddy_config:

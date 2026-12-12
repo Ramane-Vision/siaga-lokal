@@ -32,6 +32,9 @@ export const safePointsSchema = z.object({
     .max(10),
   attribution: z.array(z.string()),
   generated_at: z.string(),
+  // Umur data titik: kapan daftar terakhir diambil dari OSM, dan apakah disajikan dari simpanan lama karena Overpass gagal.
+  fetched_at: z.string().optional(),
+  stale: z.boolean().optional(),
 });
 
 export type SafePoints = z.infer<typeof safePointsSchema>;

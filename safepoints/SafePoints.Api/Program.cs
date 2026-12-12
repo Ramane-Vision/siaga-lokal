@@ -29,7 +29,10 @@ builder.Services.AddHttpClient<IRouteClient, OsrmClient>((sp, c) =>
     c.DefaultRequestHeaders.UserAgent.ParseAdd(sp.GetRequiredService<SafePointsOptions>().UserAgent);
 });
 builder.Services.AddHttpClient<IZoneClient, NodeZoneClient>(c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<IOverpassStore>(sp =>
+    sp.GetRequiredService<SafePointsOptions>().DataDir is { } dir ? new FileOverpassStore(dir) : new NullOverpassStore());
 builder.Services.AddTransient<SafePointsService>();
+builder.Services.AddHostedService<WarmupService>();
 
 var app = builder.Build();
 _ = app.Services.GetRequiredService<SafePointsOptions>(); // gagal cepat bila INTERNAL_KEY / NODE_BASE_URL belum diatur
