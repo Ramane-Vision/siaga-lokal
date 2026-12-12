@@ -326,6 +326,22 @@ class _HomePageState extends State<HomePage> {
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(_locationError!, style: const TextStyle(color: kAlert, fontWeight: FontWeight.w600, height: 1.4)),
               ),
+            if (c.status == LoadStatus.idle) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Tentukan lokasi untuk melihat zona bahaya geologi resmi MAGMA di sekitar Anda.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: kMuted),
+              ),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  FilledButton.icon(onPressed: _useGps, icon: const Icon(Icons.my_location, size: 18), label: const Text('Gunakan lokasi saya')),
+                  OutlinedButton(onPressed: _pickManual, child: const Text('Pilih dari daftar')),
+                ],
+              ),
+            ] else ...[
             const SizedBox(height: 16),
             LayoutBuilder(builder: (context, box) {
               const gap = 10.0;
@@ -366,6 +382,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ],
               ),
+            ],
             ],
           ],
         ),
@@ -505,6 +522,7 @@ class _HomePageState extends State<HomePage> {
     final wide = MediaQuery.sizeOf(context).width >= kWide;
     switch (c.status) {
       case LoadStatus.idle:
+        if (only == 'risk') return const SizedBox.shrink();
         return Cell(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
