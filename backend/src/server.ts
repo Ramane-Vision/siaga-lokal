@@ -3,6 +3,7 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";
 import { TtlCache } from "./cache.js";
 import { loadConfig } from "./config.js";
+import { registerHttpCache } from "./http-cache.js";
 import { TokenManager } from "./magma/auth.js";
 import { MagmaClient } from "./magma/client.js";
 import { registerApiRoutes } from "./routes/api.js";
@@ -32,6 +33,8 @@ async function main(): Promise<void> {
     // Layanan titik aman (C#) memanggil /api/risk beberapa kali per permintaan; lewati batas bila kunci internal cocok.
     allowList: (req) => Boolean(cfg.INTERNAL_KEY) && req.headers["x-internal-key"] === cfg.INTERNAL_KEY,
   });
+
+  registerHttpCache(app); // ETag + Cache-Control untuk /api/risk dan /api/safe-points
 
   const tokens = new TokenManager(cfg);
   const magma = new MagmaClient(cfg, tokens);
