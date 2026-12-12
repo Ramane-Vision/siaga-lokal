@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/external_repository.dart';
 import '../../data/local_store.dart';
+import '../../data/map_layers.dart';
 import '../../data/safe_points_repository.dart';
 import '../../models/envelope.dart';
 import '../../models/geofence.dart';
@@ -39,6 +40,7 @@ class MapScreen extends StatefulWidget {
     this.store,
     this.clock = DateTime.now,
     this.opener = openExternally,
+    this.onOpenSiaga,
   });
 
   final double lat;
@@ -49,6 +51,7 @@ class MapScreen extends StatefulWidget {
   final LocalStore? store;
   final DateTime Function() clock;
   final UrlOpener opener;
+  final VoidCallback? onOpenSiaga;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -59,7 +62,6 @@ class _MapScreenState extends State<MapScreen> {
   final _sheet = DraggableScrollableController();
   late Future<Envelope<List<VolcanoZone>>>? _zones = widget.repository?.fetchZones(widget.lat, widget.lng);
   SafePointsController? _points;
-  bool _showPoints = true;
   double _collapsed = 0.18;
 
   @override
@@ -127,12 +129,12 @@ class _MapScreenState extends State<MapScreen> {
                   controller: _map,
                   zones: zones,
                   onZoneTap: (z) => _zoneSheet(z, env!.meta),
-                  markers: [if (_showPoints) for (final p in points) _pointMarker(p)],
+                  markers: [for (final p in points) _pointMarker(p)],
                 ),
               ),
               // Lompat cepat: puncak sering puluhan kilometer dari titik pengguna.
               Positioned(
-                top: 64,
+                top: kShowMagmaLayers ? 64 : 8,
                 left: 12,
                 right: 64,
                 child: Wrap(
@@ -253,27 +255,51 @@ class _MapScreenState extends State<MapScreen> {
             ),
           ),
           Text('Di sekitar ${widget.placeName}', style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          Text(
-            [
-              if (loading) 'Memuat gunung api…' else if (env != null) '${zones.length} gunung api level II ke atas dalam 100 km',
-              if (c != null && c.status == LoadStatus.ready) '${points.length} titik kumpul',
-            ].join(' · '),
-            style: muted,
-          ),
-          if (zones.isNotEmpty || points.isNotEmpty) ...[
-            const SizedBox(height: 14),
+          const SizedBox(height: 14),
+          if (loading)
+            Text('Memuat gunung api…', style: muted)
+          else if (widget.repository != null && env == null) ...[
+            Text('Data gunung api belum tersedia saat ini.', style: muted),
+            TextButton(
+              onPressed: () => setState(() {
+                _zones = widget.repository!.fetchZones(widget.lat, widget.lng);
+              }),
+              child: const Text('Coba lagi'),
+            ),
+          ] else if (env != null && zones.isEmpty)
+            Text('Tidak ada gunung api berlevel II ke atas dalam 100 km dari titik ini. Ini bukan jaminan keamanan.', style: t.bodyMedium),
+          if (c != null && c.status == LoadStatus.error) ...[
+            Text(c.error ?? 'Titik kumpul belum bisa dimuat.', style: muted),
+            TextButton(onPressed: () => c.load(widget.lat, widget.lng), child: const Text('Coba lagi')),
+          ] else if (c != null && c.status == LoadStatus.ready && points.isEmpty)
+            Text('Tidak ada titik kumpul tercatat di OpenStreetMap dalam radius ${kSafePointsRadiusM ~/ 1000} km.', style: muted),
+          if (zones.isNotEmpty || points.isNotEmpty)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (zones.isNotEmpty)
                   Expanded(
-                    child: _summary(
-                      'Gunung terdekat',
-                      zones.first.nama,
-                      _km(zones.first.distanceKm(widget.lat, widget.lng)),
-                      kAlert,
-                      () => _zoneSheet(zones.first, env!.meta),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _summary(
+                          'Gunung terdekat',
+                          '${zones.first.nama} · Level ${_roman[zones.first.level.clamp(1, 4)]}',
+                          _km(zones.first.distanceKm(widget.lat, widget.lng)),
+                          kAlert,
+                          () => _zoneSheet(zones.first, env!.meta),
+                        ),
+                        if (zones.first.contains(widget.lat, widget.lng))
+                          Text('Titik ini di dalam lingkaran', style: muted?.copyWith(color: kAlert, fontWeight: FontWeight.w700)),
+                        for (final z in zones.skip(1).take(2))
+                          InkWell(
+                            onTap: () => _zoneSheet(z, env!.meta),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Text('${z.nama} ${_roman[z.level.clamp(1, 4)]} · ${_km(z.distanceKm(widget.lat, widget.lng))}', style: muted),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 if (zones.isNotEmpty && points.isNotEmpty) const SizedBox(width: 14),
@@ -289,74 +315,23 @@ class _MapScreenState extends State<MapScreen> {
                   ),
               ],
             ),
-          ],
-          const SizedBox(height: 20),
-          if (widget.repository != null) ...[
-            const Eyebrow('Gunung api', color: kMuted),
-            const SizedBox(height: 4),
-            if (loading)
-              Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('Memuat lingkaran bahaya…', style: muted))
-            else if (env == null) ...[
-              const SizedBox(height: 8),
-              Text('Data gunung api belum tersedia saat ini.', style: muted),
-              TextButton(
-                onPressed: () => setState(() {
-                  _zones = widget.repository!.fetchZones(widget.lat, widget.lng);
-                }),
-                child: const Text('Coba lagi'),
+          if (c != null && c.repository.isMock) const Eyebrow('Data tiruan', color: kAlert),
+          if (widget.onOpenSiaga != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: kTeal),
+                onPressed: widget.onOpenSiaga,
+                icon: const Icon(LucideIcons.navigation, size: 18),
+                label: const Text('Lihat rute di Siaga'),
               ),
-            ] else ...[
-              if (zones.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text('Tidak ada gunung api berlevel II ke atas dalam 100 km dari titik ini. Ini bukan jaminan keamanan.',
-                      style: t.bodyMedium),
-                ),
-              for (final z in zones)
-                _row(
-                  icon: LucideIcons.mountain,
-                  title: '${z.nama}, Level ${_roman[z.level.clamp(1, 4)]}',
-                  detail: 'Jarak ke puncak ${_km(z.distanceKm(widget.lat, widget.lng))}',
-                  alert: z.contains(widget.lat, widget.lng) ? 'Titik ini di dalam lingkaran' : null,
-                  onTap: () => _zoneSheet(z, env.meta),
-                ),
-              if (zones.any((z) => z.radiusKm != null)) ...[const SizedBox(height: 8), Text(_circleNote, style: muted)],
-              const SizedBox(height: 10),
-              SourceStamp(meta: env.meta, now: now),
-            ],
-            const SizedBox(height: 24),
-          ],
-          if (c != null) ...[
-            Row(
-              children: [
-                const Expanded(child: Eyebrow('Titik kumpul', color: kTeal)),
-                Text('Di peta', style: muted),
-                Switch(value: _showPoints, onChanged: (v) => setState(() => _showPoints = v)),
-              ],
             ),
-            if (c.repository.isMock) const Eyebrow('Data tiruan', color: kAlert),
-            if (c.status == LoadStatus.loading || c.status == LoadStatus.idle)
-              Text('Mencari titik kumpul…', style: muted)
-            else if (c.status == LoadStatus.error) ...[
-              Text(c.error ?? 'Terjadi kesalahan.', style: muted),
-              TextButton(onPressed: () => c.load(widget.lat, widget.lng), child: const Text('Coba lagi')),
-            ] else ...[
-              if (points.isEmpty)
-                Text('Tidak ada titik kumpul tercatat di OpenStreetMap dalam radius ${kSafePointsRadiusM ~/ 1000} km.',
-                    style: t.bodyMedium),
-              for (final p in points)
-                _row(
-                  icon: LucideIcons.flag,
-                  title: p.name ?? 'Titik tanpa nama',
-                  detail: '${kindLabel(p.kind)} · ${distanceLabel(p.distanceM)} garis lurus',
-                  onTap: () => _pointSheet(p),
-                ),
-              const SizedBox(height: 8),
-              Text(_notEvacuation, style: muted),
-              const SizedBox(height: 10),
-              SourceStamp(meta: c.envelope!.meta, now: now),
-            ],
           ],
+          const SizedBox(height: 14),
+          if (zones.any((z) => z.radiusKm != null)) ...[Text(_circleNote, style: muted), const SizedBox(height: 6)],
+          if (points.isNotEmpty) ...[Text(_notEvacuation, style: muted), const SizedBox(height: 10)],
+          if (env != null) SourceStamp(meta: env.meta, now: now),
           const SizedBox(height: 12),
           const DisclaimerFooter(),
         ],
@@ -381,35 +356,6 @@ class _MapScreenState extends State<MapScreen> {
           ),
         ),
       );
-
-  Widget _row({required IconData icon, required String title, required String detail, String? alert, required VoidCallback onTap}) {
-    final t = Theme.of(context).textTheme;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: kInk),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                  Text(detail, style: t.bodySmall?.copyWith(color: kMuted)),
-                  if (alert != null) Text(alert, style: t.bodySmall?.copyWith(color: kAlert, fontWeight: FontWeight.w700)),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: kMuted),
-          ],
-        ),
-      ),
-    );
-  }
 
   Future<void> _detail(List<Widget> Function(BuildContext) children) => showModalBottomSheet<void>(
         context: context,

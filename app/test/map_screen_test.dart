@@ -55,19 +55,20 @@ void main() {
 
     await tester.tap(find.text('Puncak Merapi'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Merapi · III'));
+    await tester.tap(find.text('Merapi · Level III'));
     await tester.pumpAndSettle();
 
     expect(find.text('Level III (Siaga)'), findsOneWidget);
     expect(find.text('Rekomendasi MAGMA (12 Des 2026)'), findsOneWidget);
   });
 
-  testWidgets('panel memuat titik kumpul dengan label bukan rekomendasi resmi', (tester) async {
+  testWidgets('panel ringkas memuat gunung dan titik kumpul terdekat dengan label bukan rekomendasi resmi', (tester) async {
     await _pump(tester);
-    expect(find.textContaining('1 gunung api level II ke atas'), findsOneWidget);
+    expect(find.text('Merapi · Level III'), findsOneWidget);
     expect(find.text('Data OpenStreetMap, bukan rekomendasi evakuasi resmi.'), findsOneWidget);
-    // Tampil di ringkasan atas dan di daftar.
-    expect(find.text('CONTOH titik kumpul A'), findsNWidgets(2));
+    expect(find.text('CONTOH titik kumpul A'), findsOneWidget);
+    // Daftar lengkap ada di tab Siaga, bukan di panel peta.
+    expect(find.byType(Switch), findsNothing);
   });
 
   testWidgets('tanpa overflow dengan teks 160% di ponsel kecil', (tester) async {

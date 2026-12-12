@@ -37,14 +37,14 @@ class WeatherSection extends StatelessWidget {
 
           final rain = peakOf((h) => h.hujanMm);
           final wind = peakOf((h) => h.anginKmh);
-          Widget tile({required IconData icon, required String label, required String value, required String unit, required String note, required List<num?> series, num minTop = 1}) =>
+          Widget tile({required IconData icon, required String label, required String value, required String unit, required String note, required List<num?> series, required Color color, num minTop = 1}) =>
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(children: [
-                      Icon(icon, size: 16, color: kMuted),
+                      Icon(icon, size: 16, color: color),
                       const SizedBox(width: 6),
                       Text(label.toUpperCase(), style: eyebrowStyle(color: kMuted, weight: FontWeight.w600, size: 10.5)),
                     ]),
@@ -58,7 +58,7 @@ class WeatherSection extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(note, style: t.bodySmall?.copyWith(color: kMuted)),
                     const SizedBox(height: 10),
-                    Sparkline(values: series, minTop: minTop),
+                    Sparkline(values: series, minTop: minTop, color: color),
                     if (jam.length >= 3)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
@@ -82,6 +82,7 @@ class WeatherSection extends StatelessWidget {
               unit: 'mm',
               note: rain == null ? 'Tidak ada angka dari sumber.' : 'Tertinggi sekitar ${_clock(rain)}, peluang ${_n(rain.peluangPersen)}%.',
               series: [for (final h in jam) h.hujanMm],
+              color: kBlue,
             ),
             tile(
               icon: Icons.air_outlined,
@@ -90,6 +91,7 @@ class WeatherSection extends StatelessWidget {
               unit: 'km/j',
               note: wind == null ? 'Tidak ada angka dari sumber.' : 'Tertinggi sekitar ${_clock(wind)}, arah ${_n(wind.arahDerajat)}°.',
               series: [for (final h in jam) h.anginKmh],
+              color: kTeal,
               minTop: 10,
             ),
           ];

@@ -22,7 +22,7 @@ Future<void> _pump(WidgetTester tester, {Size size = const Size(390, 844), doubl
     home: Scaffold(
       body: SingleChildScrollView(
         child: Column(children: [
-          MapCard(lat: -7.4797, lng: 110.2177, clock: () => DateTime(2026, 12, 13, 8), tall: tall),
+          MapCard(lat: -7.4797, lng: 110.2177, clock: () => DateTime(2026, 12, 13, 8), tall: tall, showLayers: true),
           const DisclaimerFooter(),
         ]),
       ),
@@ -122,6 +122,7 @@ void main() {
       home: Scaffold(
         body: SingleChildScrollView(
           child: MapCard(
+            showLayers: true,
             lat: -7.60,
             lng: 110.45,
             tall: true,

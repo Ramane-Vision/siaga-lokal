@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// Pita proporsi satu baris. Warna hanya skala abu-abu netral (makin gelap makin tinggi levelnya)
-/// supaya tidak menambah palet tingkat bahaya sendiri (aturan 8.3).
+/// Pita proporsi satu baris. Warnanya warna baku status gunung api Indonesia
+/// (Normal hijau, Waspada kuning, Siaga oranye, Awas merah), bukan penilaian sendiri.
 class LevelRibbon extends StatelessWidget {
   const LevelRibbon({super.key, required this.title, required this.parts});
 
@@ -12,7 +12,7 @@ class LevelRibbon extends StatelessWidget {
   /// Dari level terendah ke tertinggi: (label, jumlah).
   final List<(String, int)> parts;
 
-  static const _ramp = [Color(0xFFD9D9D4), Color(0xFFA9A9A3), Color(0xFF6B6B66), Color(0xFF141413)];
+  static const _ramp = kLevelColors;
 
   @override
   Widget build(BuildContext context) {
@@ -117,8 +117,8 @@ class BubbleStrip extends StatelessWidget {
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: i == peakAt ? kInk : Colors.white,
-                                border: Border.all(color: kInk, width: i == peakAt ? 0 : 1),
+                                color: i == peakAt ? kTeal : Colors.white,
+                                border: Border.all(color: kTeal, width: i == peakAt ? 0 : 1.5),
                               ),
                               child: Text(
                                 items[i].$2 == null ? '-' : '${items[i].$2}'.replaceAll('.', ','),
