@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../app_info.dart';
 import '../data/local_store.dart';
+import '../data/safe_points_repository.dart';
 import '../data/presets.dart';
 import '../models/risk.dart';
 import '../services/location_service.dart';
@@ -28,6 +29,7 @@ class HomePage extends StatefulWidget {
     required this.store,
     required this.location,
     this.latest,
+    this.safePoints,
     this.showMap = true,
     this.clock = DateTime.now,
   });
@@ -36,6 +38,7 @@ class HomePage extends StatefulWidget {
   final LocalStore store;
   final LocationService location;
   final LatestController? latest;
+  final SafePointsRepository? safePoints;
   final bool showMap;
   final DateTime Function() clock;
 
@@ -216,7 +219,7 @@ class _HomePageState extends State<HomePage> {
         _topBar(false),
         if (ready && p != null) ...[
           GuidanceCard(isMock: c.repository.isMock, left: false),
-          SafePointsSection(lat: p.lat, lng: p.lng),
+          SafePointsSection(lat: p.lat, lng: p.lng, repository: widget.safePoints, clock: widget.clock, showMap: widget.showMap),
           CardEntry(place: p, envelope: c.envelope!),
         ] else
           needLocation('panduan dan titik kumpul'),
@@ -581,7 +584,7 @@ class _HomePageState extends State<HomePage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             RiskCard(envelope: e, now: now),
-            SafePointsSection(lat: p.lat, lng: p.lng),
+            SafePointsSection(lat: p.lat, lng: p.lng, repository: widget.safePoints, clock: widget.clock, showMap: widget.showMap),
             if (wide && widget.showMap)
               IntrinsicHeight(
                 child: Row(

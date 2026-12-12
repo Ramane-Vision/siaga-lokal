@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:siaga_lokal/data/local_store.dart';
 import 'package:siaga_lokal/data/mock_repository.dart';
+import 'package:siaga_lokal/data/safe_points_repository.dart';
 import 'package:siaga_lokal/main.dart';
 import 'package:siaga_lokal/services/location_service.dart';
 import 'package:siaga_lokal/state/latest_controller.dart';
@@ -19,13 +20,14 @@ class _FakeLocation implements LocationService {
   Future<LocationResult> current() async => result;
 }
 
-Future<void> _pump(WidgetTester tester, LocationResult loc, {MockRiskRepository? repo, bool showMap = false}) async {
+Future<void> _pump(WidgetTester tester, LocationResult loc, {MockRiskRepository? repo, bool showMap = false, SafePointsRepository? safePoints}) async {
   SharedPreferences.setMockInitialValues({});
   final store = LocalStore();
   await tester.pumpWidget(SiagaApp(
     controller: RiskController(repository: repo ?? MockRiskRepository(delay: Duration.zero), store: store),
     store: store,
     location: _FakeLocation(loc),
+    safePoints: safePoints,
     showMap: showMap,
   ));
   await tester.pumpAndSettle();
@@ -146,5 +148,20 @@ void main() {
     expect(find.text('KRB (CONTOH)'), findsOneWidget); // hanya zona tercatat yang punya level
     expect(find.textContaining('Pemodelan lahar'), findsOneWidget);
     expect(find.text('PEMODELAN, BUKAN TINGKAT KRB'), findsOneWidget);
+  });
+
+  testWidgets('titik kumpul tampil di tab Siaga (ponsel) dan di beranda desktop', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(tester, const LocationResult.ok(-7.54, 110.45), safePoints: MockSafePointsRepository(delay: Duration.zero));
+    await tester.tap(find.text('Siaga'));
+    await tester.pumpAndSettle();
+    expect(find.text('TITIK KUMPUL TERDEKAT'), findsOneWidget);
+    expect(find.text('CONTOH titik kumpul A'), findsOneWidget);
+
+    tester.view.physicalSize = const Size(1280, 900);
+    await tester.pumpAndSettle();
+    expect(find.text('TITIK KUMPUL TERDEKAT'), findsOneWidget);
   });
 }

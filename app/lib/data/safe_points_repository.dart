@@ -70,9 +70,9 @@ class MockSafePointsRepository implements SafePointsRepository {
   static const _specs = <(double, double, String, String?, bool, bool)>[
     (0.0070, 0.0040, 'assembly_point', 'CONTOH titik kumpul A', false, true),
     (-0.0120, 0.0090, 'shelter', null, true, true),
-    (0.0180, -0.0150, 'assembly_point', 'CONTOH lapangan B', false, false),
-    (-0.0210, -0.0190, 'shelter', 'CONTOH balai C', true, true),
-    (0.0260, 0.0230, 'assembly_point', 'CONTOH titik kumpul D', false, true),
+    (0.0160, -0.0130, 'assembly_point', 'CONTOH lapangan B', false, false),
+    (-0.0180, -0.0150, 'shelter', 'CONTOH balai C', true, true),
+    (0.0190, 0.0160, 'assembly_point', 'CONTOH titik kumpul D', false, true),
   ];
 
   @override
