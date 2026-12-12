@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:siaga_lokal/data/local_store.dart';
 import 'package:siaga_lokal/data/safe_points_repository.dart';
 import 'package:siaga_lokal/models/safe_point.dart';
 import 'package:siaga_lokal/ui/safe_points/safe_points_format.dart';
@@ -17,6 +19,7 @@ Future<List<Uri>> _pumpSection(
   Size size = const Size(390, 900),
   double textScale = 1,
   bool showMap = false,
+  LocalStore? store,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -34,6 +37,7 @@ Future<List<Uri>> _pumpSection(
           lat: _lat,
           lng: _lng,
           repository: repo ?? MockSafePointsRepository(delay: Duration.zero),
+          store: store,
           showMap: showMap,
           opener: (u) async {
             opened.add(u);
@@ -96,6 +100,58 @@ void main() {
       expect(find.textContaining('Tidak ada titik kumpul tercatat'), findsOneWidget);
       expect(find.textContaining('LIHAT SEMUA'), findsNothing);
     });
+  });
+
+  group('mode offline', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    // Pola tiap tes: satu kali online agar cache terisi, lalu tampilan baru dengan jaringan mati.
+    testWidgets('beranda: DATA LAMA bertanda peringatan, titik tetap tampil', (tester) async {
+      final store = LocalStore();
+      await _pumpSection(tester, store: store);
+      await tester.pumpWidget(const SizedBox());
+      await _pumpSection(tester, repo: MockSafePointsRepository(failing: true, delay: Duration.zero), store: store);
+      expect(find.textContaining('DATA LAMA'), findsOneWidget);
+      expect(find.text('CONTOH titik kumpul A'), findsOneWidget);
+      expect(find.textContaining('LIHAT SEMUA TITIK'), findsOneWidget);
+    });
+
+    testWidgets('layar penuh: catatan data lama, peta butuh koneksi, stempel DATA LAMA', (tester) async {
+      final store = LocalStore();
+      await _pumpSection(tester, store: store);
+      await tester.pumpWidget(const SizedBox());
+      await _pumpSection(tester, repo: MockSafePointsRepository(failing: true, delay: Duration.zero), store: store);
+      await _openPage(tester);
+      expect(find.textContaining('DATA LAMA. Tidak ada koneksi'), findsOneWidget);
+      expect(find.textContaining('Peta dasar membutuhkan koneksi'), findsOneWidget);
+      expect(find.text('Lima titik dalam radius 3 km.'), findsOneWidget);
+      expect(find.textContaining('BUKA NAVIGASI'), findsNWidgets(5));
+    });
+
+    testWidgets('online normal: tidak ada label data lama', (tester) async {
+      await _pumpSection(tester, store: LocalStore());
+      expect(find.textContaining('DATA LAMA'), findsNothing);
+      await _openPage(tester);
+      expect(find.textContaining('Tidak ada koneksi'), findsNothing);
+    });
+
+    testWidgets('tanpa cache dan offline: pesan galat, bukan data kosong', (tester) async {
+      await _pumpSection(tester, repo: MockSafePointsRepository(failing: true, delay: Duration.zero), store: LocalStore());
+      expect(find.textContaining('Tidak dapat mengambil'), findsOneWidget);
+      expect(find.textContaining('DATA LAMA'), findsNothing);
+    });
+
+    for (final size in const [Size(320, 700), Size(390, 844), Size(1280, 900)]) {
+      testWidgets('offline tanpa overflow di ${size.width.toInt()} px, teks 1.6×', (tester) async {
+        final store = LocalStore();
+        await _pumpSection(tester, store: store, size: size, textScale: 1.6);
+        await tester.pumpWidget(const SizedBox());
+        await _pumpSection(tester, repo: MockSafePointsRepository(failing: true, delay: Duration.zero), store: store, size: size, textScale: 1.6, showMap: true);
+        expect(tester.takeException(), isNull);
+        await _openPage(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('layar titik kumpul', () {
