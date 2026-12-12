@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../data/local_store.dart';
 import '../../data/safe_points_repository.dart';
+import '../../models/envelope.dart' show Meta;
 import '../../state/risk_controller.dart' show LoadStatus;
 import '../../state/safe_points_controller.dart';
 import '../../util/time_format.dart';
@@ -17,6 +19,7 @@ class SafePointsSection extends StatefulWidget {
     required this.lat,
     required this.lng,
     this.repository,
+    this.store,
     this.clock = DateTime.now,
     this.opener = openExternally,
     this.showMap = true,
@@ -25,6 +28,7 @@ class SafePointsSection extends StatefulWidget {
   final double lat;
   final double lng;
   final SafePointsRepository? repository;
+  final LocalStore? store;
   final DateTime Function() clock;
   final UrlOpener opener;
   final bool showMap;
@@ -41,7 +45,7 @@ class _SafePointsSectionState extends State<SafePointsSection> {
     super.initState();
     final repo = widget.repository;
     if (repo != null) {
-      _c = SafePointsController(repository: repo)..load(widget.lat, widget.lng);
+      _c = SafePointsController(repository: repo, store: widget.store)..load(widget.lat, widget.lng);
     }
   }
 
@@ -61,6 +65,19 @@ class _SafePointsSectionState extends State<SafePointsSection> {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => SafePointsPage(controller: _c!, clock: widget.clock, opener: widget.opener, showMap: widget.showMap),
     ));
+  }
+
+  /// Sumber dan umur data. Snapshot tersimpan ditandai DATA LAMA dengan warna peringatan.
+  Widget _stamp(BuildContext context, SafePointsController c, Meta meta) {
+    final now = widget.clock();
+    final old = meta.isStale(now);
+    final source = c.repository.isMock ? 'Data tiruan' : 'OpenStreetMap contributors';
+    final text = '${old ? 'DATA LAMA · ' : ''}$source · diperbarui ${relativeAge(now, meta.fetchedAt)}'
+        '${c.refreshing ? ' · memperbarui…' : ''}';
+    return Text(
+      text,
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: old ? kAlert : kMuted, fontWeight: old ? FontWeight.w600 : null),
+    );
   }
 
   @override
@@ -126,10 +143,7 @@ class _SafePointsSectionState extends State<SafePointsSection> {
             ),
             const SizedBox(height: 6),
             ArrowLink('Lihat semua titik di peta', onTap: _open),
-            Text(
-              '${c.repository.isMock ? 'Data tiruan' : 'OpenStreetMap contributors'} · diperbarui ${relativeAge(widget.clock(), stamp.fetchedAt)}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: kMuted),
-            ),
+            _stamp(context, c, stamp),
           ],
         );
     }
