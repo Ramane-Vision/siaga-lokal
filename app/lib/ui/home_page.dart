@@ -265,9 +265,15 @@ class _HomePageState extends State<HomePage> {
         value: SystemUiOverlayStyle.dark,
         child: SafeArea(
           bottom: false,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            child: KeyedSubtree(key: ValueKey(_tab), child: pages[_tab]),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(top: -MediaQuery.paddingOf(context).top, left: 0, right: 0, child: const ContourBackdrop()),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: KeyedSubtree(key: ValueKey(_tab), child: pages[_tab]),
+              ),
+            ],
           ),
         ),
       ),

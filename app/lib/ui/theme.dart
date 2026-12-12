@@ -23,9 +23,9 @@ const String kFont = 'Inter';
 TextStyle headlineStyle(double size, {Color color = kInk}) => TextStyle(
       fontFamily: kFont,
       fontSize: size,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -size * 0.05,
-      height: 0.98,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -size * 0.03,
+      height: 1.08,
       color: color,
     );
 

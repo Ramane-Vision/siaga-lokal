@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
@@ -142,4 +144,61 @@ class _PulsingDotState extends State<PulsingDot> with SingleTickerProviderStateM
           ),
         ),
       );
+}
+
+/// Latar tipis di bagian atas layar: gradasi hangat dan garis kontur seperti lereng gunung yang memudar ke bawah.
+/// Murni dekorasi (tanpa warna zona, tanpa aset), tidak menerima ketukan dan tidak dibaca pembaca layar.
+class ContourBackdrop extends StatelessWidget {
+  const ContourBackdrop({super.key, this.height = 420});
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: ExcludeSemantics(
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.white, Color(0x00FFFFFF)],
+            ).createShader(r),
+            child: SizedBox(
+              height: height,
+              width: double.infinity,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCanvas, Colors.white])),
+                child: const CustomPaint(painter: _ContourFieldPainter()),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _ContourFieldPainter extends CustomPainter {
+  const _ContourFieldPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0x12141413)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final c = Offset(size.width * 0.82, size.height * 0.22);
+    for (var i = 1; i <= 9; i++) {
+      final r = 26.0 * i;
+      final path = Path();
+      for (var a = 0; a <= 360; a += 6) {
+        final t = a * math.pi / 180;
+        final wobble = 1 + 0.07 * math.sin(3 * t + i * 0.7) + 0.04 * math.sin(5 * t - i);
+        final p = c + Offset(math.cos(t) * r * 1.35 * wobble, math.sin(t) * r * wobble);
+        a == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+      }
+      path.close();
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
