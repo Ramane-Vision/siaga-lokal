@@ -2,17 +2,24 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../data/repository.dart';
+import '../../models/envelope.dart';
+import '../../models/latest.dart';
 import '../../models/volcano_status.dart';
 import '../../util/time_format.dart';
 import '../external/charts.dart';
 import '../motion/motion.dart';
 import '../theme.dart';
+import '../widgets/ui_kit.dart';
 import '../widgets/source_stamp.dart';
 
 /// Ringkasan jumlah gunung api per level dan daftar namanya. Angka dan teks status dari MAGMA
 /// ditampilkan apa adanya; aplikasi tidak menilai atau mengurutkan ulang berdasarkan risiko.
 class VolcanoStatusCard extends StatelessWidget {
-  const VolcanoStatusCard({super.key, required this.envelope, required this.now, this.usingCache = false});
+  const VolcanoStatusCard({super.key, required this.envelope, required this.now, this.usingCache = false, this.reports});
+
+  /// Bila ada, nama gunung bisa diketuk untuk membuka laporan hariannya.
+  final VolcanoReportSource? reports;
 
   final VolcanoStatusEnvelope envelope;
   final DateTime now;
@@ -60,7 +67,7 @@ class VolcanoStatusCard extends StatelessWidget {
                     childrenPadding: const EdgeInsets.only(bottom: 8),
                     initiallyExpanded: l.level >= 3,
                     title: Text('${l.status}, ${l.jumlah} gunung api', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                    children: [for (final g in l.gunung) _Row(entry: g)],
+                    children: [for (final g in l.gunung) _Row(entry: g, level: l.level, onTap: reports == null ? null : () => _showReport(context, reports!, g.name, now))],
                   ),
             ],
           ),
@@ -79,20 +86,32 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    // Aksen hanya mengikuti nomor level resmi; level tanpa gunung api tidak disorot.
+    final urgent = level.level >= 3 && level.jumlah > 0;
+    final accent = urgent ? kAlert : (level.level == 2 ? kMuted : kLine);
     return Semantics(
       container: true,
       label: '${level.status}: ${level.jumlah} gunung api',
       child: ExcludeSemantics(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(8)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        child: Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kLine)),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
             children: [
-              CountUp(value: level.jumlah, style: headlineStyle(40)),
-              const SizedBox(height: 6),
-              Text(level.status, style: t.bodySmall?.copyWith(color: kInk, fontWeight: FontWeight.w600)),
-              Text('gunung api', style: t.bodySmall?.copyWith(color: kMuted)),
+              Positioned(left: 0, top: 0, bottom: 0, width: 4, child: ColoredBox(color: accent)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CountUp(value: level.jumlah, style: headlineStyle(40, color: urgent ? kAlert : kInk)),
+                    const SizedBox(height: 6),
+                    Text(level.status, style: t.bodySmall?.copyWith(color: kInk, fontWeight: FontWeight.w600)),
+                    Text('gunung api', style: t.bodySmall?.copyWith(color: kMuted)),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -102,20 +121,122 @@ class _Tile extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.entry});
+  const _Row({required this.entry, required this.level, this.onTap});
+  final VoidCallback? onTap;
   final VolcanoEntry entry;
+  final int level;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Padding(
+    final urgent = level >= 3;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(entry.name, style: t.bodyMedium)),
-          if (entry.date != null) Text(dateIdFromIso(entry.date), style: t.bodySmall?.copyWith(color: kMuted)),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(color: urgent ? const Color(0xFFFFEDE8) : kSoft, borderRadius: BorderRadius.circular(10)),
+            child: Icon(Icons.terrain, size: 18, color: urgent ? kAlert : kMuted),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(entry.name, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                if (entry.date != null) Text(dateIdFromIso(entry.date), style: t.bodySmall?.copyWith(color: kMuted)),
+              ],
+            ),
+          ),
+          if (onTap != null) const Icon(Icons.chevron_right, color: kMuted),
         ],
+      ),
+      ),
+    );
+  }
+}
+
+void _showReport(BuildContext context, VolcanoReportSource source, String name, DateTime now) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => _ReportSheet(source: source, name: name, now: now),
+  );
+}
+
+class _ReportSheet extends StatefulWidget {
+  const _ReportSheet({required this.source, required this.name, required this.now});
+  final VolcanoReportSource source;
+  final String name;
+  final DateTime now;
+
+  @override
+  State<_ReportSheet> createState() => _ReportSheetState();
+}
+
+class _ReportSheetState extends State<_ReportSheet> {
+  late Future<Envelope<ActivityReport>> _future = widget.source.fetchVolcanoReport(widget.name);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    Widget section(String label, String? text) => (text ?? '').isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [Eyebrow(label, color: kTeal), const SizedBox(height: 6), Text(text!, style: t.bodyMedium)],
+            ),
+          );
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: FutureBuilder<Envelope<ActivityReport>>(
+        future: _future,
+        builder: (context, snap) {
+          final env = snap.connectionState == ConnectionState.done ? snap.data : null;
+          final r = env?.data;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(widget.name, style: headlineStyle(28)),
+              const SizedBox(height: 4),
+              Text(
+                r?.tanggal == null ? 'Laporan aktivitas harian' : 'Laporan aktivitas harian, ${dateIdFromIso(r!.tanggal)}',
+                style: t.bodyMedium?.copyWith(color: kMuted),
+              ),
+              if (snap.connectionState != ConnectionState.done)
+                const Padding(padding: EdgeInsets.only(top: 18), child: SkeletonLines(lines: 4, semanticsLabel: 'Memuat laporan'))
+              else if (r == null) ...[
+                const SizedBox(height: 18),
+                Text('Laporan belum bisa dimuat. Periksa koneksi.', style: t.bodyMedium?.copyWith(color: kMuted)),
+                TextButton(
+                  onPressed: () => setState(() {
+                    _future = widget.source.fetchVolcanoReport(widget.name);
+                  }),
+                  child: const Text('Coba lagi'),
+                ),
+              ] else ...[
+                section('Visual', r.visual),
+                section('Cuaca di sekitar kawah', r.klimatologi),
+                section('Kegempaan', r.gempa.join('\n')),
+                section('Rekomendasi resmi', r.rekomendasi),
+                if (r.tautan != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: SelectableText('Laporan lengkap: ${r.tautan}', style: t.bodySmall?.copyWith(color: kBlue, fontWeight: FontWeight.w600)),
+                  ),
+                const SizedBox(height: 16),
+                SourceStamp(meta: env!.meta, now: widget.now),
+              ],
+            ],
+          );
+        },
       ),
     );
   }

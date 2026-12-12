@@ -6,7 +6,7 @@ import 'repository.dart';
 
 /// Data TIRUAN untuk pengembangan antarmuka. Bukan data resmi MAGMA.
 /// Teks sengaja dibuat generik agar tidak menyerupai informasi resmi.
-class MockRiskRepository implements RiskRepository {
+class MockRiskRepository implements RiskRepository, VolcanoReportSource {
   MockRiskRepository({this.failing = false, this.delay = const Duration(milliseconds: 400)});
 
   /// Simulasi jaringan/API mati untuk menguji tampilan offline.
@@ -64,6 +64,17 @@ class MockRiskRepository implements RiskRepository {
       'disclaimer': kDefaultDisclaimer,
     };
     return LatestEvents.fromJson({
+      'eruption': {
+        'data': {
+          'gunung': 'Gunung contoh',
+          'level': 'Level contoh',
+          'waktu_lokal': '2026-12-03 04:00:00',
+          'zona_waktu': 'WIB',
+          'visual': 'Teks contoh pengamatan letusan.',
+          'instrumental': 'Teks contoh rekaman alat.',
+        },
+        'meta': meta,
+      },
       'earthquake': {
         'data': {
           'judul': 'Contoh kejadian gempa bumi (tiruan)',
@@ -102,6 +113,16 @@ class MockRiskRepository implements RiskRepository {
         'meta': meta,
       },
     });
+  }
+
+  @override
+  Future<Envelope<ActivityReport>> fetchVolcanoReport(String name) async {
+    await Future<void>.delayed(delay);
+    if (failing) throw RepositoryException('Simulasi: tidak ada koneksi');
+    return Envelope(
+      data: ActivityReport(gunung: name, tanggal: '2026-12-03', visual: 'Teks contoh pengamatan visual.', gempa: const ['Teks contoh kegempaan.']),
+      meta: Meta(source: 'DATA TIRUAN (bukan MAGMA)', fetchedAt: DateTime.now(), stale: false, disclaimer: kDefaultDisclaimer),
+    );
   }
 
   static const _magelang = RiskData(

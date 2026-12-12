@@ -52,6 +52,8 @@ Future<List<Uri>> _pumpSection(
 }
 
 Future<void> _openPage(WidgetTester tester) async {
+  await tester.ensureVisible(find.textContaining('LIHAT SEMUA TITIK'));
+  await tester.pump();
   await tester.tap(find.textContaining('LIHAT SEMUA TITIK'));
   await tester.pumpAndSettle();
 }

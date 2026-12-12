@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/envelope.dart';
+import '../motion/motion.dart';
 import '../theme.dart';
 import '../widgets/source_stamp.dart';
 import '../widgets/ui_kit.dart';
@@ -23,8 +24,9 @@ class _ExternalBlockState<T> extends State<ExternalBlock<T>> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+    return FadeSlideIn(
+      index: 3,
+      child: Cell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -63,6 +65,7 @@ class _ExternalBlockState<T> extends State<ExternalBlock<T>> {
           ),
         ],
       ),
+    ),
     );
   }
 }

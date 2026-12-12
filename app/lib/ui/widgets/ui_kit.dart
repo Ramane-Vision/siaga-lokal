@@ -67,7 +67,9 @@ class Cell extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
         child: Material(
           color: color ?? Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kLine)),
+          elevation: 3,
+          shadowColor: const Color(0x33141413),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kLine)),
           clipBehavior: Clip.antiAlias,
           child: Padding(padding: padding ?? const EdgeInsets.fromLTRB(18, 20, 18, 20), child: child),
         ),

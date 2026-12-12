@@ -4,14 +4,16 @@ import 'package:flutter/material.dart';
 /// rapat untuk judul (mengikuti ref/WEB-DESIGN.pdf). Warna hanya jadi aksen kecil.
 /// Hanya warna dan gaya: tidak ada logo PVMBG/ESDM/Badan Geologi (aturan panitia).
 const Color kInk = Color(0xFF141413);
-const Color kMuted = Color(0xFF5A5B58); // >6:1 di atas putih dan kanvas
-const Color kLine = Color(0xFFE2E2DF);
-const Color kCanvas = Color(0xFFF6F6F4); // latar layar, kartu putih di atasnya
-const Color kSoft = Color(0xFFF1F1EE);
+const Color kMuted = Color(0xFF575653); // >6:1 di atas putih dan kanvas
+const Color kLine = Color(0xFFD6D4CC);
+const Color kCanvas = Color(0xFFE7E5DE); // latar layar, kartu putih di atasnya
+const Color kSoft = Color(0xFFF0F0EC);
 const Color kBlue = Color(0xFF1760C4); // tautan
-const Color kTeal = Color(0xFF0B7A6E); // label kecil di atas judul
+const Color kTeal = Color(0xFF0F766E); // label kecil di atas judul
 const Color kAlert = Color(0xFFC2410C); // khusus penanda zona
 const Color kPaper = Colors.white;
+const Color kDeep = Color(0xFF0D2B2E); // kepala layar
+const Color kDeepTeal = Color(0xFF12504B);
 
 /// Lebar mulai tata letak desktop, dan lebar maksimum isi.
 const double kWide = 900;

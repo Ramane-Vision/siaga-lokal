@@ -37,10 +37,8 @@ class GuidanceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Eyebrow('Panduan tindakan', color: kMuted, weight: FontWeight.w500),
+          const Eyebrow('Panduan tindakan', color: kTeal),
           const SizedBox(height: 12),
-          Semantics(header: true, child: Text('Rekomendasi resmi MAGMA', style: titleStyle(21))),
-          const SizedBox(height: 14),
           _content(context, t),
         ],
       ),
@@ -89,10 +87,53 @@ class GuidanceCard extends StatelessWidget {
           style: t.bodySmall?.copyWith(color: kMuted),
         ),
         const SizedBox(height: 14),
-        ExpandableText(text, style: t.bodyLarge?.copyWith(height: 1.55), maxLines: 5),
+        if (_numbered(text) case final items?)
+          for (final (i, item) in items.indexed) FadeSlideIn(index: i + 1, child: _Item(number: i + 1, text: item))
+        else
+          ExpandableText(text, style: t.bodyLarge?.copyWith(height: 1.55), maxLines: 5),
         const SizedBox(height: 16),
         SourceStamp(meta: env.meta, now: clock),
       ],
     );
   }
+}
+
+/// Butir rekomendasi bila sumbernya sudah bernomor urut ("1. ...", "2. ..."). Selain itu null,
+/// agar teks resmi tampil utuh apa adanya.
+List<String>? _numbered(String text) {
+  final lines = [for (final l in text.split('\n')) if (l.trim().isNotEmpty) l.trim()];
+  if (lines.length < 2) return null;
+  final items = <String>[];
+  for (final (i, line) in lines.indexed) {
+    final prefix = '${i + 1}.';
+    if (!line.startsWith(prefix)) return null;
+    items.add(line.substring(prefix.length).trim());
+  }
+  return items;
+}
+
+class _Item extends StatelessWidget {
+  const _Item({required this.number, required this.text});
+  final int number;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine)),
+              child: Text('$number'.padLeft(2, '0'), style: titleStyle(13, weight: FontWeight.w700)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: ExpandableText(text, style: Theme.of(context).textTheme.bodyMedium, maxLines: 6)),
+          ],
+        ),
+      );
 }

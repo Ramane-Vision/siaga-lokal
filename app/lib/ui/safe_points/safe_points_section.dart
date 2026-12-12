@@ -6,6 +6,7 @@ import '../../models/envelope.dart' show Meta;
 import '../../state/risk_controller.dart' show LoadStatus;
 import '../../state/safe_points_controller.dart';
 import '../../util/time_format.dart';
+import '../motion/motion.dart';
 import '../theme.dart';
 import '../widgets/ui_kit.dart';
 import 'safe_points_format.dart';
@@ -134,7 +135,18 @@ class _SafePointsSectionState extends State<SafePointsSection> {
           children: [
             head,
             const SizedBox(height: 14),
-            Text(first.name ?? 'Titik tanpa nama', style: titleStyle(26)),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                children: [
+                  Text(first.name ?? 'Titik tanpa nama', style: titleStyle(22, weight: FontWeight.w600)),
+                  ExcludeSemantics(child: Text(distanceLabel(first.distanceM), style: headlineStyle(32, color: kTeal))),
+                ],
+              ),
+            ),
             const SizedBox(height: 6),
             Text(
               '${kindLabel(first.kind)} · ${distanceLabel(first.distanceM)} garis lurus · '
@@ -142,6 +154,39 @@ class _SafePointsSectionState extends State<SafePointsSection> {
               style: muted,
             ),
             const SizedBox(height: 6),
+            const SizedBox(height: 8),
+            ExcludeSemantics(
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine)),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text('Lokasi Anda', style: titleStyle(12, color: kMuted, weight: FontWeight.w600))),
+                        Expanded(child: Text('Titik kumpul', textAlign: TextAlign.right, style: titleStyle(12, weight: FontWeight.w700))),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const CircleAvatar(radius: 5, backgroundColor: kInk),
+                        Expanded(
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(begin: reduceMotion(context) ? 1 : 0, end: 1),
+                            duration: const Duration(milliseconds: 900),
+                            curve: Curves.easeInOutCubic,
+                            builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 2, color: kTeal, backgroundColor: kLine),
+                          ),
+                        ),
+                        const CircleAvatar(radius: 5, backgroundColor: kTeal),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
             ArrowLink('Lihat semua titik di peta', onTap: _open),
             _stamp(context, c, stamp),
           ],

@@ -15,7 +15,12 @@ abstract class RiskRepository {
   Future<VolcanoStatusEnvelope> fetchVolcanoStatus();
 }
 
-class HttpRiskRepository implements RiskRepository {
+/// Sumber laporan aktivitas harian per gunung api.
+abstract class VolcanoReportSource {
+  Future<Envelope<ActivityReport>> fetchVolcanoReport(String name);
+}
+
+class HttpRiskRepository implements RiskRepository, VolcanoReportSource {
   HttpRiskRepository(this.baseUrl, {http.Client? client}) : _client = client ?? http.Client();
 
   final String baseUrl;
@@ -51,6 +56,20 @@ class HttpRiskRepository implements RiskRepository {
     final e = LatestEvents.fromJson(json);
     if (e.isEmpty) throw RepositoryException('Tidak ada data kejadian terbaru');
     return e;
+  }
+
+  @override
+  Future<Envelope<ActivityReport>> fetchVolcanoReport(String name) async {
+    final uri = Uri.parse('$baseUrl/api/volcano/report').replace(queryParameters: {'nama': name});
+    final res = await _client.get(uri).timeout(const Duration(seconds: 20));
+    if (res.statusCode != 200) {
+      throw RepositoryException('Server menjawab ${res.statusCode}');
+    }
+    final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    return Envelope(
+      data: ActivityReport.fromJson(Map<String, dynamic>.from(json['data'] as Map)),
+      meta: Meta.fromJson(Map<String, dynamic>.from(json['meta'] as Map)),
+    );
   }
 
   @override

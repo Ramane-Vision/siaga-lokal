@@ -106,7 +106,7 @@ class _MapScreenState extends State<MapScreen> {
     final zones = [...?env?.data]
       ..sort((a, b) => a.distanceKm(widget.lat, widget.lng).compareTo(b.distanceKm(widget.lat, widget.lng)));
     final points = _points?.points ?? const <SafePoint>[];
-    _collapsed = (132 / box.maxHeight).clamp(0.18, 0.4);
+    _collapsed = (250 / box.maxHeight).clamp(0.18, 0.45);
     final point = LatLng(widget.lat, widget.lng);
 
     return Stack(
@@ -261,6 +261,35 @@ class _MapScreenState extends State<MapScreen> {
             ].join(' · '),
             style: muted,
           ),
+          if (zones.isNotEmpty || points.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (zones.isNotEmpty)
+                  Expanded(
+                    child: _summary(
+                      'Gunung terdekat',
+                      zones.first.nama,
+                      _km(zones.first.distanceKm(widget.lat, widget.lng)),
+                      kAlert,
+                      () => _zoneSheet(zones.first, env!.meta),
+                    ),
+                  ),
+                if (zones.isNotEmpty && points.isNotEmpty) const SizedBox(width: 14),
+                if (points.isNotEmpty)
+                  Expanded(
+                    child: _summary(
+                      'Titik kumpul OSM',
+                      points.first.name ?? 'Titik tanpa nama',
+                      distanceLabel(points.first.distanceM),
+                      kTeal,
+                      () => _pointSheet(points.first),
+                    ),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 20),
           if (widget.repository != null) ...[
             const Eyebrow('Gunung api', color: kMuted),
@@ -334,6 +363,24 @@ class _MapScreenState extends State<MapScreen> {
       ),
     );
   }
+
+  Widget _summary(String label, String name, String distance, Color color, VoidCallback onTap) => Semantics(
+        button: true,
+        label: '$label: $name, $distance',
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Eyebrow(label, color: kMuted),
+              const SizedBox(height: 4),
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle(15, weight: FontWeight.w700)),
+              Text(distance, style: headlineStyle(26, color: color)),
+            ],
+          ),
+        ),
+      );
 
   Widget _row({required IconData icon, required String title, required String detail, String? alert, required VoidCallback onTap}) {
     final t = Theme.of(context).textTheme;
