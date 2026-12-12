@@ -17,7 +17,6 @@ import 'widgets/risk_card.dart';
 import 'card/card_entry.dart';
 import 'safe_points/safe_points_section.dart';
 import 'volcano/volcano_status_section.dart';
-import 'widgets/hazard_orbit.dart';
 import 'widgets/latest_card.dart';
 import 'widgets/status_banner.dart';
 import 'widgets/ui_kit.dart';
@@ -229,10 +228,12 @@ class _HomePageState extends State<HomePage> {
           if (p != null) await c.load(p);
           await widget.latest?.load();
         },
-        child: ListView(
+        child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          children: [...items, const DisclaimerFooter(), const SizedBox(height: 12)],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [...items, const DisclaimerFooter(), const SizedBox(height: 12)],
+          ),
         ),
       );
     }).toList();
@@ -302,7 +303,7 @@ class _HomePageState extends State<HomePage> {
     final present = {for (final z in env?.data.zones ?? const <HazardZone>[]) if (!z.modelOverlay) z.kind};
     final loading = c.status == LoadStatus.loading;
     final title = env != null ? env.data.kabKota : (c.place?.name ?? 'Belum ada lokasi');
-    final sub = env != null ? env.data.provinsi : null;
+    final sub = env?.data.provinsi;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Container(
@@ -326,23 +327,26 @@ class _HomePageState extends State<HomePage> {
                 child: Text(_locationError!, style: const TextStyle(color: kAlert, fontWeight: FontWeight.w600, height: 1.4)),
               ),
             const SizedBox(height: 16),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.6,
-              children: [
-                for (final k in _kinds)
-                  _HazardTile(
-                    icon: k.$3,
-                    label: k.$2,
-                    state: env == null ? (loading ? 'Memuat' : '') : (present.contains(k.$1) ? 'Tercatat' : 'Tidak tercatat'),
-                    on: env != null && present.contains(k.$1),
-                  ),
-              ],
-            ),
+            LayoutBuilder(builder: (context, box) {
+              const gap = 10.0;
+              final w = (box.maxWidth - gap) / 2;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final k in _kinds)
+                    SizedBox(
+                      width: w,
+                      child: _HazardTile(
+                        icon: k.$3,
+                        label: k.$2,
+                        state: env == null ? (loading ? 'Memuat' : '') : (present.contains(k.$1) ? 'Tercatat' : 'Tidak tercatat'),
+                        on: env != null && present.contains(k.$1),
+                      ),
+                    ),
+                ],
+              );
+            }),
             if (env != null) ...[
               const SizedBox(height: 14),
               Row(
@@ -445,98 +449,6 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  // ---------- Hero ----------
-
-  Widget _hero(bool wide, DateTime now) {
-    final width = MediaQuery.sizeOf(context).width;
-    final g = gutterFor(width);
-    final ready = c.status == LoadStatus.ready && c.envelope != null;
-    final env = ready ? c.envelope! : null;
-    final eyebrow = env != null ? '${env.data.kabKota}, ${env.data.provinsi}' : (c.place?.name ?? 'Belum ada lokasi');
-    final size = wide ? 68.0 : (width < 360 ? 38.0 : 46.0);
-
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Eyebrow(eyebrow, color: kTeal, weight: FontWeight.w500),
-        const SizedBox(height: 16),
-        Semantics(header: true, child: Text('Bahaya geologi di sekitar Anda.', style: headlineStyle(size))),
-        const SizedBox(height: 20),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Text(
-            'Zona resmi MAGMA untuk titik lokasi Anda, ditampilkan apa adanya, lengkap dengan umur datanya.',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: kMuted, height: 1.6),
-          ),
-        ),
-        if (!wide) ...[const SizedBox(height: 24), _placePill(expand: true)],
-        if (_locationError != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: Semantics(
-              liveRegion: true,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.info_outline, size: 18, color: kAlert)),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(_locationError!, style: const TextStyle(color: kAlert, fontWeight: FontWeight.w600, height: 1.4))),
-                ],
-              ),
-            ),
-          ),
-        if (env != null) ...[
-          const SizedBox(height: 22),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: env.meta.isStale(now) ? kAlert : kTeal),
-              ),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  '${c.repository.isMock ? 'DATA TIRUAN' : (env.meta.isStale(now) ? 'DATA LAMA' : 'DATA TERKINI')}'
-                  ' · ${relativeAge(now, env.meta.fetchedAt).toUpperCase()}',
-                  style: eyebrowStyle(color: kMuted, weight: FontWeight.w500, size: 10.5),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ],
-    );
-
-    final orbit = HazardOrbit(zones: env?.data.zones ?? const [], loaded: env != null);
-
-    if (wide) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: g, vertical: 44),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(flex: 11, child: text),
-            const SizedBox(width: 40),
-            Expanded(flex: 10, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: orbit)),
-          ],
-        ),
-      );
-    }
-    return Padding(
-      padding: EdgeInsets.fromLTRB(g, 32, g, 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          text,
-          const SizedBox(height: 28),
-          Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: orbit)),
-        ],
       ),
     );
   }
@@ -694,9 +606,9 @@ class _HazardTile extends StatelessWidget {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Icon(icon, size: 22, color: on ? kAlert : kMuted),
+            const SizedBox(height: 14),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
