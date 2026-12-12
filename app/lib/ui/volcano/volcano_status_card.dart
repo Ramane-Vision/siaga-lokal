@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/volcano_status.dart';
 import '../../util/time_format.dart';
+import '../external/bar_chart.dart';
 import '../theme.dart';
 import '../widgets/source_stamp.dart';
 
@@ -40,7 +41,11 @@ class VolcanoStatusCard extends StatelessWidget {
             children: [for (final l in levels) SizedBox(width: w, child: _Tile(level: l))],
           );
         }),
-        const SizedBox(height: 8),
+        const SizedBox(height: 18),
+        MiniBarChart(
+          title: 'Jumlah gunung api per level',
+          bars: [for (final l in levels.reversed) ('Level ${l.level}', l.jumlah)],
+        ),
         Theme(
           data: Theme.of(context).copyWith(dividerColor: kLine),
           child: Column(

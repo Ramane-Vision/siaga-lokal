@@ -39,3 +39,12 @@ Tanpa .NET di laptop: jalankan perintah yang sama di dalam `mcr.microsoft.com/do
 | Overpass API | AGPL-3.0 (perangkat lunak) | Instance publik, bukan jaminan layanan. Satu kueri per permintaan, `User-Agent` jelas, cache 24 jam. Daftar instance dapat diganti lewat `OVERPASS_URL` |
 | OSRM | BSD-2-Clause (perangkat lunak) | Bawaan: instance profil kaki milik FOSSGIS (`routing.openstreetmap.de/routed-foot`). Maksimal 1 permintaan/detik, timeout 8 detik. Produksi sebaiknya memakai instance sendiri (`OSRM_BASE_URL`) |
 | MAGMA Indonesia (PVMBG) | Sesuai ketentuan lomba | Hanya lewat backend Node (`/api/risk`), tidak dipanggil langsung oleh layanan ini |
+| BMKG Data Terbuka | Sesuai ketentuan BMKG, wajib mencantumkan sumber | Gempa terbaru dan dirasakan, lewat backend Node (cache 2 menit). Matikan dengan `ENABLE_BMKG=false` |
+| Open-Meteo | Data CC BY 4.0, gratis untuk nonkomersial | Prakiraan hujan dan angin, lewat backend Node (cache 30 menit, koordinat dibulatkan ~1 km). Matikan dengan `ENABLE_OPENMETEO=false` |
+
+## Paket aplikasi untuk notifikasi
+| Paket | Versi | Lisensi |
+|---|---|---|
+| flutter_local_notifications | 22.3.3 | BSD-3-Clause |
+| workmanager | 0.10.10 | MIT |
+| com.android.tools:desugar_jdk_libs | 2.1.4 | GPL-2.0 dengan Classpath Exception |

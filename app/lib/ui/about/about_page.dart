@@ -12,6 +12,8 @@ class AboutPage extends StatelessWidget {
   static const sections = <(String, List<String>)>[
     ('Sumber data', [
       'Zona bahaya, status gunung api, kejadian terbaru, rekomendasi, dan lapisan peta: $kSourceName. Teksnya ditampilkan apa adanya dan tidak kami tafsirkan ulang.',
+      'Informasi gempa tambahan: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika).',
+      'Prakiraan hujan dan angin: Open-Meteo.com (CC BY 4.0). Ini prakiraan model, bukan pengukuran di lokasi dan bukan dari BMKG.',
       'Peta dasar: © OpenStreetMap contributors (ODbL). Titik kumpul dan rute, bila tersedia: data OpenStreetMap dan rute OSRM.',
     ]),
     ('Batas yang kami sadari', [

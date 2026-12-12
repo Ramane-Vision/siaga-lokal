@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_info.dart';
 import 'config.dart';
+import 'data/external_repository.dart';
 import 'data/local_store.dart';
 import 'data/mock_repository.dart';
 import 'data/repository.dart';
@@ -21,6 +22,7 @@ void main() {
     location: GeolocatorService(),
     latest: LatestController(repository: repo, store: store),
     safePoints: useMockData ? MockSafePointsRepository() : HttpSafePointsRepository(kApiBase),
+    external: useMockData ? null : HttpExternalRepository(kApiBase),
   ));
 }
 
@@ -32,6 +34,7 @@ class SiagaApp extends StatelessWidget {
     required this.location,
     this.latest,
     this.safePoints,
+    this.external,
     this.showMap = true,
   });
 
@@ -40,6 +43,7 @@ class SiagaApp extends StatelessWidget {
   final LocationService location;
   final LatestController? latest;
   final SafePointsRepository? safePoints;
+  final ExternalRepository? external;
   final bool showMap;
 
   @override
@@ -57,7 +61,7 @@ class SiagaApp extends StatelessWidget {
           child: child!,
         );
       },
-      home: HomePage(controller: controller, store: store, location: location, latest: latest, safePoints: safePoints, showMap: showMap),
+      home: HomePage(controller: controller, store: store, location: location, latest: latest, safePoints: safePoints, external: external, showMap: showMap),
     );
   }
 }
