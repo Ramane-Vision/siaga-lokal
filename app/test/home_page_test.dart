@@ -3,6 +3,11 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:siaga_lokal/data/external_repository.dart';
+import 'package:siaga_lokal/models/envelope.dart';
+import 'package:siaga_lokal/models/external.dart';
+import 'package:siaga_lokal/models/geofence.dart';
+import 'package:siaga_lokal/ui/external/sparkline.dart';
 import 'package:siaga_lokal/data/local_store.dart';
 import 'package:siaga_lokal/data/mock_repository.dart';
 import 'package:siaga_lokal/data/safe_points_repository.dart';
@@ -21,7 +26,21 @@ class _FakeLocation implements LocationService {
   Future<LocationResult> current() async => result;
 }
 
-Future<void> _pump(WidgetTester tester, LocationResult loc, {MockRiskRepository? repo, bool showMap = false, SafePointsRepository? safePoints}) async {
+class _FakeExternal implements ExternalRepository {
+  @override
+  Future<Envelope<Weather>> fetchWeather(double lat, double lng) async => Envelope(
+        data: const Weather(jam: [WeatherHour(waktuLokal: '2026-12-13T10:00', hujanMm: 2, anginKmh: 8)]),
+        meta: Meta(source: 'Open-Meteo', fetchedAt: DateTime(2026, 12, 13, 10), stale: false, disclaimer: kDefaultDisclaimer),
+      );
+
+  @override
+  Future<Envelope<BmkgQuakes>> fetchQuakes() => Future.error('tidak dipakai');
+
+  @override
+  Future<Envelope<List<VolcanoZone>>> fetchZones(double lat, double lng) => Future.error('tidak dipakai');
+}
+
+Future<void> _pump(WidgetTester tester, LocationResult loc, {MockRiskRepository? repo, bool showMap = false, SafePointsRepository? safePoints, ExternalRepository? external}) async {
   SharedPreferences.setMockInitialValues({});
   final store = LocalStore();
   await tester.pumpWidget(SiagaApp(
@@ -29,12 +48,22 @@ Future<void> _pump(WidgetTester tester, LocationResult loc, {MockRiskRepository?
     store: store,
     location: _FakeLocation(loc),
     safePoints: safePoints,
+    external: external,
     showMap: showMap,
   ));
   await tester.pumpAndSettle();
 }
 
 void main() {
+  testWidgets('grafik hujan dan angin tampil di Beranda', (tester) async {
+    // Ikon cuaca beranimasi terus; matikan agar pumpAndSettle bisa selesai.
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await _pump(tester, const LocationResult.ok(-7.54, 110.45), external: _FakeExternal());
+
+    expect(find.byType(Sparkline), findsNWidgets(2));
+  });
+
   testWidgets('menampilkan data tiruan dengan atribusi, label mode tiruan, dan disclaimer', (tester) async {
     await _pump(tester, const LocationResult.ok(-7.54, 110.45));
 

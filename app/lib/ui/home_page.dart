@@ -24,6 +24,7 @@ import 'external/geofence_section.dart';
 import 'external/geofence_watcher.dart';
 import 'external/notification_tile.dart';
 import 'external/weather_badge.dart';
+import 'external/weather_section.dart';
 import 'safe_points/safe_points_section.dart';
 import 'volcano/volcano_status_section.dart';
 import 'widgets/civic_components.dart';
@@ -242,6 +243,8 @@ class _HomePageState extends State<HomePage> {
         ...StatusBanner.forData(isMock: c.repository.isMock, usingCache: c.usingCache, meta: c.envelope?.meta, now: now),
         _statusCard(now),
         _body(now, only: 'risk'),
+        if (ready && p != null && widget.external != null)
+          WeatherSection(repository: widget.external!, lat: p.lat, lng: p.lng, now: now),
         if (ready && p != null && widget.external != null)
           GeofenceSection(repository: widget.external!, lat: p.lat, lng: p.lng, followGps: p.name == 'Lokasi saya', now: now),
       ],
