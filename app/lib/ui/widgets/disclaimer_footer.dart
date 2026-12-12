@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_info.dart';
 import '../../models/envelope.dart';
 import '../about/about_page.dart';
+import '../motion/motion.dart';
 import '../theme.dart';
 import 'ui_kit.dart';
 
@@ -47,7 +48,7 @@ class DisclaimerFooter extends StatelessWidget {
         const SizedBox(height: 4),
         TextButton(
           style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AboutPage())),
+          onPressed: () => Navigator.of(context).push(softRoute<void>((_) => const AboutPage())),
           child: const Text('Tentang, sumber, dan lisensi'),
         ),
       ],

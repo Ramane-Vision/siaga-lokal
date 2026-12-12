@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/local_store.dart';
 import '../../data/repository.dart';
 import '../../state/risk_controller.dart';
+import '../motion/motion.dart';
 import '../theme.dart';
 import '../widgets/ui_kit.dart';
 import 'volcano_controller.dart';
@@ -48,17 +49,7 @@ class _VolcanoStatusSectionState extends State<VolcanoStatusSection> {
     switch (_c.status) {
       case LoadStatus.idle:
       case LoadStatus.loading:
-        child = Semantics(
-          liveRegion: true,
-          label: 'Memuat status gunung api',
-          child: Row(
-            children: [
-              const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-              const SizedBox(width: 12),
-              Expanded(child: Text('Memuat status gunung api', style: titleStyle(17, color: kMuted))),
-            ],
-          ),
-        );
+        child = const SkeletonLines(lines: 4, semanticsLabel: 'Memuat status gunung api');
       case LoadStatus.error:
         child = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
