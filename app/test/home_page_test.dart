@@ -7,6 +7,9 @@ import 'package:siaga_lokal/data/mock_repository.dart';
 import 'package:siaga_lokal/main.dart';
 import 'package:siaga_lokal/services/location_service.dart';
 import 'package:siaga_lokal/state/latest_controller.dart';
+import 'package:siaga_lokal/ui/card/card_entry.dart';
+import 'package:siaga_lokal/ui/safe_points/safe_points_section.dart';
+import 'package:siaga_lokal/ui/volcano/volcano_status_section.dart';
 import 'package:siaga_lokal/state/risk_controller.dart';
 
 class _FakeLocation implements LocationService {
@@ -121,4 +124,15 @@ void main() {
       expect(find.text('KEJADIAN TERBARU'), findsOneWidget);
     });
   }
+
+  testWidgets('titik pasang fitur terpasang dan tidak mengubah tampilan', (tester) async {
+    await _pump(tester, const LocationResult.ok(-7.54, 110.45));
+    expect(find.byType(SafePointsSection), findsOneWidget);
+    expect(find.byType(CardEntry), findsOneWidget);
+    expect(find.byType(VolcanoStatusSection), findsOneWidget);
+    // Masih kosong: tinggi nol, jadi tampilan tidak berubah.
+    expect(tester.getSize(find.byType(SafePointsSection)).height, 0);
+    expect(tester.getSize(find.byType(CardEntry)).height, 0);
+    expect(tester.getSize(find.byType(VolcanoStatusSection)).height, 0);
+  });
 }
