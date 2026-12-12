@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../state/latest_controller.dart';
 import '../../state/risk_controller.dart';
 import '../../util/time_format.dart';
+import '../motion/motion.dart';
 import '../theme.dart';
 import 'source_stamp.dart';
 import 'ui_kit.dart';
@@ -52,16 +53,7 @@ class GuidanceCard extends StatelessWidget {
       return Text('Rekomendasi resmi belum tersedia.', style: muted);
     }
     if (l.status == LoadStatus.idle || l.status == LoadStatus.loading) {
-      return Semantics(
-        liveRegion: true,
-        child: Row(
-          children: [
-            const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-            const SizedBox(width: 12),
-            Expanded(child: Text('Memuat rekomendasi resmi', style: muted)),
-          ],
-        ),
-      );
+      return const SkeletonLines(lines: 4, semanticsLabel: 'Memuat rekomendasi resmi');
     }
     final env = l.status == LoadStatus.ready ? l.events?.quake : null;
     final q = env?.data;
