@@ -62,11 +62,15 @@ class Cell extends StatelessWidget {
     final g = gutterFor(width);
     // Ponsel: tiap blok jadi kartu bergaris tipis dengan jarak antar-blok, bukan garis penuh selebar layar.
     if (width < kWide) {
-      return Container(
-        margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-        padding: padding ?? const EdgeInsets.fromLTRB(18, 20, 18, 20),
-        decoration: BoxDecoration(color: color ?? Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kLine)),
-        child: child,
+      // Material (bukan DecoratedBox) agar ListTile/ExpansionTile di dalamnya tetap menggambar efek ketuk dengan benar.
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+        child: Material(
+          color: color ?? Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kLine)),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(padding: padding ?? const EdgeInsets.fromLTRB(18, 20, 18, 20), child: child),
+        ),
       );
     }
     return Container(
