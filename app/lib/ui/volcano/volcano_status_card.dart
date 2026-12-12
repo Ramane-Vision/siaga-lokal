@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/volcano_status.dart';
 import '../../util/time_format.dart';
+import '../motion/motion.dart';
 import '../theme.dart';
 import '../widgets/source_stamp.dart';
 
@@ -81,7 +82,7 @@ class _Tile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${level.jumlah}', style: headlineStyle(40)),
+              CountUp(value: level.jumlah, style: headlineStyle(40)),
               const SizedBox(height: 6),
               Text(level.status, style: t.bodySmall?.copyWith(color: kInk, fontWeight: FontWeight.w600)),
               Text('gunung api', style: t.bodySmall?.copyWith(color: kMuted)),

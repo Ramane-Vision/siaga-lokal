@@ -207,7 +207,7 @@ class _HomePageState extends State<HomePage> {
       // Peta
       [
         _topBar(false),
-        if (ready && p != null && widget.showMap) MapCard(lat: p.lat, lng: p.lng) else needLocation('peta zona'),
+        if (ready && p != null && widget.showMap) MapCard(lat: p.lat, lng: p.lng, tall: true) else needLocation('peta zona'),
       ],
       // Kejadian
       [
@@ -225,7 +225,8 @@ class _HomePageState extends State<HomePage> {
         ] else
           needLocation('panduan dan titik kumpul'),
       ],
-    ].map<Widget>((items) {
+    ].indexed.map<Widget>((entry) {
+      final (index, items) = entry;
       return RefreshIndicator(
         color: kInk,
         onRefresh: () async {
@@ -236,7 +237,7 @@ class _HomePageState extends State<HomePage> {
           physics: const AlwaysScrollableScrollPhysics(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [...items, const DisclaimerFooter(), const SizedBox(height: 12)],
+            children: [...items, DisclaimerFooter(compact: index == 1), const SizedBox(height: 12)],
           ),
         ),
       );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/risk.dart';
+import '../motion/motion.dart';
 import '../theme.dart';
 import 'source_stamp.dart';
 import 'ui_kit.dart';
@@ -105,7 +106,8 @@ class _ZoneCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Cell(
+    return FadeSlideIn(
+      child: Cell(
       left: left,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,6 +125,6 @@ class _ZoneCell extends StatelessWidget {
           ],
         ],
       ),
-    );
+    ));
   }
 }

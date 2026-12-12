@@ -17,6 +17,7 @@ class MapCard extends StatefulWidget {
     this.clock = DateTime.now,
     this.top = true,
     this.left = false,
+    this.tall = false,
   });
 
   final double lat;
@@ -24,6 +25,9 @@ class MapCard extends StatefulWidget {
   final DateTime Function() clock;
   final bool top;
   final bool left;
+
+  /// Tinggi lebih besar untuk tab Peta, tempat peta adalah isi utama.
+  final bool tall;
 
   @override
   State<MapCard> createState() => _MapCardState();
@@ -62,17 +66,7 @@ class _MapCardState extends State<MapCard> {
             child: const Eyebrow('Peta lokasi', color: kMuted, weight: FontWeight.w500),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 52,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: g),
-              children: [
-                _chip('Tanpa lapisan', layer == null, () => _select(null)),
-                for (final l in _layers) _chip(l.label, layer?.id == l.id, () => _select(l)),
-              ],
-            ),
-          ),
+          Padding(padding: EdgeInsets.symmetric(horizontal: g), child: _layerButton(context, layer)),
           const SizedBox(height: 8),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: g),
@@ -81,7 +75,7 @@ class _MapCardState extends State<MapCard> {
               child: DecoratedBox(
                 decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(14)),
                 child: SizedBox(
-                  height: wide ? 340 : 260,
+                  height: wide ? (widget.tall ? 520 : 340) : (widget.tall ? (MediaQuery.sizeOf(context).height * 0.5).clamp(300.0, 560.0) : 260),
                   child: Semantics(
                     label: 'Peta lokasi terpilih',
                     child: FlutterMap(
@@ -149,36 +143,122 @@ class _MapCardState extends State<MapCard> {
     );
   }
 
-  Widget _chip(String label, bool selected, VoidCallback onTap) => Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: Semantics(
-          button: true,
-          selected: selected,
-          label: label,
-          excludeSemantics: true,
-          child: Material(
-            color: selected ? kInk : Colors.white,
-            shape: StadiumBorder(side: BorderSide(color: selected ? kInk : const Color(0xFFD4D4D8))),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: onTap,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                alignment: Alignment.center,
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? Colors.white : kInk,
+  /// Satu tombol menggantikan deretan kapsul yang terpotong di layar sempit.
+  Widget _layerButton(BuildContext context, MapLayerDef? layer) => Semantics(
+        button: true,
+        label: 'Lapisan peta: ${layer?.label ?? 'tanpa lapisan'}. Ketuk untuk mengganti.',
+        excludeSemantics: true,
+        child: Material(
+          color: Colors.white,
+          shape: const StadiumBorder(side: BorderSide(color: Color(0xFFD4D4D8))),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () => _openSheet(context, layer),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.fromLTRB(18, 8, 12, 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.layers_outlined, size: 20, color: kInk),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      layer?.label ?? 'Tanpa lapisan',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.expand_more, size: 22, color: kInk),
+                ],
               ),
             ),
           ),
         ),
       );
+
+  Future<void> _openSheet(BuildContext context, MapLayerDef? current) async {
+    final choice = await showModalBottomSheet<({MapLayerDef? layer})>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (sheetContext) {
+        final g = gutterFor(MediaQuery.sizeOf(sheetContext).width);
+        Widget option(MapLayerDef? l, String label, String about) {
+          final selected = current?.id == l?.id;
+          return Semantics(
+            button: true,
+            selected: selected,
+            label: label,
+            excludeSemantics: true,
+            child: InkWell(
+              onTap: () => Navigator.of(sheetContext).pop((layer: l)),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 56),
+                padding: EdgeInsets.symmetric(horizontal: g, vertical: 12),
+                decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 22, color: selected ? kInk : kMuted),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(label, style: TextStyle(fontSize: 16, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: kInk)),
+                          if (about.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(about, style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: kMuted)),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(g, 0, g, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Eyebrow('Lapisan peta', color: kTeal),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Lapisan resmi dari MAGMA Indonesia, PVMBG. Ditampilkan apa adanya, tidak diprediksi ulang.',
+                        style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: kMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                option(null, 'Tanpa lapisan', 'Hanya peta dasar OpenStreetMap.'),
+                for (final l in _layers) option(l, l.label, l.about),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (choice != null) _select(choice.layer);
+  }
 
   /// Keterangan wajib untuk informasi kebencanaan: sumber, waktu, dan bukan kanal resmi.
   Widget _layerInfo(BuildContext context, MapLayerDef layer, double g) {

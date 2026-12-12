@@ -39,6 +39,19 @@ void main() {
       expect(data.generatedAt, DateTime.utc(2026, 12, 12, 3));
     });
 
+    test('profil rute: hanya "foot" berarti jalan kaki; tanpa profil tidak', () {
+      expect(SafeRoute.fromJson({'distance_m': 1, 'duration_s': 1, 'profile': 'foot', 'geometry': []}).isWalking, isTrue);
+      expect(SafeRoute.fromJson({'distance_m': 1, 'duration_s': 1, 'profile': 'unverified', 'geometry': []}).isWalking, isFalse);
+      expect(SafeRoute.fromJson({'distance_m': 1, 'duration_s': 1, 'geometry': []}).isWalking, isFalse);
+      // Contoh resmi tidak memuat profil: tidak boleh dianggap jalan kaki.
+      expect(data.points.first.route!.isWalking, isFalse);
+    });
+
+    test('profil rute ikut tersimpan di cache (toJson lalu fromJson)', () {
+      final r = SafeRoute.fromJson({'distance_m': 5, 'duration_s': 4, 'profile': 'foot', 'geometry': [[1, 2], [3, 4]]});
+      expect(SafeRoute.fromJson(r.toJson()).profile, 'foot');
+    });
+
     test('geometri rute berurutan [lat, lng], bukan GeoJSON', () {
       final g = data.points.first.route!.geometry;
       expect(g.first, const LatLng(-7.5, 110.4));
