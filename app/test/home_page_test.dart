@@ -195,4 +195,13 @@ void main() {
     final painter = TextPainter(text: TextSpan(text: 'Lokasi saya', style: text.style), textDirection: TextDirection.ltr)..layout();
     expect(box.size.width, greaterThanOrEqualTo(painter.width - 1));
   });
+
+  testWidgets('tab Siaga tanpa lokasi punya tombol untuk menentukan lokasi', (tester) async {
+    await _pump(tester, const LocationResult.fail(LocationFailure.denied));
+    await tester.tap(find.text('Siaga'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tentukan lokasi dulu'), findsOneWidget);
+    expect(find.text('Gunakan lokasi saya'), findsOneWidget);
+    expect(find.text('Pilih dari daftar'), findsOneWidget);
+  });
 }

@@ -37,6 +37,7 @@ void main() {
     expect(find.byType(QrImageView), findsOneWidget);
     expect(find.text('Bagikan ringkasan'), findsOneWidget);
     expect(find.text('Salin teks'), findsOneWidget);
+    expect(find.text('Cetak atau simpan PDF'), findsOneWidget);
     expect(find.textContaining('Bukan kanal peringatan resmi PVMBG'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

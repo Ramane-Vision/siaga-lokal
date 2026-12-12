@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:geolocator/geolocator.dart';
 
 enum LocationFailure { serviceOff, denied, deniedForever, timeout, unknown }
@@ -35,6 +36,11 @@ class GeolocatorService implements LocationService {
       }
       if (perm == LocationPermission.deniedForever) {
         return const LocationResult.fail(LocationFailure.deniedForever);
+      }
+      if (!kIsWeb) {
+        // Posisi terakhir yang diketahui cukup untuk zona bahaya dan jauh lebih cepat daripada menunggu satelit.
+        final last = await Geolocator.getLastKnownPosition();
+        if (last != null) return LocationResult.ok(last.latitude, last.longitude);
       }
       final pos = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium),
