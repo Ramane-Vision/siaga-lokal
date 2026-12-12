@@ -22,6 +22,8 @@ export const safePointsSchema = z.object({
             distance_m: z.number(),
             duration_s: z.number(),
             geometry: z.array(z.tuple([z.number(), z.number()])),
+            // "foot" = layanan menyatakan durasi adalah waktu jalan kaki; "unverified" atau kosong = jangan tulis "jalan kaki".
+            profile: z.string().optional(),
           })
           .nullable()
           .optional(),

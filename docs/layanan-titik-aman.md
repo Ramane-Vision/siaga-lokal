@@ -45,7 +45,7 @@ Contoh lengkap: [`fixtures/safe-points.sample.json`](fixtures/safe-points.sample
       "lat": -7.51, "lng": 110.41,
       "distance_m": 1450,
       "zones": [ { "type": "earthquake", "label": "teks apa adanya dari MAGMA", "level": "Rendah" } ],
-      "route": { "distance_m": 1800, "duration_s": 1300, "geometry": [[-7.5,110.4],[-7.51,110.41]] }
+      "route": { "distance_m": 1800, "duration_s": 1300, "profile": "foot", "geometry": [[-7.5,110.4],[-7.51,110.41]] }
     }
   ],
   "attribution": ["© OpenStreetMap contributors (ODbL)", "Rute: OSRM"],
@@ -56,6 +56,7 @@ Contoh lengkap: [`fixtures/safe-points.sample.json`](fixtures/safe-points.sample
 - `kind`: nilai tag OSM yang dipakai (`assembly_point`, `shelter`, dan sebagainya).
 - `zones`: zona resmi MAGMA yang mencakup titik itu. Array kosong berarti **tidak tercatat zona pada titik itu**, bukan "aman".
 - `route`: boleh `null` bila OSRM gagal. Titik tetap dikembalikan dengan jarak garis lurus (`distance_m` di tingkat titik).
+- `route.profile`: `"foot"` bila layanan yakin `duration_s` adalah waktu **jalan kaki**; `"unverified"` bila tidak (mis. `OSRM_BASE_URL` menunjuk server demo yang hanya punya profil mobil). Klien **tidak boleh** menulis "jalan kaki" kecuali `"foot"`. Layanan menilai dari kecepatan rata-rata (`distance_m / duration_s` maksimal 3 m/s); bawaan memakai instance OSRM profil kaki (`routing.openstreetmap.de/routed-foot`).
 - `geometry`: pasangan `[lat, lng]` (bukan GeoJSON `[lng, lat]`). Jaga urutannya konsisten.
 - Urutan `points`: jarak terdekat dulu. **Jangan** menyusun skor "keamanan" sendiri.
 
