@@ -16,22 +16,46 @@ class CardEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final muted = Theme.of(context).textTheme.bodyMedium?.copyWith(color: kMuted);
     return Cell(
+      padding: EdgeInsets.zero,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Eyebrow('Kartu Siaga Desa', color: kMuted, weight: FontWeight.w500),
-          const SizedBox(height: 12),
-          Text('Ringkasan satu layar untuk dibagikan', style: titleStyle(21)),
-          const SizedBox(height: 10),
-          Text(
-            'Zona tercatat MAGMA di lokasi ini, umur datanya, dan kode QR lokasi.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: kMuted),
+          Container(
+            color: kInk,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            child: const Row(
+              children: [
+                Expanded(child: Eyebrow('Kartu Siaga Desa', color: Colors.white)),
+                ExcludeSemantics(child: Icon(Icons.qr_code_2, color: Colors.white, size: 20)),
+              ],
+            ),
           ),
-          const SizedBox(height: 18),
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).push(softRoute<void>((_) => CardPage(place: place, envelope: envelope))),
-            child: const Text('Buka kartu'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(place.name, style: titleStyle(22, weight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text('${place.lat.toStringAsFixed(4)}, ${place.lng.toStringAsFixed(4)}', style: muted),
+                const SizedBox(height: 12),
+                const Divider(height: 1, color: kLine),
+                const SizedBox(height: 12),
+                Text('Zona tercatat MAGMA di lokasi ini, umur datanya, dan kode QR lokasi.', style: muted),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: kTeal),
+                    onPressed: () => Navigator.of(context).push(softRoute<void>((_) => CardPage(place: place, envelope: envelope))),
+                    icon: const Icon(Icons.ios_share, size: 18),
+                    label: const Text('Buka kartu'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

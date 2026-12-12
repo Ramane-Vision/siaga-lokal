@@ -66,7 +66,8 @@ void main() {
     await _pump(tester);
     expect(find.textContaining('1 gunung api level II ke atas'), findsOneWidget);
     expect(find.text('Data OpenStreetMap, bukan rekomendasi evakuasi resmi.'), findsOneWidget);
-    expect(find.text('CONTOH titik kumpul A'), findsOneWidget);
+    // Tampil di ringkasan atas dan di daftar.
+    expect(find.text('CONTOH titik kumpul A'), findsNWidgets(2));
   });
 
   testWidgets('tanpa overflow dengan teks 160% di ponsel kecil', (tester) async {

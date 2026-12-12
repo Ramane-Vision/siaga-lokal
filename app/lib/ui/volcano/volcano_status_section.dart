@@ -63,7 +63,13 @@ class _VolcanoStatusSectionState extends State<VolcanoStatusSection> {
           ],
         );
       case LoadStatus.ready:
-        child = VolcanoStatusCard(envelope: _c.envelope!, now: widget.clock(), usingCache: _c.usingCache);
+        final repo = widget.repository;
+        child = VolcanoStatusCard(
+          envelope: _c.envelope!,
+          now: widget.clock(),
+          usingCache: _c.usingCache,
+          reports: repo is VolcanoReportSource ? repo as VolcanoReportSource : null,
+        );
     }
     return Cell(
       child: Column(

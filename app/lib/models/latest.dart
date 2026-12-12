@@ -83,6 +83,54 @@ class VonaNotice {
       );
 }
 
+/// Pemberitahuan letusan (VEN) terbaru dari MAGMA.
+class EruptionNotice {
+  const EruptionNotice({this.gunung, this.level, this.waktuLokal, this.zonaWaktu, this.visual, this.instrumental, this.rekomendasi, this.tautan});
+
+  final String? gunung;
+  final String? level;
+  final String? waktuLokal;
+  final String? zonaWaktu;
+  final String? visual;
+  final String? instrumental;
+  final String? rekomendasi;
+  final String? tautan;
+
+  factory EruptionNotice.fromJson(Map<String, dynamic> j) => EruptionNotice(
+        gunung: j['gunung'] as String?,
+        level: j['level'] as String?,
+        waktuLokal: j['waktu_lokal'] as String?,
+        zonaWaktu: j['zona_waktu'] as String?,
+        visual: j['visual'] as String?,
+        instrumental: j['instrumental'] as String?,
+        rekomendasi: j['rekomendasi'] as String?,
+        tautan: j['tautan'] as String?,
+      );
+}
+
+/// Laporan aktivitas (VAR) terbaru satu gunung api.
+class ActivityReport {
+  const ActivityReport({this.gunung, this.tanggal, this.visual, this.klimatologi, this.gempa = const [], this.rekomendasi, this.tautan});
+
+  final String? gunung;
+  final String? tanggal;
+  final String? visual;
+  final String? klimatologi;
+  final List<String> gempa;
+  final String? rekomendasi;
+  final String? tautan;
+
+  factory ActivityReport.fromJson(Map<String, dynamic> j) => ActivityReport(
+        gunung: j['gunung'] as String?,
+        tanggal: j['tanggal'] as String?,
+        visual: j['visual'] as String?,
+        klimatologi: j['klimatologi'] as String?,
+        gempa: [for (final g in (j['gempa'] as List? ?? const [])) '$g'],
+        rekomendasi: j['rekomendasi'] as String?,
+        tautan: j['tautan'] as String?,
+      );
+}
+
 Envelope<T>? _env<T>(Object? j, T Function(Map<String, dynamic>) parse) {
   if (j is! Map || j['data'] is! Map || j['meta'] is! Map) return null;
   try {
@@ -96,21 +144,23 @@ Envelope<T>? _env<T>(Object? j, T Function(Map<String, dynamic>) parse) {
 }
 
 class LatestEvents {
-  const LatestEvents({this.quake, this.ground, this.vona, this.raw = const {}});
+  const LatestEvents({this.quake, this.ground, this.vona, this.eruption, this.raw = const {}});
 
   final Envelope<QuakeEvent>? quake;
   final Envelope<LandslideReport>? ground;
   final Envelope<VonaNotice>? vona;
+  final Envelope<EruptionNotice>? eruption;
 
   /// Respons backend apa adanya, disimpan untuk cache offline.
   final Map<String, dynamic> raw;
 
-  bool get isEmpty => quake == null && ground == null && vona == null;
+  bool get isEmpty => quake == null && ground == null && vona == null && eruption == null;
 
   factory LatestEvents.fromJson(Map<String, dynamic> j) => LatestEvents(
         quake: _env(j['earthquake'], QuakeEvent.fromJson),
         ground: _env(j['ground_movement'], LandslideReport.fromJson),
         vona: _env(j['vona'], VonaNotice.fromJson),
+        eruption: _env(j['eruption'], EruptionNotice.fromJson),
         raw: j,
       );
 
@@ -119,6 +169,7 @@ class LatestEvents {
         quake: quake?.markStale(),
         ground: ground?.markStale(),
         vona: vona?.markStale(),
+        eruption: eruption?.markStale(),
         raw: raw,
       );
 }

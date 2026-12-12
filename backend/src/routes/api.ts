@@ -2,7 +2,14 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { TtlCache } from "../cache.js";
 import type { Config } from "../config.js";
-import { projectEarthquake, projectGroundMovement, projectVona } from "../latest.js";
+import {
+  projectActivityReport,
+  projectEarthquake,
+  projectEruption,
+  projectGroundMovement,
+  projectVona,
+  volcanoCode,
+} from "../latest.js";
 import { envelope, SAFE_POINTS_SOURCE } from "../meta.js";
 import { fetchSafePoints, safePointsQuery, SafePointsUnavailable } from "../safepoints.js";
 import { MagmaAuthError } from "../magma/auth.js";
@@ -51,6 +58,19 @@ export function registerApiRoutes(
     return envelope(r);
   });
 
+  // Laporan aktivitas terbaru satu gunung. Nama dicocokkan dengan daftar resmi, lalu kodenya dipakai.
+  app.get("/api/volcano/report", async (req, reply) => {
+    const q = z.object({ nama: z.string().min(2).max(40).regex(/^[A-Za-z .'-]+$/) }).safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: "Nama gunung tidak valid" });
+    const list = await cache.get("volcano:list", sec(86_400), () => magma.getJson<unknown>("/api/v2/volcano/list"));
+    const code = volcanoCode(list.value, q.data.nama);
+    if (!code) return reply.code(404).send({ error: "Gunung tidak ditemukan" });
+    const r = await cache.get(`report:${code}`, sec(3600), async () =>
+      projectActivityReport(await magma.getJson<unknown>(`/api/v2/volcano/var/${code}`)),
+    );
+    return envelope(r);
+  });
+
   // Kejadian terkini. Tiap sumber di-cache terpisah; kegagalan satu sumber tidak menjatuhkan yang lain.
   app.get("/api/latest", async () => {
     // Yang disimpan di cache adalah hasil proyeksi (kecil), bukan laporan HTML mentah.
@@ -58,6 +78,7 @@ export function registerApiRoutes(
       earthquake: { path: "/api/v2/earthquake-tsunami/latest", project: projectEarthquake },
       ground_movement: { path: "/api/v2/ground-movement/latest", project: projectGroundMovement },
       vona: { path: "/api/v2/volcano/vona/latest", project: projectVona },
+      eruption: { path: "/api/v2/volcano/ven/latest", project: projectEruption },
     } as const;
 
     const entries = await Promise.all(

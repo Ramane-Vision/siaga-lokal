@@ -91,3 +91,48 @@ export function projectVona(body: unknown) {
     tautan: str(obj(d.share).url),
   };
 }
+
+export function projectEruption(body: unknown) {
+  const d = inner(body);
+  const desc = obj(d.deskripsi);
+  return {
+    id: str(d.id),
+    gunung: str(d.nama_gunung_api),
+    level: str(d.tingkat_aktivitas),
+    waktu_lokal: str(d.local_datetime),
+    zona_waktu: str(d.time_zone),
+    visual: htmlToText(desc.visual),
+    instrumental: htmlToText(desc.instrumental),
+    rekomendasi: htmlToText(d.rekomendasi),
+    foto: str(d.foto),
+    tautan: str(obj(d.share).url),
+  };
+}
+
+/** Laporan aktivitas (VAR) terbaru: entri pertama dari daftar. */
+export function projectActivityReport(body: unknown) {
+  const data = obj(body).data;
+  const first = obj(Array.isArray(data) ? data[0] : undefined);
+  const gunung = obj(first.gunung_api);
+  const report = obj(first.laporan_terakhir);
+  const gempa = obj(report.gempa).deskripsi;
+  return {
+    gunung: str(gunung.nama),
+    level: num(gunung.status),
+    tanggal: str(report.tanggal),
+    visual: htmlToText(obj(report.visual).deskripsi),
+    klimatologi: htmlToText(obj(report.klimatologi).deskripsi),
+    gempa: (Array.isArray(gempa) ? gempa : []).map((g) => htmlToText(g)).filter(Boolean),
+    rekomendasi: htmlToText(report.rekomendasi),
+    foto: str(obj(report.visual).foto),
+    tautan: str(obj(first.share).url),
+  };
+}
+
+/** Kode gunung dari daftar MAGMA berdasarkan nama resminya. */
+export function volcanoCode(list: unknown, name: string): string | null {
+  const wanted = name.trim().toLowerCase();
+  const found = (Array.isArray(list) ? list : []).map(obj).find((v) => String(v.ga_nama_gapi ?? "").trim().toLowerCase() === wanted);
+  const code = str(found?.ga_code);
+  return code && /^[A-Z]{3}$/.test(code) ? code : null;
+}

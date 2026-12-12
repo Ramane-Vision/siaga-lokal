@@ -38,9 +38,8 @@ class WeatherSection extends StatelessWidget {
           final rain = peakOf((h) => h.hujanMm);
           final wind = peakOf((h) => h.anginKmh);
           Widget tile({required IconData icon, required String label, required String value, required String unit, required String note, required List<num?> series, num minTop = 1}) =>
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine)),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -99,7 +98,7 @@ class WeatherSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               LayoutBuilder(builder: (context, box) {
-                final two = box.maxWidth >= 360;
+                final two = box.maxWidth >= 280 && MediaQuery.textScalerOf(context).scale(10) <= 12;
                 return two
                     ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Expanded(child: tiles[0]),

@@ -5,7 +5,9 @@ import '../../models/latest.dart';
 import '../../util/time_format.dart';
 import '../motion/motion.dart';
 import '../theme.dart';
+import 'expandable_text.dart';
 import 'source_stamp.dart';
+import 'ui_kit.dart';
 
 /// Tiga kejadian terbaru dari MAGMA. Teks resmi tampil apa adanya; kami hanya menyusun tata letaknya.
 /// Setiap blok memakai stempel sumber dan umur data sendiri (Ketentuan Teknis 8.1, 8.4).
@@ -19,46 +21,36 @@ class LatestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final blocks = <Widget>[
+      if (events.eruption != null) _EruptionBlock(env: events.eruption!, now: now),
       if (events.vona != null) _VonaBlock(env: events.vona!, now: now),
       if (events.quake != null) _QuakeBlock(env: events.quake!, now: now),
       if (events.ground != null) _GroundBlock(env: events.ground!, now: now),
     ];
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (usingCache)
           Padding(
-            padding: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
             child: Text(
               'Tidak ada koneksi. Menampilkan kejadian yang tersimpan di perangkat.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(color: kAlert, fontWeight: FontWeight.w600),
             ),
           ),
-        for (var i = 0; i < blocks.length; i++) ...[
-          if (i > 0) const _Divider(),
-          FadeSlideIn(index: i, child: blocks[i]),
-        ],
+        for (var i = 0; i < blocks.length; i++) Cell(child: FadeSlideIn(index: i, child: blocks[i])),
       ],
     );
   }
 }
 
-class _Divider extends StatelessWidget {
-  const _Divider();
-  @override
-  Widget build(BuildContext context) => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 20),
-        child: Divider(height: 1, thickness: 1, color: kLine),
-      );
-}
-
 class _Kind extends StatelessWidget {
-  const _Kind(this.text);
+  const _Kind(this.text, {this.color = kTeal});
   final String text;
+  final Color color;
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: kMuted, fontWeight: FontWeight.w600)),
+        child: Text(text, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w700)),
       );
 }
 
@@ -78,6 +70,45 @@ class _Link extends StatelessWidget {
   }
 }
 
+class _EruptionBlock extends StatelessWidget {
+  const _EruptionBlock({required this.env, required this.now});
+  final Envelope<EruptionNotice> env;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = env.data;
+    final t = Theme.of(context).textTheme;
+    final when = sourceLocalTime(e.waktuLokal, e.zonaWaktu);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _Kind('Letusan terbaru', color: kAlert),
+        Text(e.gunung ?? 'Gunung api', style: headlineStyle(26)),
+        const SizedBox(height: 6),
+        if (e.level != null) Text(e.level!, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        if (when.isNotEmpty) Text(when, style: t.bodySmall?.copyWith(color: kMuted)),
+        if ((e.visual ?? '').isNotEmpty) ...[const SizedBox(height: 10), ExpandableText(e.visual!, style: t.bodyMedium)],
+        if ((e.instrumental ?? '').isNotEmpty) ...[const SizedBox(height: 6), ExpandableText(e.instrumental!, style: t.bodyMedium?.copyWith(color: kMuted))],
+        if ((e.rekomendasi ?? '').isNotEmpty)
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              expandedAlignment: Alignment.centerLeft,
+              title: Text('Rekomendasi resmi', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              children: [Text(e.rekomendasi!, style: t.bodyMedium)],
+            ),
+          ),
+        _Link(e.tautan),
+        const SizedBox(height: 14),
+        SourceStamp(meta: env.meta, now: now),
+      ],
+    );
+  }
+}
+
 class _VonaBlock extends StatelessWidget {
   const _VonaBlock({required this.env, required this.now});
   final Envelope<VonaNotice> env;
@@ -91,7 +122,7 @@ class _VonaBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Kind('Notifikasi VONA terbaru'),
+        const _Kind('Notifikasi VONA terbaru', color: kAlert),
         Text(v.gunung ?? 'Gunung api', style: headlineStyle(26)),
         const SizedBox(height: 10),
         if (v.kodeWarna != null)
