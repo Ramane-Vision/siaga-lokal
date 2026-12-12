@@ -7,17 +7,17 @@ Tabel ini adalah petunjuknya. Kolom "Status" ditulis apa adanya: yang belum ada 
 |---|---|---|
 | Kode sumber lengkap | repositori ini | ada |
 | Contoh variabel lingkungan tanpa rahasia | [`.env.example`](../.env.example) | ada |
-| Dokumentasi singkat (nama, deskripsi, fitur, pemanfaatan API, teknologi, cara instalasi) | [`README.md`](../README.md) | ada, perlu disegarkan setelah fitur terakhir |
-| Aplikasi yang bisa dijalankan | lihat "Alamat aplikasi" di bawah | menunggu deploy server |
-| Demonstrasi (video, dokumen, atau tutorial interaktif; aturan 6.4) | [`docs/demo.md`](demo.md) | belum ada |
-| Daftar komponen dan dependensi (nama, versi, sumber, lisensi) | `docs/komponen.md` | belum ada (dikerjakan Arifin, tugas A2) |
+| Dokumentasi singkat (nama, deskripsi, fitur, pemanfaatan API, teknologi, cara instalasi) | [`README.md`](../README.md) | ada, perlu disegarkan setelah fitur terakhir (belum memuat tema baru, peta topografi, PDF kartu) |
+| Aplikasi yang bisa dijalankan | lihat "Alamat aplikasi" di bawah | server hidup di https://70-153-8-41.sslip.io; alamat akhir menunggu keputusan tim |
+| Demonstrasi (video, dokumen, atau tutorial interaktif; aturan 6.4) | [`docs/demo.md`](demo.md) | dokumen bergambar ada (tangkapan layar data asli); video belum ada |
+| Daftar komponen dan dependensi (nama, versi, sumber, lisensi) | [`docs/komponen.md`](komponen.md) | ada untuk layanan C#, paket dan font yang ditambah Nopal; daftar lengkap paket Flutter lain dan lisensi font Inter belum |
 | Pemindaian kerentanan dependensi | [`docs/audit/npm-audit-backend.txt`](audit/npm-audit-backend.txt) | ada untuk backend; paket Flutter belum dipindai |
-| Daftar asisten AI dan kegunaannya | [`docs/penggunaan-ai.md`](penggunaan-ai.md) | draf, perlu dilengkapi semua anggota |
+| Daftar asisten AI dan kegunaannya | [`docs/penggunaan-ai.md`](penggunaan-ai.md) | ada bagian Nopal (Claude Code, Claude, Antigravity, Gemini); bagian Arifin dan El belum |
 | Surat pernyataan pengalihan hak ekonomi (ditandatangani semua anggota) | belum ada | belum ada; perlu tanda tangan 3 anggota |
 
 ## Alamat aplikasi
 
-Belum final. Server publik dengan HTTPS sedang disiapkan Arifin. Isi alamat akhirnya di sini dan di formulir.
+Server publik: `https://70-153-8-41.sslip.io` (Caddy, HTTPS). Belum dinyatakan final; isi alamat akhirnya di sini dan di formulir. Token MAGMA berakhir sekitar 13 sampai 14 Des 2026, sesudahnya data bisa berupa cache berlabel "data lama".
 
 ## Hasil pemindaian kerentanan
 
