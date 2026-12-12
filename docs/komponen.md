@@ -56,3 +56,13 @@ Lisensi dibaca dari berkas LICENSE tiap paket di cache pub, 13 Des 2026. Daftar 
 | Layanan | Lisensi data | Catatan pemakaian |
 |---|---|---|
 | OpenTopoMap | CC-BY-SA 3.0 (peta), data OSM ODbL dan SRTM | Atribusi tampil di peta. Server dikelola sukarelawan dengan batas pemakaian; cukup untuk demo, produksi perlu server ubin sendiri |
+
+| BMKG Data Terbuka | Sesuai ketentuan BMKG, wajib mencantumkan sumber | Gempa terbaru dan dirasakan, lewat backend Node (cache 2 menit). Matikan dengan `ENABLE_BMKG=false` |
+| Open-Meteo | Data CC BY 4.0, gratis untuk nonkomersial | Prakiraan hujan dan angin, lewat backend Node (cache 30 menit, koordinat dibulatkan ~1 km). Matikan dengan `ENABLE_OPENMETEO=false` |
+
+## Paket aplikasi untuk notifikasi
+| Paket | Versi | Lisensi |
+|---|---|---|
+| flutter_local_notifications | 22.3.3 | BSD-3-Clause |
+| workmanager | 0.10.10 | MIT |
+| com.android.tools:desugar_jdk_libs | 2.1.4 | GPL-2.0 dengan Classpath Exception |

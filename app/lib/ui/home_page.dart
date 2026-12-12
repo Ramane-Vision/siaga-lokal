@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app_info.dart';
+import '../data/external_repository.dart';
 import '../data/local_store.dart';
 import '../data/safe_points_repository.dart';
 import '../data/presets.dart';
 import '../models/risk.dart';
+import '../services/event_notifier.dart';
 import '../services/location_service.dart';
 import '../state/latest_controller.dart';
 import '../util/time_format.dart';
@@ -16,6 +18,9 @@ import 'widgets/guidance_card.dart';
 import 'widgets/map_card.dart';
 import 'widgets/risk_card.dart';
 import 'card/card_entry.dart';
+import 'external/bmkg_section.dart';
+import 'external/notification_tile.dart';
+import 'external/weather_section.dart';
 import 'safe_points/safe_points_section.dart';
 import 'volcano/volcano_status_section.dart';
 import 'widgets/civic_components.dart';
@@ -34,6 +39,7 @@ class HomePage extends StatefulWidget {
     required this.location,
     this.latest,
     this.safePoints,
+    this.external,
     this.showMap = true,
     this.clock = DateTime.now,
   });
@@ -43,6 +49,7 @@ class HomePage extends StatefulWidget {
   final LocationService location;
   final LatestController? latest;
   final SafePointsRepository? safePoints;
+  final ExternalRepository? external;
   final bool showMap;
   final DateTime Function() clock;
 
@@ -208,6 +215,8 @@ class _HomePageState extends State<HomePage> {
         ...StatusBanner.forData(isMock: c.repository.isMock, usingCache: c.usingCache, meta: c.envelope?.meta, now: now),
         _statusCard(now),
         _body(now, only: 'risk'),
+        if (ready && p != null && widget.external != null)
+          WeatherSection(repository: widget.external!, lat: p.lat, lng: p.lng, now: now),
       ],
       // Peta
       [
@@ -217,8 +226,10 @@ class _HomePageState extends State<HomePage> {
       // Kejadian
       [
         _topBar(false),
+        if (notificationsSupported) const NotificationTile(),
         VolcanoStatusSection(repository: c.repository, store: widget.store),
         if (widget.latest != null) _latest(now),
+        if (widget.external != null) BmkgSection(repository: widget.external!, now: now),
       ],
       // Siaga
       [

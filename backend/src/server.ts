@@ -2,7 +2,9 @@ import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";
 import { TtlCache } from "./cache.js";
+
 import { loadConfig } from "./config.js";
+import { registerExternalRoutes } from "./external.js";
 import { TokenManager } from "./magma/auth.js";
 import { MagmaClient } from "./magma/client.js";
 import { registerApiRoutes } from "./routes/api.js";
@@ -38,6 +40,7 @@ async function main(): Promise<void> {
   const cache = new TtlCache(cfg.STALE_AFTER * 1000);
 
   registerApiRoutes(app, { cfg, cache, magma });
+  registerExternalRoutes(app, { cache });
 
   await app.listen({ port: cfg.PORT, host: cfg.HOST });
 }
