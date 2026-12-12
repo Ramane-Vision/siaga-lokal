@@ -18,6 +18,7 @@ import 'widgets/risk_card.dart';
 import 'card/card_entry.dart';
 import 'safe_points/safe_points_section.dart';
 import 'volcano/volcano_status_section.dart';
+import 'widgets/civic_components.dart';
 import 'widgets/latest_card.dart';
 import 'widgets/status_banner.dart';
 import 'widgets/ui_kit.dart';
@@ -177,7 +178,7 @@ class _HomePageState extends State<HomePage> {
   static const _tabs = [
     (Icons.home_outlined, Icons.home, 'Beranda'),
     (Icons.map_outlined, Icons.map, 'Peta'),
-    (Icons.notifications_none, Icons.notifications, 'Kejadian'),
+    (Icons.sensors_outlined, Icons.sensors, 'Kejadian'),
     (Icons.shield_outlined, Icons.shield, 'Siaga'),
   ];
 
@@ -295,10 +296,10 @@ class _HomePageState extends State<HomePage> {
   // ---------- Kartu status lokasi (ringkas, untuk ponsel) ----------
 
   static const _kinds = [
-    (HazardKind.volcano, 'Gunung api', Icons.volcano),
-    (HazardKind.groundMovement, 'Gerakan tanah', Icons.landslide),
-    (HazardKind.earthquake, 'Gempa bumi', Icons.graphic_eq),
-    (HazardKind.tsunami, 'Tsunami', Icons.tsunami),
+    (HazardKind.volcano, 'Gunung api', Icons.volcano_outlined),
+    (HazardKind.groundMovement, 'Gerakan tanah', Icons.landslide_outlined),
+    (HazardKind.earthquake, 'Gempa bumi', Icons.sensors_outlined),
+    (HazardKind.tsunami, 'Tsunami', Icons.tsunami_outlined),
   ];
 
   Widget _statusCard(DateTime now) {
@@ -311,8 +312,14 @@ class _HomePageState extends State<HomePage> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Container(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(24)),
-        child: Column(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: kLine),
+        ),
+        child: CustomPaint(
+          painter: const TopographicContourPainter(),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _placePill(expand: true),
@@ -388,6 +395,7 @@ class _HomePageState extends State<HomePage> {
             ],
             ],
           ],
+        ),
         ),
       ),
     );
@@ -628,7 +636,7 @@ class _HazardTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 22, color: on ? kAlert : kMuted),
+            CivicIconBadge(icon: icon, color: on ? kAlert : kInk, border: on ? kAlert : kLine),
             const SizedBox(height: 14),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
