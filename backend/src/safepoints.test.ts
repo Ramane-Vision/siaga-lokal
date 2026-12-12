@@ -31,6 +31,15 @@ describe("fetchSafePoints", () => {
     expect((init.headers as Record<string, string>)["x-internal-key"]).toBe(cfg.INTERNAL_KEY);
   });
 
+  it("meneruskan route.profile dari layanan (zod tidak boleh membuangnya) dan tetap menerima respons tanpa profile", async () => {
+    const body = structuredClone(sample);
+    body.points[0].route.profile = "foot";
+    const r = await fetchSafePoints(cfg, q, vi.fn().mockResolvedValue(jsonRes(body)) as unknown as typeof fetch);
+    expect(r.points[0]?.route?.profile).toBe("foot");
+    const lama = await fetchSafePoints(cfg, q, vi.fn().mockResolvedValue(jsonRes(sample)) as unknown as typeof fetch);
+    expect(lama.points[0]?.route?.profile).toBeUndefined();
+  });
+
   it("gagal jelas bila SAFE_POINTS_URL belum diatur", async () => {
     await expect(fetchSafePoints({ ...cfg, SAFE_POINTS_URL: undefined }, q)).rejects.toBeInstanceOf(SafePointsUnavailable);
   });
