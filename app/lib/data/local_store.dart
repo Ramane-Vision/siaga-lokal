@@ -24,6 +24,24 @@ class SavedPlace {
 class LocalStore {
   static const maxPlaces = 3;
   static const _placesKey = 'saved_places';
+  static const _lastPlaceKey = 'last_place';
+
+  /// Lokasi terakhir, agar data tersimpannya langsung tampil saat aplikasi dibuka tanpa jaringan.
+  Future<void> saveLastPlace(SavedPlace place) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_lastPlaceKey, jsonEncode(place.toJson()));
+  }
+
+  Future<SavedPlace?> loadLastPlace() async {
+    final p = await SharedPreferences.getInstance();
+    final raw = p.getString(_lastPlaceKey);
+    if (raw == null) return null;
+    try {
+      return SavedPlace.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+    } catch (_) {
+      return null;
+    }
+  }
 
   String _riskKey(double lat, double lng) => 'risk:${lat.toStringAsFixed(3)},${lng.toStringAsFixed(3)}';
 

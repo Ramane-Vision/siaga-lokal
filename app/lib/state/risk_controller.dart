@@ -27,6 +27,8 @@ class RiskController extends ChangeNotifier {
     place = p;
     error = null;
     usingCache = false;
+    await store.saveLastPlace(p);
+    if (place != p) return;
 
     // Tampilkan snapshot lebih dulu (umurnya tetap terlihat di stempel), lalu segarkan.
     final cached = await store.loadRisk(p.lat, p.lng);
