@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -114,18 +115,8 @@ class _MapCardState extends State<MapCard> {
                               panBuffer: 0,
                             ),
                           ),
-                        CircleLayer(circles: [
-                          for (final z in widget.zones)
-                            if (z.radiusKm != null)
-                              CircleMarker(
-                                point: z.puncak,
-                                radius: z.radiusKm! * 1000,
-                                useRadiusInMeter: true,
-                                color: kAlert.withValues(alpha: 0.14),
-                                borderColor: kAlert,
-                                borderStrokeWidth: 2,
-                              ),
-                        ]),
+                        // Digambar sendiri: CircleLayer flutter_map 8.3 melempar 'Infinite loop' saat dilukis di web.
+                        _ZoneCircles(zones: widget.zones),
                         MarkerLayer(markers: [
                           for (final z in widget.zones)
                             Marker(point: z.puncak, width: 28, height: 28, child: const Icon(Icons.terrain, size: 28, color: kInk)),
@@ -314,4 +305,61 @@ class _MapCardState extends State<MapCard> {
       ),
     );
   }
+}
+
+/// Lingkaran bahaya gunung api. Radius dihitung dalam piksel dari jarak meter di lintang puncak.
+class _ZoneCircles extends StatelessWidget {
+  const _ZoneCircles({required this.zones});
+
+  final List<VolcanoZone> zones;
+
+  @override
+  Widget build(BuildContext context) {
+    final camera = MapCamera.of(context);
+    const dist = Distance();
+    final circles = <_Circle>[];
+    for (final z in zones) {
+      final km = z.radiusKm;
+      if (km == null) continue;
+      final c = camera.latLngToScreenOffset(z.puncak);
+      final edge = camera.latLngToScreenOffset(dist.offset(z.puncak, km * 1000, 90));
+      circles.add(_Circle(c, (edge.dx - c.dx).abs()));
+    }
+    return IgnorePointer(
+      child: SizedBox.expand(child: CustomPaint(painter: _CirclesPainter(circles))),
+    );
+  }
+}
+
+class _Circle {
+  const _Circle(this.center, this.radius);
+  final Offset center;
+  final double radius;
+
+  @override
+  bool operator ==(Object o) => o is _Circle && o.center == center && o.radius == radius;
+  @override
+  int get hashCode => Object.hash(center, radius);
+}
+
+class _CirclesPainter extends CustomPainter {
+  _CirclesPainter(this.circles);
+
+  final List<_Circle> circles;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fill = Paint()..color = kAlert.withValues(alpha: 0.14);
+    final line = Paint()
+      ..color = kAlert
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    for (final c in circles) {
+      canvas.drawCircle(c.center, c.radius, fill);
+      canvas.drawCircle(c.center, c.radius, line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CirclesPainter old) => !listEquals(old.circles, circles);
 }
