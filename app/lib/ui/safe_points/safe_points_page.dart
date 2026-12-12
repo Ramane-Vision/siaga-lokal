@@ -338,7 +338,7 @@ class _SafePointsPageState extends State<SafePointsPage> {
     final body = Theme.of(context).textTheme.bodyMedium?.copyWith(color: kMuted, height: 1.45);
     final route = p.route;
     final meta = p.hasRoute
-        ? 'Rute ${distanceLabel(route!.distanceM)} · durasi rute ${durationLabel(route.durationS)}'
+        ? 'Rute ${distanceLabel(route!.distanceM)} · ${route.isWalking ? 'jalan kaki' : 'durasi rute'} ${durationLabel(route.durationS)}'
         : '${distanceLabel(p.distanceM)} · rute tidak tersedia (garis lurus)';
     final hasZone = p.zones.isNotEmpty;
     final zoneNote = hasZone
@@ -404,7 +404,7 @@ class _SafePointsPageState extends State<SafePointsPage> {
             const SizedBox(height: 10),
           ],
           Text(
-            'Jarak di kanan adalah garis lurus. Rute dan durasi dihitung OSRM sebagai perkiraan; kondisi jalan sebenarnya bisa berbeda. '
+            'Jarak di kanan adalah garis lurus. Rute dan durasi dihitung OSRM sebagai perkiraan; "jalan kaki" hanya ditulis bila layanan memastikannya. Kondisi jalan sebenarnya bisa berbeda. '
             'Titik berasal dari OpenStreetMap dan belum tentu ditetapkan resmi oleh BPBD. Ikuti arahan petugas.',
             style: small,
           ),
