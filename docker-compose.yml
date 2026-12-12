@@ -16,11 +16,21 @@ services:
       - "8080"
     restart: unless-stopped
 
-  # Layanan titik aman (C#) ditambahkan di sini setelah jadi:
-  # safepoints:
-  #   build: ./safepoints
-  #   environment: { NODE_BASE_URL: http://backend:8080 }
-  #   env_file: backend/.env   # memuat INTERNAL_KEY
+  # Layanan titik aman (C#): hanya dipanggil backend Node, tidak dipublikasikan.
+  # backend/.env perlu SAFE_POINTS_URL=http://safepoints:5080 dan INTERNAL_KEY (sama dengan milik layanan ini).
+  safepoints:
+    build: ./safepoints
+    env_file: backend/.env   # memuat INTERNAL_KEY
+    environment:
+      NODE_BASE_URL: http://backend:8080
+      # Opsional: daftar instance Overpass dipisah koma (dicoba berurutan) dan alamat OSRM sendiri. Kosong = bawaan.
+      OVERPASS_URL: ${OVERPASS_URL:-}
+      OSRM_BASE_URL: ${OSRM_BASE_URL:-}
+    expose:
+      - "5080"
+    depends_on:
+      - backend
+    restart: unless-stopped
 
   web:
     image: caddy:2-alpine

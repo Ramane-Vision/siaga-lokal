@@ -10,6 +10,8 @@ import { registerApiRoutes } from "./routes/api.js";
 async function main(): Promise<void> {
   const cfg = loadConfig();
   const app = Fastify({
+    // Di belakang Caddy (port backend tidak dipublikasikan): ambil IP klien asli dari X-Forwarded-For agar batas laju per pengguna.
+    trustProxy: true,
     logger: {
       level: "info",
       // Pastikan header otorisasi tidak pernah tercatat.
