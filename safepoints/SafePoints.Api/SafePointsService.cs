@@ -2,8 +2,17 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace SafePoints.Api;
 
-public sealed class SafePointsService(IOverpassClient overpass, IRouteClient routes, IZoneClient zones, IMemoryCache cache)
+/// <summary>Daftar kandidat beserta asalnya. <c>Stale</c>: disajikan dari simpanan lama karena Overpass gagal.</summary>
+public sealed record CandidateSet(DateTime FetchedAtUtc, IReadOnlyList<Candidate> Items, bool Stale);
+
+public sealed class SafePointsService(IOverpassClient overpass, IRouteClient routes, IZoneClient zones, IMemoryCache cache, IOverpassStore store)
 {
+    /// <summary>Simpanan yang lebih tua dari ini tidak disajikan walau Overpass mati (titik kumpul jarang berubah, tapi tidak selamanya).</summary>
+    public static readonly TimeSpan MaxStale = TimeSpan.FromDays(7);
+    /// <summary>Pemanasan menyegarkan simpanan yang lebih tua dari ini, sebelum kedaluwarsa 24 jam.</summary>
+    public static readonly TimeSpan WarmRefreshAfter = TimeSpan.FromHours(20);
+    private static readonly TimeSpan StaleRetry = TimeSpan.FromMinutes(2);
+
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(24);
     private const int MaxParallelZoneChecks = 3;
 
@@ -12,13 +21,9 @@ public sealed class SafePointsService(IOverpassClient overpass, IRouteClient rou
     public async Task<SafePointsResponse> GetAsync(SafePointsQuery q, CancellationToken ct)
     {
         // Sel koordinat: 3 desimal (~110 m) + radius. Kueri Overpass memakai titik sel yang sama agar hasil cache konsisten.
-        var cellLat = Math.Round(q.Lat, 3);
-        var cellLng = Math.Round(q.Lng, 3);
-        var candidates = await cache.GetOrCreateAsync($"op|{cellLat:0.000}|{cellLng:0.000}|{q.RadiusM}", async e =>
-        {
-            e.AbsoluteExpirationRelativeToNow = CacheTtl;
-            return await overpass.FindAsync(cellLat, cellLng, q.RadiusM, ct);
-        }) ?? [];
+        var (cellLat, cellLng) = Cell(q.Lat, q.Lng);
+        var set = await GetCandidatesAsync(cellLat, cellLng, q.RadiusM, ct);
+        var candidates = set.Items;
 
         // Urut jarak terdekat dulu; tidak ada skor "keamanan" buatan sendiri.
         var nearest = candidates
@@ -66,6 +71,58 @@ public sealed class SafePointsService(IOverpassClient overpass, IRouteClient rou
             points.Add(new SafePoint(c.Id, c.Name, c.Kind, c.Lat, c.Lng, (int)Math.Round(d), z, route));
         }
 
-        return new SafePointsResponse(origin, points, Attribution, DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"));
+        return new SafePointsResponse(origin, points, Attribution, Iso(DateTime.UtcNow), Iso(set.FetchedAtUtc), set.Stale);
+    }
+
+    private static string Iso(DateTime utc) => utc.ToString("yyyy-MM-ddTHH:mm:ssZ");
+    private static (double Lat, double Lng) Cell(double lat, double lng) => (Math.Round(lat, 3), Math.Round(lng, 3));
+    private static string Key(double cellLat, double cellLng, int radiusM) => $"op|{cellLat:0.000}|{cellLng:0.000}|{radiusM}";
+    private static TimeSpan Age(Stored s) => DateTime.UtcNow - s.FetchedAtUtc;
+
+    /// <summary>
+    /// Memori (24 jam) -> simpanan disk yang masih segar -> Overpass. Bila Overpass gagal, simpanan yang lebih tua
+    /// (sampai <see cref="MaxStale"/>) disajikan dengan <c>Stale = true</c>; tanpa simpanan: galat 502.
+    /// </summary>
+    private async Task<CandidateSet> GetCandidatesAsync(double cellLat, double cellLng, int radiusM, CancellationToken ct)
+    {
+        var key = Key(cellLat, cellLng, radiusM);
+        return (await cache.GetOrCreateAsync(key, async e =>
+        {
+            var stored = await store.LoadAsync(key, ct);
+            if (stored is not null && Age(stored) < CacheTtl)
+            {
+                e.AbsoluteExpirationRelativeToNow = CacheTtl - Age(stored);
+                return new CandidateSet(stored.FetchedAtUtc, stored.Candidates, false);
+            }
+            try
+            {
+                var fresh = await overpass.FindAsync(cellLat, cellLng, radiusM, ct);
+                var now = DateTime.UtcNow;
+                await store.SaveAsync(key, new Stored(now, fresh), ct);
+                e.AbsoluteExpirationRelativeToNow = CacheTtl;
+                return new CandidateSet(now, fresh, false);
+            }
+            catch (UpstreamException) when (stored is not null && Age(stored) < MaxStale)
+            {
+                e.AbsoluteExpirationRelativeToNow = StaleRetry; // coba Overpass lagi sebentar lagi
+                return new CandidateSet(stored.FetchedAtUtc, stored.Candidates, true);
+            }
+        }))!;
+    }
+
+    /// <summary>
+    /// Isi simpanan lebih dulu untuk satu lokasi (dipakai pemanasan). Tidak melakukan apa-apa bila simpanan masih segar.
+    /// Melempar <see cref="UpstreamException"/> bila Overpass gagal; pemanggil mencatatnya.
+    /// </summary>
+    public async Task WarmAsync(double lat, double lng, int radiusM, CancellationToken ct)
+    {
+        var (cellLat, cellLng) = Cell(lat, lng);
+        var key = Key(cellLat, cellLng, radiusM);
+        var stored = await store.LoadAsync(key, ct);
+        if (stored is not null && Age(stored) < WarmRefreshAfter) return;
+        var fresh = await overpass.FindAsync(cellLat, cellLng, radiusM, ct);
+        var now = DateTime.UtcNow;
+        await store.SaveAsync(key, new Stored(now, fresh), ct);
+        cache.Set(key, new CandidateSet(now, fresh, false), CacheTtl);
     }
 }
