@@ -23,7 +23,23 @@ class MapCard extends StatefulWidget {
     this.left = false,
     this.tall = false,
     this.zones = const [],
+    this.fill = false,
+    this.controller,
+    this.markers = const [],
+    this.onZoneTap,
   });
+
+  /// Peta memenuhi ruang induknya; tombol lapisan dan legenda mengambang di atas peta.
+  final bool fill;
+
+  /// Untuk menggerakkan peta dari luar.
+  final MapController? controller;
+
+  /// Penanda tambahan, mis. titik kumpul.
+  final List<Marker> markers;
+
+  /// Bila diisi, puncak gunung tampil sebagai pil nama yang bisa diketuk.
+  final ValueChanged<VolcanoZone>? onZoneTap;
 
   final double lat;
   final double lng;
@@ -46,7 +62,9 @@ class _MapCardState extends State<MapCard> {
   DateTime? _layerLoadedAt;
   bool _showLegend = false;
   bool _topo = true;
-  final _mapController = MapController();
+  bool _layerFailed = false;
+  bool _legendHidden = false;
+  late final MapController _mapController = widget.controller ?? MapController();
 
   void _zoom(double delta) {
     final cam = _mapController.camera;
@@ -60,6 +78,15 @@ class _MapCardState extends State<MapCard> {
       _layer = l;
       _layerLoadedAt = l == null ? null : widget.clock();
       _showLegend = false;
+      _layerFailed = false;
+      _legendHidden = false;
+    });
+  }
+
+  void _tileFailed() {
+    if (_layerFailed) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _layerFailed = true);
     });
   }
 
@@ -69,29 +96,7 @@ class _MapCardState extends State<MapCard> {
     final layer = _layer;
     final wide = MediaQuery.sizeOf(context).width >= kWide;
     final g = gutterFor(MediaQuery.sizeOf(context).width);
-    return Cell(
-      top: widget.top,
-      left: widget.left,
-      padding: EdgeInsets.fromLTRB(0, 28, 0, 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: g),
-            child: const Eyebrow('Peta lokasi', color: kMuted, weight: FontWeight.w500),
-          ),
-          const SizedBox(height: 12),
-          Padding(padding: EdgeInsets.symmetric(horizontal: g), child: _layerButton(context, layer)),
-          const SizedBox(height: 8),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: g),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: DecoratedBox(
-                decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(14)),
-                child: SizedBox(
-                  height: wide ? (widget.tall ? 520 : 340) : (widget.tall ? (MediaQuery.sizeOf(context).height * 0.5).clamp(300.0, 560.0) : 260),
-                  child: Semantics(
+    final map = Semantics(
                     label: 'Peta lokasi terpilih',
                     child: FlutterMap(
                       key: ValueKey('${widget.lat},${widget.lng}'),
@@ -104,7 +109,7 @@ class _MapCardState extends State<MapCard> {
                         interactionOptions: InteractionOptions(
                           // Di layar sentuh, geser satu jari dimatikan agar halaman tetap bisa digulir lewat peta.
                           // Di desktop (mouse) semua gerakan dibolehkan.
-                          flags: (wide || widget.tall)
+                          flags: (wide || widget.tall || widget.fill)
                               ? InteractiveFlag.all & ~InteractiveFlag.rotate
                               : InteractiveFlag.pinchZoom | InteractiveFlag.pinchMove | InteractiveFlag.doubleTapZoom,
                         ),
@@ -127,14 +132,19 @@ class _MapCardState extends State<MapCard> {
                               // Satu permintaan per ubin; hindari ubin cadangan agar tidak menambah beban ke server MAGMA.
                               keepBuffer: 0,
                               panBuffer: 0,
+                              errorTileCallback: (_, _, _) => _tileFailed(),
                             ),
                           ),
                         // Digambar sendiri: CircleLayer flutter_map 8.3 melempar 'Infinite loop' saat dilukis di web.
                         _ZoneCircles(zones: widget.zones),
                         MarkerLayer(markers: [
-                          for (final z in widget.zones)
-                            Marker(point: z.puncak, width: 28, height: 28, child: const Icon(Icons.terrain, size: 28, color: kInk)),
-                          Marker(point: point, width: 56, height: 56, child: const PulsingDot()),
+                          if (widget.onZoneTap == null)
+                            for (final z in widget.zones)
+                              Marker(point: z.puncak, width: 28, height: 28, child: const Icon(Icons.terrain, size: 28, color: kInk)),
+                          ...widget.markers,
+                          Marker(point: point, width: 56, height: 56, child: const IgnorePointer(child: PulsingDot())),
+                          if (widget.onZoneTap != null)
+                            for (final z in widget.zones) _zonePill(z),
                         ]),
                         // Atribusi OSM wajib (ODbL). Label sendiri agar tidak memuat awalan "flutter_map".
                         Align(
@@ -161,8 +171,10 @@ class _MapCardState extends State<MapCard> {
                                 _mapButton(LucideIcons.plus, 'Perbesar peta', () => _zoom(1)),
                                 const SizedBox(height: 6),
                                 _mapButton(LucideIcons.minus, 'Perkecil peta', () => _zoom(-1)),
-                                const SizedBox(height: 6),
-                                _mapButton(LucideIcons.locateFixed, 'Kembali ke lokasi', () => _mapController.move(point, 13)),
+                                if (!widget.fill) ...[
+                                  const SizedBox(height: 6),
+                                  _mapButton(LucideIcons.locateFixed, 'Kembali ke lokasi', () => _mapController.move(point, 13)),
+                                ],
                                 const SizedBox(height: 6),
                                 _mapButton(_topo ? LucideIcons.map : LucideIcons.mountain, _topo ? 'Peta jalan' : 'Peta topografi', () => setState(() => _topo = !_topo)),
                               ],
@@ -171,7 +183,31 @@ class _MapCardState extends State<MapCard> {
                         ),
                       ],
                     ),
-                  ),
+                  );
+    if (widget.fill) return _filled(context, layer, map);
+    return Cell(
+      top: widget.top,
+      left: widget.left,
+      padding: EdgeInsets.fromLTRB(0, 28, 0, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: g),
+            child: const Eyebrow('Peta lokasi', color: kMuted, weight: FontWeight.w500),
+          ),
+          const SizedBox(height: 12),
+          Padding(padding: EdgeInsets.symmetric(horizontal: g), child: _layerButton(context, layer)),
+          const SizedBox(height: 8),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: g),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: DecoratedBox(
+                decoration: BoxDecoration(border: Border.all(color: kLine), borderRadius: BorderRadius.circular(14)),
+                child: SizedBox(
+                  height: wide ? (widget.tall ? 520 : 340) : (widget.tall ? (MediaQuery.sizeOf(context).height * 0.5).clamp(300.0, 560.0) : 260),
+                  child: map,
                 ),
               ),
             ),
@@ -196,6 +232,95 @@ class _MapCardState extends State<MapCard> {
           ),
         ),
       );
+
+  Marker _zonePill(VolcanoZone z) => Marker(
+        point: z.puncak,
+        width: 150,
+        height: 48,
+        alignment: Alignment.topCenter,
+        child: Center(
+          child: Semantics(
+            button: true,
+            label: 'Gunung ${z.nama}, level ${z.level}. Ketuk untuk rincian.',
+            excludeSemantics: true,
+            child: Material(
+              color: Colors.white,
+              shape: const StadiumBorder(side: BorderSide(color: kAlert, width: 1.5)),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: () => widget.onZoneTap!(z),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(LucideIcons.mountain, size: 16, color: kInk),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          '${z.nama} · ${_roman[z.level.clamp(1, 4)]}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textScaler: TextScaler.noScaling,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  static const _roman = ['', 'I', 'II', 'III', 'IV'];
+
+  Widget _filled(BuildContext context, MapLayerDef? layer, Widget map) => Stack(
+        children: [
+          Positioned.fill(child: map),
+          Positioned(top: 8, left: 12, right: 64, child: Align(alignment: Alignment.topLeft, child: _layerButton(context, layer))),
+          if (layer != null) Positioned(left: 8, bottom: 40, child: _legendCard(context, layer)),
+        ],
+      );
+
+  /// Legenda ringkas di sudut peta, langsung tampil saat lapisan dinyalakan.
+  Widget _legendCard(BuildContext context, MapLayerDef layer) {
+    final small = Theme.of(context).textTheme.bodySmall?.copyWith(color: kMuted, fontSize: 11);
+    final size = MediaQuery.sizeOf(context);
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: (size.width * 0.62).clamp(0.0, 300.0), maxHeight: size.height * 0.28),
+      child: Material(
+        color: const Color(0xF2FFFFFF),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kLine)),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton.icon(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                onPressed: () => setState(() => _legendHidden = !_legendHidden),
+                icon: Icon(_legendHidden ? Icons.expand_less : Icons.expand_more, size: 18),
+                label: Text(_legendHidden ? 'Tampilkan legenda' : 'Sembunyikan legenda'),
+              ),
+              if (_layerFailed) Text('Lapisan belum dapat dimuat.', style: small?.copyWith(color: kAlert)),
+              if (!_legendHidden) ...[
+                Image.network(
+                  layer.legendUrl,
+                  errorBuilder: (context, error, stack) => Text('Legenda tidak dapat dimuat saat ini.', style: small),
+                  loadingBuilder: (_, child, p) => p == null ? child : const LinearProgressIndicator(),
+                ),
+                const SizedBox(height: 6),
+              ],
+              Text('Sumber: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.', style: small),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   /// Satu tombol menggantikan deretan kapsul yang terpotong di layar sempit.
   Widget _layerButton(BuildContext context, MapLayerDef? layer) => Semantics(

@@ -22,6 +22,7 @@ import 'card/card_entry.dart';
 import 'external/bmkg_section.dart';
 import 'external/geofence_section.dart';
 import 'external/geofence_watcher.dart';
+import 'external/map_screen.dart';
 import 'external/notification_tile.dart';
 import 'external/weather_badge.dart';
 import 'external/weather_section.dart';
@@ -251,7 +252,7 @@ class _HomePageState extends State<HomePage> {
       // Peta
       [
         _topBar(false),
-        if (ready && p != null && widget.showMap) ZoneMap(repository: widget.external, lat: p.lat, lng: p.lng) else needLocation('peta zona'),
+        needLocation('peta zona'),
       ],
       // Kejadian
       [
@@ -273,6 +274,26 @@ class _HomePageState extends State<HomePage> {
       ],
     ].indexed.map<Widget>((entry) {
       final (index, items) = entry;
+      // Peta mengisi seluruh layar, jadi tidak ikut digulir.
+      if (index == 1 && ready && p != null && widget.showMap) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _topBar(false),
+            Expanded(
+              child: MapScreen(
+                lat: p.lat,
+                lng: p.lng,
+                placeName: p.name,
+                repository: widget.external,
+                safePoints: widget.safePoints,
+                store: widget.store,
+                clock: widget.clock,
+              ),
+            ),
+          ],
+        );
+      }
       return RefreshIndicator(
         color: kInk,
         onRefresh: () async {

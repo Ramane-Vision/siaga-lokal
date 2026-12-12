@@ -1,7 +1,10 @@
+import '../config.dart';
+
 /// Lapisan peta resmi MAGMA lewat WMS publik (tanpa token, hanya untuk menggambar peta).
 /// Hanya nama layer berawalan `pmbgi:` yang diizinkan panitia; GetCapabilities ditolak (403) dan
 /// tidak boleh dipanggil. Lapisan hanya ditampilkan apa adanya, tidak diprediksi ulang.
-const String kWmsBaseUrl = 'https://vsi.esdm.go.id/data/api/public/geohazard/map-layer/wms';
+/// Lewat backend, bukan langsung ke MAGMA. WMS_BASE hanya untuk pengujian lokal.
+const String kWmsBaseUrl = String.fromEnvironment('WMS_BASE', defaultValue: '$kApiBase/api/wms');
 
 class MapLayerDef {
   const MapLayerDef({required this.id, required this.label, required this.wmsName, required this.about});

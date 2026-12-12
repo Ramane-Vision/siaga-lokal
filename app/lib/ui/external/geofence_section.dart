@@ -5,49 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../data/external_repository.dart';
-import '../../models/envelope.dart';
 import '../../models/geofence.dart';
 import '../theme.dart';
-import '../widgets/map_card.dart';
 import 'external_block.dart';
-
-/// Peta tab Peta dengan lingkaran bahaya. Tanpa data lingkaran, petanya tetap tampil.
-class ZoneMap extends StatefulWidget {
-  const ZoneMap({super.key, required this.repository, required this.lat, required this.lng});
-
-  final ExternalRepository? repository;
-  final double lat;
-  final double lng;
-
-  @override
-  State<ZoneMap> createState() => _ZoneMapState();
-}
-
-class _ZoneMapState extends State<ZoneMap> {
-  late final Future<Envelope<List<VolcanoZone>>>? _zones = widget.repository?.fetchZones(widget.lat, widget.lng);
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: _zones,
-        builder: (context, snap) {
-          final zones = snap.data?.data ?? const <VolcanoZone>[];
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              MapCard(lat: widget.lat, lng: widget.lng, tall: true, zones: zones),
-              if (zones.any((z) => z.radiusKm != null))
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(20, 0, 20, 20),
-                  child: Text(
-                    'Lingkaran: jarak terjauh menurut rekomendasi MAGMA. Di luar lingkaran bukan berarti aman.',
-                    style: TextStyle(fontSize: 12, color: kMuted, height: 1.4),
-                  ),
-                ),
-            ],
-          );
-        },
-      );
-}
 
 /// Daftar lingkaran bahaya di sekitar titik dan posisi titik terhadapnya.
 class GeofenceSection extends StatefulWidget {
