@@ -56,8 +56,28 @@ internal static class Http
     }
 }
 
-public sealed class OverpassClient(HttpClient http, SafePointsOptions opt) : IOverpassClient
+/// <summary>
+/// Mengingat instance Overpass yang baru gagal agar dicoba paling akhir untuk beberapa saat.
+/// Tanpa ini, instance yang menggantung memakan seluruh batas waktu di setiap permintaan.
+/// </summary>
+public sealed class EndpointHealth
 {
+    public static readonly TimeSpan DownFor = TimeSpan.FromMinutes(2);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> _downUntil = new();
+
+    public void MarkDown(string url) => _downUntil[url] = DateTime.UtcNow + DownFor;
+    public void MarkUp(string url) => _downUntil.TryRemove(url, out _);
+    private bool IsDown(string url) => _downUntil.TryGetValue(url, out var t) && t > DateTime.UtcNow;
+
+    /// <summary>Urutan percobaan: yang sehat dulu (urutan asli dipertahankan), yang baru gagal paling akhir.</summary>
+    public IReadOnlyList<string> Order(IEnumerable<string> urls) =>
+        urls.Select((u, i) => (u, i)).OrderBy(x => IsDown(x.u) ? 1 : 0).ThenBy(x => x.i).Select(x => x.u).ToList();
+}
+
+public sealed class OverpassClient(HttpClient http, SafePointsOptions opt, EndpointHealth? health = null) : IOverpassClient
+{
+    private readonly EndpointHealth _health = health ?? new();
+
     // Satu kueri per permintaan; serialkan agar tidak membebani instance publik.
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
@@ -68,18 +88,30 @@ public sealed class OverpassClient(HttpClient http, SafePointsOptions opt) : IOv
     }
 
     /// <summary>Batas per percobaan; instance publik yang penuh sering menggantung, jadi jangan menunggu lama sebelum pindah.</summary>
-    public static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(12);
+    public static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>Anggaran total semua percobaan. Harus di bawah batas waktu Node (25 detik) agar jawaban gagal sampai ke klien.</summary>
+    public static readonly TimeSpan TotalBudget = TimeSpan.FromSeconds(22);
 
     public async Task<IReadOnlyList<Candidate>> FindAsync(double lat, double lng, int radiusM, CancellationToken ct)
     {
         await Gate.WaitAsync(ct);
         try
         {
+            using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            budget.CancelAfter(TotalBudget);
             UpstreamException? last = null;
-            foreach (var url in opt.OverpassUrls)
+            foreach (var url in _health.Order(opt.OverpassUrls))
             {
-                try { return await TryAsync(url, lat, lng, radiusM, ct); }
-                catch (UpstreamException e) { last = e; } // coba instance berikutnya
+                if (budget.IsCancellationRequested) break;
+                try
+                {
+                    var found = await TryAsync(url, lat, lng, radiusM, budget.Token);
+                    _health.MarkUp(url);
+                    return found;
+                }
+                catch (UpstreamException e) { last = e; _health.MarkDown(url); } // coba instance berikutnya
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { break; } // anggaran habis
             }
             throw last ?? new UpstreamException("Layanan Overpass tidak tersedia");
         }

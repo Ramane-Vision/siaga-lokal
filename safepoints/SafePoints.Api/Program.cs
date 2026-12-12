@@ -15,6 +15,7 @@ builder.Services.Configure<JsonOptions>(o =>
 // Opsi dibaca saat pertama dipakai (bukan saat konfigurasi) agar dapat diganti di tes; divalidasi ulang di bawah sebelum Run().
 builder.Services.AddSingleton(sp => SafePointsOptions.From(sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<EndpointHealth>();
 builder.Services.AddSingleton(new MinIntervalGate(TimeSpan.FromMilliseconds(1100)));
 
 builder.Services.AddHttpClient<IOverpassClient, OverpassClient>((sp, c) =>
