@@ -22,7 +22,7 @@ Siaga Lokal **bukan kanal peringatan resmi PVMBG**. Untuk keputusan keselamatan,
 - Semua permintaan ke MAGMA lewat backend. Kunci rahasia tidak pernah ada di aplikasi klien.
 - Teks resmi tampil apa adanya. Tidak ada klaim "aman", prediksi, atau skor buatan sendiri.
 - Setiap informasi kebencanaan membawa sumber, waktu pembaruan, dan penanda data lama.
-- Hanya endpoint MAGMA yang terdokumentasi. Hasil di-cache, tidak ada polling di bawah 3 detik, login dipakai ulang (batas 1x per jam).
+- Akses MAGMA hanya ke endpoint yang terdokumentasi. BMKG dan Open-Meteo adalah sumber pelengkap yang bisa dimatikan (`ENABLE_BMKG`, `ENABLE_OPENMETEO`). Hasil di-cache, tidak ada polling di bawah 3 detik, login dipakai ulang (batas 1x per jam).
 - Atribusi OpenStreetMap (ODbL) ada di peta dan footer. Tidak memakai logo PVMBG/ESDM/Badan Geologi.
 
 ## Arsitektur
@@ -129,6 +129,8 @@ Letak dokumentasi, daftar komponen, hasil pemindaian kerentanan, penggunaan AI, 
 ## Sumber data dan atribusi
 
 - Data kebencanaan: MAGMA Indonesia, PVMBG.
+- Gempa tambahan: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika).
+- Prakiraan hujan dan angin: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0, gratis untuk nonkomersial).
 - Peta: © OpenStreetMap contributors (ODbL).
 - Font Inter: SIL Open Font License 1.1, lihat `app/assets/fonts/Inter-LICENSE.txt`.
 

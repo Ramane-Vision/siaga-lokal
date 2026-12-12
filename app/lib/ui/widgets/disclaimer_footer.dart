@@ -44,7 +44,7 @@ class DisclaimerFooter extends StatelessWidget {
       children: [
         Text(kDefaultDisclaimer, style: style),
         const SizedBox(height: 8),
-        Text('Data kebencanaan: $kSourceName. Peta: © OpenStreetMap contributors.', style: style),
+        Text('Data kebencanaan: $kSourceName; gempa tambahan: BMKG. Cuaca: Open-Meteo.com. Peta: © OpenStreetMap contributors.', style: style),
         const SizedBox(height: 4),
         TextButton(
           style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
