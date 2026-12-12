@@ -1,70 +1,131 @@
 # Siaga Lokal
 
-Siaga Lokal is a local disaster-awareness app that helps users understand geological risks around their location. It shows MAGMA risk zones, the nearest assembly points or shelters, and offline-friendly safety cards.
+Cek bahaya geologi di sekitar lokasi Anda, dari data resmi MAGMA Indonesia (PVMBG). Dibuat untuk MAGMA API Hackathon 2026.
 
-## Features
+![Tampilan web dan HP Siaga Lokal](img/mockup.png)
 
-- View geological risk zones around the user's location.
-- Find the nearest assembly points and shelters.
-- Save an offline safety card with a QR code, route, and emergency information.
-- Use cached data when the network is unavailable.
-- Responsive UI for mobile and desktop.
+> Gambar di atas adalah tangkapan layar aplikasi yang berjalan dalam **mode data tiruan**. Nama zona, tingkat, dan kejadian di dalamnya adalah contoh, bukan data resmi MAGMA.
 
-## UI
+Siaga Lokal **bukan kanal peringatan resmi PVMBG**. Untuk keputusan keselamatan, rujuk magma.esdm.go.id dan arahan BPBD setempat.
 
-### Mobile Home
-![Mobile home](img/01-beranda.png)
+## Apa yang bisa dilakukan
 
-### Assembly Points
-![Assembly points](img/02-titik-kumpul.png)
+- **Zona bahaya di titik Anda.** Dari GPS, lokasi tersimpan (maksimal 3), atau pilihan manual. Teks zona dan tingkat ditampilkan apa adanya dari MAGMA, tanpa ditafsirkan ulang.
+- **Diagram jenis bahaya.** Gunung api, gerakan tanah, gempa bumi, dan tsunami. Sebuah jenis ditandai "tercatat" hanya bila MAGMA mengembalikan zona jenis itu untuk titik Anda. Titik tanpa zona tercatat ditulis jelas sebagai bukan jaminan keamanan.
+- **Peta.** Dasar OpenStreetMap dengan lapisan WMS resmi MAGMA yang bisa dinyalakan satu per satu, lengkap dengan legenda.
+- **Kejadian terbaru.** Notifikasi VONA, gempa bumi, dan laporan gerakan tanah terbaru, masing-masing dengan sumber dan umur datanya.
+- **Tetap berguna saat sinyal hilang.** Hasil terakhir disimpan di perangkat dan selalu ditandai "data lama" bila sudah melewati 30 menit atau diambil dari cache.
+- **Responsif.** Tata letak HP dan desktop berpindah di 900 px, tombol minimal 48 px, teks bisa diperbesar sampai 160%.
 
-### Offline Mode
-![Offline mode](img/03-offline.png)
+## Prinsip
 
-### Web Desktop
-![Web desktop](img/04-web-desktop.png)
+- Semua permintaan ke MAGMA lewat backend. Kunci rahasia tidak pernah ada di aplikasi klien.
+- Teks resmi tampil apa adanya. Tidak ada klaim "aman", prediksi, atau skor buatan sendiri.
+- Setiap informasi kebencanaan membawa sumber, waktu pembaruan, dan penanda data lama.
+- Hanya endpoint MAGMA yang terdokumentasi. Hasil di-cache, tidak ada polling di bawah 3 detik, login dipakai ulang (batas 1x per jam).
+- Atribusi OpenStreetMap (ODbL) ada di peta dan footer. Tidak memakai logo PVMBG/ESDM/Badan Geologi.
 
-## Tech Stack
+## Arsitektur
 
-- **Frontend:** Flutter
-- **Backend:** Node.js, Fastify, and TypeScript
-- **Data:** MAGMA Indonesia, OpenStreetMap, and OSRM
-- **Deployment:** Docker Compose and Caddy
+```
+Flutter (web / Android)  ->  Backend Node (Fastify, TypeScript)  ->  MAGMA API
+        |                           |
+        | peta                      +-> /api/safe-points -> layanan titik aman (C#, belum jadi)
+        v
+  OpenStreetMap + WMS MAGMA
+```
 
-## Run the Frontend
+| Bagian | Teknologi |
+|---|---|
+| Aplikasi | Flutter 3 (web dan Android), font Inter dibundel |
+| Backend | Node 20+, Fastify, Zod, cache TTL di memori |
+| Produksi | Docker Compose, Caddy (HTTPS otomatis) |
 
-Flutter runs with mock data by default.
+## Menjalankan untuk pengembangan
+
+Prasyarat: Flutter SDK, Node 20+.
+
+### 1. Mode data tiruan (tanpa backend dan tanpa kunci MAGMA)
 
 ```bash
 cd app
 flutter pub get
-flutter run -d chrome
+flutter run -d chrome --web-port 5000
 ```
 
-To connect it to the local backend:
+Tanpa `API_BASE`, aplikasi memakai data tiruan dan menampilkan pita "MODE DATA TIRUAN".
+
+### 2. Dengan data MAGMA sungguhan
+
+Terminal A, backend:
 
 ```bash
-flutter run -d chrome --dart-define=API_BASE=http://localhost:8080
-```
-
-## Run the Backend
-
-Requirements: Node.js 20 or newer.
-
-```bash
-cp .env.example backend/.env
 cd backend
+cp ../.env.example .env     # isi MAGMA_APP_ID dan MAGMA_SECRET_KEY dari panitia
 npm install
-npm run dev
+npm run dev                 # http://localhost:8080
 ```
 
-Fill `MAGMA_APP_ID` and `MAGMA_SECRET_KEY` in `backend/.env` before running against real MAGMA data.
-
-## Run with Docker
+Terminal B, aplikasi:
 
 ```bash
-cp .env.example backend/.env
-SITE_ADDRESS=localhost docker compose up -d --build
+cd app
+flutter run -d chrome --web-port 5000 --dart-define=API_BASE=http://localhost:8080
 ```
 
-Open `http://localhost`.
+Pakai `--web-port 5000`: `CORS_ORIGINS` bawaan hanya mengizinkan `localhost:5000` dan `localhost:8080`.
+
+`backend/.env` berisi kredensial tim. Jangan di-commit dan jangan dibagikan di luar tim.
+
+### Tes
+
+```bash
+cd app && flutter test && flutter analyze
+cd backend && npm test && npm run typecheck
+```
+
+### Build dan deploy
+
+```bash
+API_BASE=https://domain-anda.id ./scripts/build-web.sh
+SITE_ADDRESS=domain-anda.id docker compose up -d --build
+```
+
+Caddy menyajikan aplikasi web dan meneruskan `/api/*` ke backend pada domain yang sama.
+
+## Struktur folder
+
+```
+app/        Aplikasi Flutter (lib/ui, lib/models, lib/state, lib/data, test/)
+backend/    Proxy MAGMA (src/routes, src/magma, cache, tes vitest)
+deploy/     Caddyfile
+docs/       Kontrak layanan titik aman, rencana perbaikan
+img/        Mockup dan gambar README
+scripts/    build-web.sh
+```
+
+## Rencana
+
+Lihat [`docs/rencana-perbaikan.md`](docs/rencana-perbaikan.md). Yang belum ada:
+
+- Layar titik kumpul terdekat dengan rute (butuh layanan C#, kontraknya di [`docs/layanan-titik-aman.md`](docs/layanan-titik-aman.md)).
+- Kartu Siaga Desa yang bisa dicetak atau dibuka tanpa sinyal.
+- Peta offline per wilayah.
+
+### Rancangan tampilan fitur berikutnya
+
+Mockup desain (bukan tangkapan layar aplikasi), menunjukkan fitur yang masih direncanakan.
+
+| Beranda HP | Titik kumpul | Mode offline |
+|---|---|---|
+| ![Mockup beranda HP](img/01-beranda.png) | ![Mockup titik kumpul](img/02-titik-kumpul.png) | ![Mockup mode offline](img/03-offline.png) |
+
+![Mockup web desktop](img/04-web-desktop.png)
+
+## Sumber data dan atribusi
+
+- Data kebencanaan: MAGMA Indonesia, PVMBG.
+- Peta: © OpenStreetMap contributors (ODbL).
+- Font Inter: SIL Open Font License 1.1, lihat `app/assets/fonts/Inter-LICENSE.txt`.
+
+Lisensi kode proyek ini belum ditentukan.
