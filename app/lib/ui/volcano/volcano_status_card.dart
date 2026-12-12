@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../models/volcano_status.dart';
@@ -35,7 +37,7 @@ class VolcanoStatusCard extends StatelessWidget {
         LayoutBuilder(builder: (context, c) {
           final cols = c.maxWidth >= 560 ? levels.length.clamp(1, 4) : 2;
           const gap = 12.0;
-          final w = (c.maxWidth - gap * (cols - 1)) / cols;
+          final w = math.max(0.0, (c.maxWidth - gap * (cols - 1)) / cols);
           return Wrap(
             spacing: gap,
             runSpacing: gap,
