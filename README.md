@@ -12,7 +12,7 @@ Siaga Lokal **bukan kanal peringatan resmi PVMBG**. Untuk keputusan keselamatan,
 
 - **Zona bahaya di titik Anda.** Dari GPS, lokasi tersimpan (maksimal 3), atau pilihan manual. Teks zona dan tingkat ditampilkan apa adanya dari MAGMA, tanpa ditafsirkan ulang.
 - **Diagram jenis bahaya.** Gunung api, gerakan tanah, gempa bumi, dan tsunami. Sebuah jenis ditandai "tercatat" hanya bila MAGMA mengembalikan zona jenis itu untuk titik Anda. Titik tanpa zona tercatat ditulis jelas sebagai bukan jaminan keamanan.
-- **Peta.** Dasar OpenStreetMap dengan lapisan WMS resmi MAGMA yang bisa dinyalakan satu per satu, lengkap dengan legenda.
+- **Peta.** Dasar OpenStreetMap dengan lapisan WMS resmi MAGMA (lewat backend, `/api/wms`) yang bisa dinyalakan satu per satu, lengkap dengan legenda. Gunung api level II ke atas dan titik kumpul bisa diketuk.
 - **Kejadian terbaru.** Notifikasi VONA, gempa bumi, dan laporan gerakan tanah terbaru, masing-masing dengan sumber dan umur datanya.
 - **Tetap berguna saat sinyal hilang.** Hasil terakhir disimpan di perangkat dan selalu ditandai "data lama" bila sudah melewati 30 menit atau diambil dari cache.
 - **Responsif.** Tata letak HP dan desktop berpindah di 900 px, tombol minimal 48 px, teks bisa diperbesar sampai 160%.
@@ -30,9 +30,9 @@ Siaga Lokal **bukan kanal peringatan resmi PVMBG**. Untuk keputusan keselamatan,
 ```
 Flutter (web / Android)  ->  Backend Node (Fastify, TypeScript)  ->  MAGMA API
         |                           |
-        | peta                      +-> /api/safe-points -> layanan titik aman (C#, belum jadi)
-        v
-  OpenStreetMap + WMS MAGMA
+        | peta dasar                +-> /api/safe-points -> layanan titik aman (C#, belum jadi)
+        v                           +-> /api/wms -> lapisan peta MAGMA (cache 1 jam)
+  OpenStreetMap
 ```
 
 | Bagian | Teknologi |

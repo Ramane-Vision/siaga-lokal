@@ -8,6 +8,7 @@ import 'package:siaga_lokal/models/envelope.dart';
 import 'package:siaga_lokal/models/external.dart';
 import 'package:siaga_lokal/models/geofence.dart';
 import 'package:siaga_lokal/ui/external/sparkline.dart';
+import 'package:siaga_lokal/ui/external/map_screen.dart';
 import 'package:siaga_lokal/data/local_store.dart';
 import 'package:siaga_lokal/data/mock_repository.dart';
 import 'package:siaga_lokal/data/safe_points_repository.dart';
@@ -129,7 +130,7 @@ void main() {
     await tester.tap(find.text('Peta'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Peta lokasi'.toUpperCase()), findsOneWidget);
+    expect(find.byType(MapScreen), findsOneWidget);
   });
 
   testWidgets('jenis bahaya tercatat ditandai di diagram hero', (tester) async {

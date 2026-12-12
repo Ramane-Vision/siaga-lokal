@@ -9,6 +9,7 @@ import { registerGeofenceRoutes } from "./geofence.js";
 import { TokenManager } from "./magma/auth.js";
 import { MagmaClient } from "./magma/client.js";
 import { registerApiRoutes } from "./routes/api.js";
+import { registerWmsRoutes } from "./wms.js";
 
 async function main(): Promise<void> {
   const cfg = loadConfig();
@@ -43,6 +44,7 @@ async function main(): Promise<void> {
   registerApiRoutes(app, { cfg, cache, magma });
   registerExternalRoutes(app, { cache });
   registerGeofenceRoutes(app, { cache, magma });
+  registerWmsRoutes(app, { baseUrl: cfg.MAGMA_BASE_URL });
 
   await app.listen({ port: cfg.PORT, host: cfg.HOST });
 }
