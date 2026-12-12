@@ -48,7 +48,7 @@ class RiskCard extends StatelessWidget {
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
                   child: Text(
-                    'Titik ini tidak berada di dalam zona rawan yang tercatat pada data MAGMA. '
+                    'MAGMA tidak mencatat zona di titik ini. '
                     'Ini bukan jaminan keamanan.',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: kMuted, height: 1.6),
                   ),

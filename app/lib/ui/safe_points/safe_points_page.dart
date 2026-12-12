@@ -261,9 +261,9 @@ class _SafePointsPageState extends State<SafePointsPage> {
           decoration: const BoxDecoration(border: Border(left: BorderSide(color: kAlert, width: 3))),
           padding: const EdgeInsets.only(left: 14),
           child: Text(
-            'DATA LAMA. Tidak ada koneksi, jadi yang tampil adalah titik kumpul tersimpan '
+            'DATA LAMA. Tidak ada koneksi, ini titik tersimpan '
             '(diperbarui ${relativeAge(widget.clock(), fetchedAt)}, ${absoluteTime(fetchedAt)}). '
-            'Jarak dan rute bisa sudah tidak sesuai. Peta dasar membutuhkan koneksi.',
+            'Bisa sudah tidak sesuai.',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: kInk, height: 1.45),
           ),
         ),
@@ -404,8 +404,7 @@ class _SafePointsPageState extends State<SafePointsPage> {
             const SizedBox(height: 10),
           ],
           Text(
-            'Jarak di kanan adalah garis lurus. Rute dan durasi dihitung OSRM sebagai perkiraan; "jalan kaki" hanya ditulis bila layanan memastikannya. Kondisi jalan sebenarnya bisa berbeda. '
-            'Titik berasal dari OpenStreetMap dan belum tentu ditetapkan resmi oleh BPBD. Ikuti arahan petugas.',
+            'Jarak: garis lurus. Rute: OSRM (perkiraan). Titik dari OpenStreetMap, belum tentu resmi BPBD. Ikuti arahan petugas.',
             style: small,
           ),
         ],

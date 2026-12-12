@@ -84,7 +84,7 @@ class GuidanceCard extends StatelessWidget {
       children: [
         Text(
           'Berlaku untuk gempa bumi terbaru${event.isEmpty ? '' : ': $event'}${when.isEmpty ? '' : ', $when'}. '
-          'Rekomendasi ini melekat pada kejadian tersebut, bukan pada lokasi Anda.',
+          'Untuk kejadian ini, bukan untuk lokasi Anda.',
           style: t.bodySmall?.copyWith(color: kMuted),
         ),
         const SizedBox(height: 14),

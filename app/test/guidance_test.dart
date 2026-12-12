@@ -31,7 +31,7 @@ void main() {
   testWidgets('menampilkan rekomendasi MAGMA utuh dengan kejadian dan stempel sumber', (tester) async {
     await _pump(tester);
     expect(find.text('1. Teks contoh rekomendasi.'), findsOneWidget);
-    expect(find.textContaining('bukan pada lokasi Anda'), findsOneWidget);
+    expect(find.textContaining('bukan untuk lokasi Anda'), findsOneWidget);
     expect(find.textContaining('Bukan kanal peringatan resmi PVMBG'), findsOneWidget);
     expect(find.textContaining('aman'), findsNothing);
   });
