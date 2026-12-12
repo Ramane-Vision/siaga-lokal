@@ -5,12 +5,14 @@ import 'package:http/http.dart' as http;
 import '../models/envelope.dart';
 import '../models/latest.dart';
 import '../models/risk.dart';
+import '../models/volcano_status.dart';
 
 abstract class RiskRepository {
   /// True bila data berasal dari sumber tiruan, bukan MAGMA. UI wajib menampilkannya.
   bool get isMock;
   Future<RiskEnvelope> fetchRisk(double lat, double lng);
   Future<LatestEvents> fetchLatest();
+  Future<VolcanoStatusEnvelope> fetchVolcanoStatus();
 }
 
 class HttpRiskRepository implements RiskRepository {
@@ -49,6 +51,18 @@ class HttpRiskRepository implements RiskRepository {
     final e = LatestEvents.fromJson(json);
     if (e.isEmpty) throw RepositoryException('Tidak ada data kejadian terbaru');
     return e;
+  }
+
+  @override
+  Future<VolcanoStatusEnvelope> fetchVolcanoStatus() async {
+    final res = await _client.get(Uri.parse('$baseUrl/api/volcano/status')).timeout(const Duration(seconds: 15));
+    if (res.statusCode != 200) {
+      throw RepositoryException('Server menjawab ${res.statusCode}');
+    }
+    final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    final data = VolcanoStatusData.fromJson(Map<String, dynamic>.from(json['data'] as Map));
+    if (data.isEmpty) throw RepositoryException('Status gunung api kosong');
+    return Envelope(data: data, meta: Meta.fromJson(Map<String, dynamic>.from(json['meta'] as Map)));
   }
 }
 
