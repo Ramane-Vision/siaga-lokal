@@ -39,3 +39,11 @@ String decimalId(num v) {
 
 /// Magnitudo selalu satu desimal: 5 -> "5,0", 5.4 -> "5,4".
 String magnitudeId(num v) => v.toStringAsFixed(1).replaceAll('.', ',');
+
+/// "2026-12-10" -> "10 Des 2026". Nilai yang tidak dikenali dikembalikan apa adanya.
+String dateIdFromIso(String? iso) {
+  if (iso == null || iso.isEmpty) return '';
+  final t = DateTime.tryParse(iso);
+  if (t == null) return iso;
+  return '${t.day} ${_bulan[t.month - 1]} ${t.year}';
+}

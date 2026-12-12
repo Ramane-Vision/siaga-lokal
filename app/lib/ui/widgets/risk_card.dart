@@ -56,7 +56,8 @@ class RiskCard extends StatelessWidget {
             ],
           ),
         ),
-        if (d.hasZones) _ZoneGrid(zones: d.zones),
+        if (d.hasZones) _ZoneGrid(zones: d.recordedZones),
+        if (d.overlays.isNotEmpty) _ZoneGrid(zones: d.overlays),
         Cell(child: SourceStamp(meta: envelope.meta, now: now)),
       ],
     );
@@ -109,14 +110,14 @@ class _ZoneCell extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Eyebrow(hazardLabel(zone.kind), color: kMuted, weight: FontWeight.w500),
+          Eyebrow(zone.modelOverlay ? 'Pemodelan, bukan tingkat KRB' : hazardLabel(zone.kind), color: kMuted, weight: FontWeight.w500),
           const SizedBox(height: 12),
           Text(zone.title, style: titleStyle(21)),
           if (zone.detail != null && zone.detail!.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(zone.detail!, style: t.bodyMedium?.copyWith(color: kMuted)),
           ],
-          if (zone.level != null) ...[
+          if (zone.level != null && !zone.modelOverlay) ...[
             const SizedBox(height: 16),
             LevelTag(zone.level!),
           ],

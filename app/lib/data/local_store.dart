@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/envelope.dart';
 import '../models/latest.dart';
 import '../models/risk.dart';
+import '../models/volcano_status.dart';
 
 class SavedPlace {
   const SavedPlace(this.name, this.lat, this.lng);
@@ -62,6 +63,27 @@ class LocalStore {
     try {
       final e = LatestEvents.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
       return e.isEmpty ? null : e;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static const _volcanoKey = 'volcano_status';
+
+  Future<void> saveVolcanoStatus(VolcanoStatusEnvelope e) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_volcanoKey, jsonEncode({'data': e.data.toJson(), 'meta': e.meta.toJson()}));
+  }
+
+  Future<VolcanoStatusEnvelope?> loadVolcanoStatus() async {
+    final p = await SharedPreferences.getInstance();
+    final raw = p.getString(_volcanoKey);
+    if (raw == null) return null;
+    try {
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      final data = VolcanoStatusData.fromJson(Map<String, dynamic>.from(j['data'] as Map));
+      if (data.isEmpty) return null;
+      return Envelope(data: data, meta: Meta.fromJson(Map<String, dynamic>.from(j['meta'] as Map)));
     } catch (_) {
       return null;
     }
