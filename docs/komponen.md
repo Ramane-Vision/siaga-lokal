@@ -50,6 +50,10 @@ Lisensi dibaca dari berkas LICENSE tiap paket di cache pub, 13 Des 2026. Daftar 
 | printing | 5.14.3 | Apache-2.0 | Cetak atau simpan PDF kartu |
 | pdf | 3.12.0 | Apache-2.0 | Membuat PDF kartu |
 
+| lucide_icons_flutter | 4.0.5 | MIT (paket); ikon Lucide berlisensi ISC, lihat LICENSE paket | Ikon navigasi, bahaya, kontrol peta, tombol kartu |
+| Plus Jakarta Sans (font, berkas `assets/fonts/PlusJakartaSans-Variable.ttf`) | variabel, dari repo google/fonts | SIL OFL 1.1 (teks di `assets/fonts/OFL-PlusJakartaSans.txt`) | Judul besar |
+| Inter (font) | berkas di `assets/fonts` | SIL OFL 1.1 (belum ada berkas lisensi di repo; perlu ditambahkan) | Teks isi |
+
 `image` dipatok 4.7.2 lewat `dependency_overrides` karena 4.11 tidak kompatibel dengan Dart bawaan Flutter 3.38.9.
 
 ## Peta dasar tambahan

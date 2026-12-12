@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 
 import '../app_info.dart';
@@ -73,7 +74,7 @@ class _HomePageState extends State<HomePage> {
     widget.latest?.addListener(_onChange);
     widget.latest?.load();
     _loadPlaces();
-    _useGps();
+    _useGps(auto: true);
   }
 
   @override
@@ -92,18 +93,20 @@ class _HomePageState extends State<HomePage> {
     if (mounted) setState(() => _places = p);
   }
 
-  Future<void> _useGps() async {
+  Future<void> _useGps({bool auto = false}) async {
     setState(() {
       _locating = true;
       _locationError = null;
     });
     final r = await widget.location.current();
     if (!mounted) return;
+    // Pencarian otomatis saat buka aplikasi tidak boleh menimpa lokasi yang sudah dipilih pengguna.
+    final skip = auto && c.place != null;
     setState(() {
       _locating = false;
-      _locationError = r.isOk ? null : describeFailure(r.failure!);
+      _locationError = (r.isOk || skip) ? null : describeFailure(r.failure!);
     });
-    if (r.isOk) await c.load(SavedPlace(kGpsPlaceName, r.lat!, r.lng!));
+    if (r.isOk && !skip) await c.load(SavedPlace(kGpsPlaceName, r.lat!, r.lng!));
   }
 
   Future<void> _pickManual() async {
@@ -190,10 +193,10 @@ class _HomePageState extends State<HomePage> {
   int _tab = 0;
 
   static const _tabs = [
-    (Icons.home_outlined, Icons.home, 'Beranda'),
-    (Icons.map_outlined, Icons.map, 'Peta'),
-    (Icons.sensors_outlined, Icons.sensors, 'Kejadian'),
-    (Icons.shield_outlined, Icons.shield, 'Siaga'),
+    (LucideIcons.house, LucideIcons.house, 'Beranda'),
+    (LucideIcons.map, LucideIcons.map, 'Peta'),
+    (LucideIcons.radio, LucideIcons.radio, 'Kejadian'),
+    (LucideIcons.shield, LucideIcons.shieldCheck, 'Siaga'),
   ];
 
   @override
@@ -203,11 +206,33 @@ class _HomePageState extends State<HomePage> {
     final ready = c.status == LoadStatus.ready && c.envelope != null;
     final p = c.place;
     Widget needLocation(String what) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 40, 20, 24),
-          child: Text(
-            ready ? '' : 'Tentukan lokasi dulu untuk melihat $what.',
-            style: titleStyle(20, color: kMuted),
-          ),
+          padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
+          child: ready
+              ? const SizedBox.shrink()
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      c.status == LoadStatus.loading ? 'Memuat lokasi…' : 'Tentukan lokasi dulu untuk melihat $what.',
+                      style: titleStyle(20, color: kMuted),
+                    ),
+                    if (_locationError != null) ...[
+                      const SizedBox(height: 10),
+                      Text(_locationError!, style: const TextStyle(color: kAlert, fontWeight: FontWeight.w600, height: 1.4)),
+                    ],
+                    if (c.status != LoadStatus.loading) ...[
+                      const SizedBox(height: 18),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          FilledButton.icon(onPressed: _locating ? null : _useGps, icon: const Icon(LucideIcons.locateFixed, size: 18), label: Text(_locating ? 'Mencari lokasi…' : 'Gunakan lokasi saya')),
+                          OutlinedButton(onPressed: _pickManual, child: const Text('Pilih dari daftar')),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
         );
 
     final List<Widget> pages = [
@@ -271,6 +296,7 @@ class _HomePageState extends State<HomePage> {
             clipBehavior: Clip.none,
             children: [
               Positioned(top: -MediaQuery.paddingOf(context).top, left: 0, right: 0, child: const ContourBackdrop()),
+              const Positioned(bottom: 0, left: 0, right: 0, child: RidgeBackdrop()),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
                 child: KeyedSubtree(key: ValueKey(_tab), child: pages[_tab]),
@@ -326,10 +352,10 @@ class _HomePageState extends State<HomePage> {
   // ---------- Kartu status lokasi (ringkas, untuk ponsel) ----------
 
   static const _kinds = [
-    (HazardKind.volcano, 'Gunung api', Icons.volcano_outlined),
-    (HazardKind.groundMovement, 'Gerakan tanah', Icons.landslide_outlined),
-    (HazardKind.earthquake, 'Gempa bumi', Icons.sensors_outlined),
-    (HazardKind.tsunami, 'Tsunami', Icons.tsunami_outlined),
+    (HazardKind.volcano, 'Gunung api', LucideIcons.mountain),
+    (HazardKind.groundMovement, 'Gerakan tanah', LucideIcons.mountainSnow),
+    (HazardKind.earthquake, 'Gempa bumi', LucideIcons.activity),
+    (HazardKind.tsunami, 'Tsunami', LucideIcons.waves),
   ];
 
   Widget _statusCard(DateTime now) {

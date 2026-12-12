@@ -202,3 +202,51 @@ class _ContourFieldPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
+
+/// Siluet pegunungan berlapis di dasar layar, seperti lereng gunung api dari jauh. Sangat pucat, hanya dekorasi.
+class RidgeBackdrop extends StatelessWidget {
+  const RidgeBackdrop({super.key, this.height = 230});
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: ExcludeSemantics(
+          child: SizedBox(height: height, width: double.infinity, child: const CustomPaint(painter: _RidgePainter())),
+        ),
+      );
+}
+
+class _RidgePainter extends CustomPainter {
+  const _RidgePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    // (puncak x, tinggi puncak 0..1, lebar kaki, alfa, ada kawah)
+    final layers = <(double, double, double, double, bool)>[
+      (0.78, 0.62, 0.95, 0.035, true),
+      (0.28, 0.46, 0.8, 0.05, false),
+      (0.62, 0.3, 0.7, 0.07, false),
+    ];
+    for (final (cx, peak, base, alpha, crater) in layers) {
+      final path = Path()..moveTo(0, h);
+      final x0 = w * (cx - base / 2), x1 = w * (cx + base / 2);
+      final py = h * (1 - peak);
+      path.lineTo(x0.clamp(-w, w), h);
+      path.cubicTo(w * (cx - base * 0.22), h, w * (cx - base * 0.1), py + (h - py) * 0.2, w * (cx - 0.03), py);
+      if (crater) {
+        path.lineTo(w * cx, py + 7);
+        path.lineTo(w * (cx + 0.03), py);
+      } else {
+        path.lineTo(w * cx, py - 2);
+      }
+      path.cubicTo(w * (cx + base * 0.1), py + (h - py) * 0.2, w * (cx + base * 0.22), h, x1.clamp(-w, 2 * w), h);
+      path.lineTo(w, h);
+      path.close();
+      canvas.drawPath(path, Paint()..color = const Color(0xFF141413).withValues(alpha: alpha));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}

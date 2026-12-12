@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -157,13 +158,13 @@ class _MapCardState extends State<MapCard> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                _mapButton(Icons.add, 'Perbesar peta', () => _zoom(1)),
+                                _mapButton(LucideIcons.plus, 'Perbesar peta', () => _zoom(1)),
                                 const SizedBox(height: 6),
-                                _mapButton(Icons.remove, 'Perkecil peta', () => _zoom(-1)),
+                                _mapButton(LucideIcons.minus, 'Perkecil peta', () => _zoom(-1)),
                                 const SizedBox(height: 6),
-                                _mapButton(Icons.my_location_outlined, 'Kembali ke lokasi', () => _mapController.move(point, 13)),
+                                _mapButton(LucideIcons.locateFixed, 'Kembali ke lokasi', () => _mapController.move(point, 13)),
                                 const SizedBox(height: 6),
-                                _mapButton(_topo ? Icons.map_outlined : Icons.terrain_outlined, _topo ? 'Peta jalan' : 'Peta topografi', () => setState(() => _topo = !_topo)),
+                                _mapButton(_topo ? LucideIcons.map : LucideIcons.mountain, _topo ? 'Peta jalan' : 'Peta topografi', () => setState(() => _topo = !_topo)),
                               ],
                             ),
                           ),

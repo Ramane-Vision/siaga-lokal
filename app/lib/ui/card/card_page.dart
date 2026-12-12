@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -88,7 +89,7 @@ class CardPage extends StatelessWidget {
                     const SizedBox(height: 24),
                     FilledButton.icon(
                       onPressed: () => SharePlus.instance.share(ShareParams(text: text, subject: 'Kartu Siaga Lokal: ${place.name}')),
-                      icon: const Icon(Icons.ios_share_outlined, size: 18),
+                      icon: const Icon(LucideIcons.share2, size: 18),
                       label: const Text('Bagikan ringkasan'),
                     ),
                     const SizedBox(height: 10),
@@ -97,7 +98,7 @@ class CardPage extends StatelessWidget {
                         name: 'kartu-siaga-${place.name}',
                         onLayout: (_) async => Uint8List.fromList(await buildCardPdf(place, envelope)),
                       ),
-                      icon: const Icon(Icons.print_outlined, size: 18),
+                      icon: const Icon(LucideIcons.printer, size: 18),
                       label: const Text('Cetak atau simpan PDF'),
                     ),
                     const SizedBox(height: 10),
@@ -108,7 +109,7 @@ class CardPage extends StatelessWidget {
                           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ringkasan disalin')));
                         }
                       },
-                      icon: const Icon(Icons.copy_outlined, size: 18),
+                      icon: const Icon(LucideIcons.copy, size: 18),
                       label: const Text('Salin teks'),
                     ),
                   ],

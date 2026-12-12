@@ -19,15 +19,23 @@ const double kMaxContent = 1120;
 
 const String kFont = 'Inter';
 
+/// Font judul (Plus Jakarta Sans, OFL 1.1). Isi tetap Inter.
+const String kDisplayFont = 'PlusJakartaSans';
+
 /// Judul besar: tebal, jarak huruf -5% ukuran, baris rapat.
-TextStyle headlineStyle(double size, {Color color = kInk}) => TextStyle(
-      fontFamily: kFont,
-      fontSize: size,
-      fontWeight: FontWeight.w600,
-      letterSpacing: -size * 0.03,
-      height: 1.08,
-      color: color,
-    );
+TextStyle headlineStyle(double size, {Color color = kInk}) {
+  // Ukuran besar diperkecil sedikit supaya judul tidak mendominasi layar ponsel.
+  final s = size > 24 ? size * 0.8 : size;
+  return TextStyle(
+    fontFamily: kDisplayFont,
+    fontSize: s,
+    fontWeight: FontWeight.w600,
+    fontVariations: const [FontVariation('wght', 600)],
+    letterSpacing: -s * 0.02,
+    height: 1.15,
+    color: color,
+  );
+}
 
 /// Angka dan koordinat berlebar seragam agar sejajar seperti instrumen.
 const List<FontFeature> kTabular = [FontFeature.tabularFigures()];
