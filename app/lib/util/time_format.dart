@@ -31,6 +31,13 @@ String sourceLocalTime(String? raw, String? zone) {
   return zone == null || zone.isEmpty ? base : '$base $zone';
 }
 
+/// Saat kejadian dari waktu lokal MAGMA dan zonanya; null bila tidak dikenali.
+DateTime? sourceInstant(String? raw, String? zone) {
+  final offset = const {'WIB': '+07:00', 'WITA': '+08:00', 'WIT': '+09:00'}[zone];
+  if (raw == null || offset == null) return null;
+  return DateTime.tryParse('${raw.replaceFirst(' ', 'T')}$offset');
+}
+
 /// Angka desimal gaya Indonesia: 5.4 -> "5,4"; 10.0 -> "10".
 String decimalId(num v) {
   final s = v == v.roundToDouble() ? v.toInt().toString() : v.toString();
