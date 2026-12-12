@@ -13,6 +13,9 @@ import 'widgets/disclaimer_footer.dart';
 import 'widgets/guidance_card.dart';
 import 'widgets/map_card.dart';
 import 'widgets/risk_card.dart';
+import 'card/card_entry.dart';
+import 'safe_points/safe_points_section.dart';
+import 'volcano/volcano_status_section.dart';
 import 'widgets/hazard_orbit.dart';
 import 'widgets/latest_card.dart';
 import 'widgets/status_banner.dart';
@@ -184,6 +187,7 @@ class _HomePageState extends State<HomePage> {
         ),
         _hero(wide, now),
         _body(now),
+        VolcanoStatusSection(repository: c.repository, store: widget.store),
         if (widget.latest != null) _latest(now),
         const DisclaimerFooter(),
       ],
@@ -517,6 +521,7 @@ class _HomePageState extends State<HomePage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             RiskCard(envelope: e, now: now),
+            SafePointsSection(lat: p.lat, lng: p.lng),
             if (wide && widget.showMap)
               IntrinsicHeight(
                 child: Row(
@@ -531,6 +536,7 @@ class _HomePageState extends State<HomePage> {
               if (widget.showMap) MapCard(lat: p.lat, lng: p.lng),
               guidance,
             ],
+            CardEntry(place: p, envelope: e),
           ],
         );
     }

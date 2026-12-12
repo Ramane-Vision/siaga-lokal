@@ -17,6 +17,7 @@ Disusun 12 Des 2026. Tujuannya satu: **tidak ada dua orang yang menyunting berka
 |---|---|---|
 | `app/lib/ui/home_page.dart`, `app/lib/main.dart` | **B** | Titik pasang semua fitur baru. Lihat "Titik pasang" di bawah |
 | `app/lib/ui/theme.dart`, `app/lib/ui/widgets/ui_kit.dart` | **B** | Gaya terkunci. Usulan perubahan lewat B |
+| `app/lib/data/repository.dart`, `mock_repository.dart`, `local_store.dart` | siapa pun, **tambah method saja** | Jangan mengubah yang sudah ada |
 | `app/pubspec.yaml` | siapa pun, **tambah saja** | Satu dependensi per PR, merge `main` dulu |
 | `backend/src/routes/api.ts` | **C** | Rute baru di berkas terpisah, C yang mendaftarkan |
 | `docker-compose.yml`, `deploy/` | **A** | |
