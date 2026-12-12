@@ -280,7 +280,7 @@ class _HomePageState extends State<HomePage> {
           physics: const AlwaysScrollableScrollPhysics(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [...items, DisclaimerFooter(compact: index == 1), const SizedBox(height: 12)],
+            children: [...items, const DisclaimerFooter(), const SizedBox(height: 12)],
           ),
         ),
       );

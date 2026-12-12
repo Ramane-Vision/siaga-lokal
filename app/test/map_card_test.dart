@@ -23,7 +23,7 @@ Future<void> _pump(WidgetTester tester, {Size size = const Size(390, 844), doubl
       body: SingleChildScrollView(
         child: Column(children: [
           MapCard(lat: -7.4797, lng: 110.2177, clock: () => DateTime(2026, 12, 13, 8), tall: tall),
-          const DisclaimerFooter(compact: true),
+          const DisclaimerFooter(),
         ]),
       ),
     ),
@@ -48,7 +48,7 @@ void main() {
     await _pump(tester);
     await _openSheet(tester);
     expect(find.text('LAPISAN PETA'), findsOneWidget);
-    expect(find.textContaining('Lapisan resmi dari MAGMA Indonesia, PVMBG'), findsOneWidget);
+    expect(find.textContaining('Lapisan resmi MAGMA Indonesia, PVMBG'), findsOneWidget);
     for (final l in kStaticLayers) {
       expect(find.text(l.label), findsOneWidget, reason: l.id);
     }
@@ -95,9 +95,8 @@ void main() {
   testWidgets('footer ringkas: satu blok bersumber, tanpa teks panjang', (tester) async {
     await _pump(tester);
     expect(find.textContaining('Bukan kanal peringatan resmi PVMBG. Data: '), findsOneWidget);
-    expect(find.textContaining('Peta: © OpenStreetMap contributors'), findsOneWidget);
     expect(find.textContaining('Untuk keputusan keselamatan'), findsNothing);
-    expect(find.text('Tentang, sumber, dan lisensi'), findsOneWidget);
+    expect(find.text('Ketentuan & sumber data'), findsOneWidget);
   });
 
   for (final size in const [Size(320, 700), Size(390, 844), Size(768, 1024), Size(1280, 900)]) {

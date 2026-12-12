@@ -39,8 +39,7 @@ class _ZoneMapState extends State<ZoneMap> {
                 const Padding(
                   padding: EdgeInsets.fromLTRB(20, 0, 20, 20),
                   child: Text(
-                    'Lingkaran merah: jarak terjauh dalam rekomendasi MAGMA untuk gunung api berlevel II ke atas. '
-                    'Bahaya sebenarnya bisa mengikuti sungai dan sektor tertentu. Di luar lingkaran bukan berarti aman.',
+                    'Lingkaran: jarak terjauh menurut rekomendasi MAGMA. Di luar lingkaran bukan berarti aman.',
                     style: TextStyle(fontSize: 12, color: kMuted, height: 1.4),
                   ),
                 ),
@@ -131,8 +130,7 @@ class _GeofenceSectionState extends State<GeofenceSection> {
             children: [
               for (final z in zones) _ZoneRow(zone: z, lat: _lat, lng: _lng),
               Text(
-                'Lingkaran dibuat aplikasi dari jarak terjauh dalam rekomendasi MAGMA. Bahaya sebenarnya bisa '
-                'mengikuti sungai dan sektor tertentu. Di luar lingkaran bukan berarti aman.',
+                'Di luar lingkaran bukan berarti aman.',
                 style: t.bodySmall?.copyWith(color: kMuted),
               ),
             ],

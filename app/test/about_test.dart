@@ -6,7 +6,7 @@ import 'package:siaga_lokal/ui/widgets/disclaimer_footer.dart';
 void main() {
   testWidgets('footer membuka halaman tentang dengan sumber, batas, lisensi, dan AI', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: DisclaimerFooter()))));
-    await tester.tap(find.text('Tentang, sumber, dan lisensi'));
+    await tester.tap(find.text('Ketentuan & sumber data'));
     await tester.pumpAndSettle();
     expect(find.byType(AboutPage), findsOneWidget);
     for (final h in ['SUMBER DATA', 'BATAS YANG KAMI SADARI', 'KOMPONEN DAN LISENSI', 'PENGGUNAAN AI']) {
