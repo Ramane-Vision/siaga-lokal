@@ -19,8 +19,10 @@ import 'widgets/map_card.dart';
 import 'widgets/risk_card.dart';
 import 'card/card_entry.dart';
 import 'external/bmkg_section.dart';
+import 'external/geofence_section.dart';
+import 'external/geofence_watcher.dart';
 import 'external/notification_tile.dart';
-import 'external/weather_section.dart';
+import 'external/weather_badge.dart';
 import 'safe_points/safe_points_section.dart';
 import 'volcano/volcano_status_section.dart';
 import 'widgets/latest_card.dart';
@@ -210,12 +212,12 @@ class _HomePageState extends State<HomePage> {
         _statusCard(now),
         _body(now, only: 'risk'),
         if (ready && p != null && widget.external != null)
-          WeatherSection(repository: widget.external!, lat: p.lat, lng: p.lng, now: now),
+          GeofenceSection(repository: widget.external!, lat: p.lat, lng: p.lng, followGps: p.name == 'Lokasi saya', now: now),
       ],
       // Peta
       [
         _topBar(false),
-        if (ready && p != null && widget.showMap) MapCard(lat: p.lat, lng: p.lng, tall: true) else needLocation('peta zona'),
+        if (ready && p != null && widget.showMap) ZoneMap(repository: widget.external, lat: p.lat, lng: p.lng) else needLocation('peta zona'),
       ],
       // Kejadian
       [
@@ -253,7 +255,7 @@ class _HomePageState extends State<HomePage> {
       );
     }).toList();
 
-    final shell = Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: Colors.white,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark,
@@ -295,6 +297,11 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+    final shell = GeofenceWatcher(
+      repository: widget.external,
+      gps: p != null && p.name == 'Lokasi saya' ? (lat: p.lat, lng: p.lng) : null,
+      child: scaffold,
+    );
     if (!wide) return shell;
     return ColoredBox(
       color: kSoft,
@@ -329,13 +336,27 @@ class _HomePageState extends State<HomePage> {
           children: [
             _placePill(expand: true),
             const SizedBox(height: 18),
-            Eyebrow('Zona di lokasi Anda', color: kTeal, weight: FontWeight.w500),
-            const SizedBox(height: 8),
-            Semantics(header: true, child: Text(title, style: headlineStyle(30))),
-            if (sub != null) ...[
-              const SizedBox(height: 4),
-              Text(sub, style: titleStyle(16, color: kMuted)),
-            ],
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Eyebrow('Zona di lokasi Anda', color: kTeal, weight: FontWeight.w500),
+                      const SizedBox(height: 8),
+                      Semantics(header: true, child: Text(title, style: headlineStyle(30))),
+                      if (sub != null) ...[
+                        const SizedBox(height: 4),
+                        Text(sub, style: titleStyle(16, color: kMuted)),
+                      ],
+                    ],
+                  ),
+                ),
+                if (env != null && c.place != null && widget.external != null)
+                  WeatherBadge(repository: widget.external!, lat: c.place!.lat, lng: c.place!.lng, now: now),
+              ],
+            ),
             if (_locationError != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),

@@ -63,6 +63,8 @@ export function projectWeather(body: unknown, now: number) {
       peluang_hujan_persen: num(arr(h.precipitation_probability)[i]),
       angin_kmh: num(arr(h.wind_speed_10m)[i]),
       arah_angin_derajat: num(arr(h.wind_direction_10m)[i]),
+      kode_cuaca: num(arr(h.weather_code)[i]),
+      siang: num(arr(h.is_day)[i]) === null ? null : num(arr(h.is_day)[i]) === 1,
     }));
   if (points.length === 0) throw new Error("Respons Open-Meteo kosong");
   return { zona_waktu: str(b.timezone_abbreviation), jam: points };
@@ -112,7 +114,7 @@ export function registerExternalRoutes(
       const lng = q.data.lng.toFixed(2);
       const url =
         `${OPENMETEO_URL}?latitude=${lat}&longitude=${lng}&forecast_days=2&timezone=auto` +
-        "&hourly=precipitation,precipitation_probability,wind_speed_10m,wind_direction_10m";
+        "&hourly=precipitation,precipitation_probability,wind_speed_10m,wind_direction_10m,weather_code,is_day";
       return answer(reply, OPENMETEO_SOURCE, () =>
         cache.get(`weather:${lat},${lng}`, 1800_000, async () => projectWeather(await getJson(url), now())),
       );

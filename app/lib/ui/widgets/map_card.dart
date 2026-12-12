@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../data/map_layers.dart';
+import '../../models/geofence.dart';
 import '../../util/time_format.dart';
 import '../theme.dart';
 import 'ui_kit.dart';
@@ -18,6 +19,7 @@ class MapCard extends StatefulWidget {
     this.top = true,
     this.left = false,
     this.tall = false,
+    this.zones = const [],
   });
 
   final double lat;
@@ -25,6 +27,9 @@ class MapCard extends StatefulWidget {
   final DateTime Function() clock;
   final bool top;
   final bool left;
+
+  /// Lingkaran bahaya gunung api di sekitar titik.
+  final List<VolcanoZone> zones;
 
   /// Tinggi lebih besar untuk tab Peta, tempat peta adalah isi utama.
   final bool tall;
@@ -109,7 +114,21 @@ class _MapCardState extends State<MapCard> {
                               panBuffer: 0,
                             ),
                           ),
+                        CircleLayer(circles: [
+                          for (final z in widget.zones)
+                            if (z.radiusKm != null)
+                              CircleMarker(
+                                point: z.puncak,
+                                radius: z.radiusKm! * 1000,
+                                useRadiusInMeter: true,
+                                color: kAlert.withValues(alpha: 0.14),
+                                borderColor: kAlert,
+                                borderStrokeWidth: 2,
+                              ),
+                        ]),
                         MarkerLayer(markers: [
+                          for (final z in widget.zones)
+                            Marker(point: z.puncak, width: 28, height: 28, child: const Icon(Icons.terrain, size: 28, color: kInk)),
                           Marker(
                             point: point,
                             width: 44,
