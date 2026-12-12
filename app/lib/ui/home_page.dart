@@ -76,7 +76,14 @@ class _HomePageState extends State<HomePage> {
     widget.latest?.addListener(_onChange);
     widget.latest?.load();
     _loadPlaces();
-    _useGps(auto: true);
+    _restoreThenLocate();
+  }
+
+  Future<void> _restoreThenLocate() async {
+    final last = await widget.store.loadLastPlace();
+    if (!mounted) return;
+    if (last != null && c.place == null) c.load(last);
+    await _useGps(auto: true);
   }
 
   @override
@@ -102,11 +109,13 @@ class _HomePageState extends State<HomePage> {
     });
     final r = await widget.location.current();
     if (!mounted) return;
-    // Pencarian otomatis saat buka aplikasi tidak boleh menimpa lokasi yang sudah dipilih pengguna.
-    final skip = auto && c.place != null;
+    // Pencarian otomatis saat buka aplikasi tidak boleh menimpa lokasi yang dipilih manual;
+    // "Lokasi saya" dari sesi sebelumnya tetap diperbarui.
+    final keep = auto && c.place != null;
+    final skip = keep && c.place!.name != kGpsPlaceName;
     setState(() {
       _locating = false;
-      _locationError = (r.isOk || skip) ? null : describeFailure(r.failure!);
+      _locationError = (r.isOk || keep) ? null : describeFailure(r.failure!);
     });
     if (r.isOk && !skip) await c.load(SavedPlace(kGpsPlaceName, r.lat!, r.lng!));
   }

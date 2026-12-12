@@ -41,8 +41,8 @@ class _FakeExternal implements ExternalRepository {
   Future<Envelope<List<VolcanoZone>>> fetchZones(double lat, double lng) => Future.error('tidak dipakai');
 }
 
-Future<void> _pump(WidgetTester tester, LocationResult loc, {MockRiskRepository? repo, bool showMap = false, SafePointsRepository? safePoints, ExternalRepository? external}) async {
-  SharedPreferences.setMockInitialValues({});
+Future<void> _pump(WidgetTester tester, LocationResult loc, {MockRiskRepository? repo, bool showMap = false, SafePointsRepository? safePoints, ExternalRepository? external, Map<String, Object> prefs = const {}}) async {
+  SharedPreferences.setMockInitialValues(prefs);
   final store = LocalStore();
   await tester.pumpWidget(SiagaApp(
     controller: RiskController(repository: repo ?? MockRiskRepository(delay: Duration.zero), store: store),
@@ -56,6 +56,19 @@ Future<void> _pump(WidgetTester tester, LocationResult loc, {MockRiskRepository?
 }
 
 void main() {
+  const last = {'last_place': '{"name":"Magelang, Jawa Tengah","lat":-7.4797,"lng":110.2177}'};
+
+  testWidgets('lokasi terakhir dibuka lagi walau GPS gagal', (tester) async {
+    await _pump(tester, const LocationResult.fail(LocationFailure.denied), prefs: last);
+    expect(find.text('Magelang, Jawa Tengah'), findsWidgets);
+    expect(find.text('Belum ada lokasi'), findsNothing);
+  });
+
+  testWidgets('lokasi pilihan manual tidak ditimpa GPS saat dibuka lagi', (tester) async {
+    await _pump(tester, const LocationResult.ok(-6.9175, 107.6191), prefs: last);
+    expect(find.text('Magelang, Jawa Tengah'), findsWidgets);
+  });
+
   testWidgets('grafik hujan dan angin tampil di Beranda', (tester) async {
     // Ikon cuaca beranimasi terus; matikan agar pumpAndSettle bisa selesai.
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
