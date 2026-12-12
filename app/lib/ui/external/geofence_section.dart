@@ -90,8 +90,7 @@ class _GeofenceSectionState extends State<GeofenceSection> {
             children: [
               for (final z in zones) _ZoneRow(zone: z, lat: _lat, lng: _lng),
               Text(
-                'Lingkaran dibuat aplikasi dari jarak terjauh dalam rekomendasi MAGMA. Bahaya sebenarnya bisa '
-                'mengikuti sungai dan sektor tertentu. Di luar lingkaran bukan berarti aman.',
+                'Di luar lingkaran bukan berarti aman.',
                 style: t.bodySmall?.copyWith(color: kMuted),
               ),
             ],

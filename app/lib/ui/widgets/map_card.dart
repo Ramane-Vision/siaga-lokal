@@ -422,7 +422,7 @@ class _MapCardState extends State<MapCard> {
                       const Eyebrow('Lapisan peta', color: kTeal),
                       const SizedBox(height: 6),
                       Text(
-                        'Lapisan resmi dari MAGMA Indonesia, PVMBG. Ditampilkan apa adanya, tidak diprediksi ulang.',
+                        'Lapisan resmi MAGMA Indonesia, PVMBG.',
                         style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: kMuted),
                       ),
                     ],
@@ -453,7 +453,7 @@ class _MapCardState extends State<MapCard> {
           Text(layer.about, style: small),
           const SizedBox(height: 8),
           Text(
-            'Sumber: MAGMA Indonesia, PVMBG. Lapisan dimuat lewat server Siaga Lokal'
+            'Sumber: MAGMA Indonesia, PVMBG'
             '${loaded == null ? '' : ' (${absoluteTime(loaded)})'}.\n'
             'Bukan kanal peringatan resmi PVMBG.',
             style: small,

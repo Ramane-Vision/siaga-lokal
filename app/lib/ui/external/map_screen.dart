@@ -23,8 +23,7 @@ import '../widgets/ui_kit.dart';
 const _levelName = ['', 'Normal', 'Waspada', 'Siaga', 'Awas'];
 const _roman = ['', 'I', 'II', 'III', 'IV'];
 const _notEvacuation = 'Data OpenStreetMap, bukan rekomendasi evakuasi resmi.';
-const _circleNote = 'Lingkaran dibuat aplikasi dari jarak terjauh dalam rekomendasi MAGMA. Bahaya sebenarnya bisa '
-    'mengikuti sungai dan sektor tertentu. Di luar lingkaran bukan berarti aman.';
+const _circleNote = 'Lingkaran: jarak terjauh menurut rekomendasi MAGMA. Di luar lingkaran bukan berarti aman.';
 
 String _km(double km) => '${km.toStringAsFixed(1).replaceAll('.', ',')} km';
 
@@ -330,7 +329,7 @@ class _MapScreenState extends State<MapScreen> {
             ],
           ],
           const SizedBox(height: 12),
-          const DisclaimerFooter(compact: true),
+          const DisclaimerFooter(),
         ],
       ),
     );

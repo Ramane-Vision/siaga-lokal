@@ -123,7 +123,7 @@ void main() {
       await _pumpSection(tester, repo: MockSafePointsRepository(failing: true, delay: Duration.zero), store: store);
       await _openPage(tester);
       expect(find.textContaining('DATA LAMA. Tidak ada koneksi'), findsOneWidget);
-      expect(find.textContaining('Peta dasar membutuhkan koneksi'), findsOneWidget);
+      expect(find.textContaining('Bisa sudah tidak sesuai'), findsOneWidget);
       expect(find.text('Lima titik dalam radius 3 km.'), findsOneWidget);
       expect(find.textContaining('BUKA NAVIGASI'), findsNWidgets(5));
     });

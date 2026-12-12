@@ -48,7 +48,7 @@ class _NotificationTileState extends State<NotificationTile> {
         contentPadding: const EdgeInsets.symmetric(horizontal: 20),
         title: const Text('Notifikasi kejadian baru'),
         subtitle: const Text(
-          'Dicek sekitar tiap 15 menit, bisa terlambat. Bukan pengganti peringatan resmi.',
+          'Bisa terlambat. Bukan peringatan resmi.',
           style: TextStyle(color: kMuted),
         ),
         value: _on,
