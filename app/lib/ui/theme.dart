@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 /// Identitas visual: putih bersih, hitam tinta, garis tipis 1 px, tipografi tebal dengan jarak huruf
 /// rapat untuk judul (mengikuti ref/WEB-DESIGN.pdf). Warna hanya jadi aksen kecil.
 /// Hanya warna dan gaya: tidak ada logo PVMBG/ESDM/Badan Geologi (aturan panitia).
-const Color kInk = Color(0xFF0B0B0C);
-const Color kMuted = Color(0xFF63676E); // 5.6:1 di atas putih
-const Color kLine = Color(0xFFE3E3E6);
-const Color kSoft = Color(0xFFF6F6F7);
+const Color kInk = Color(0xFF141413);
+const Color kMuted = Color(0xFF5A5B58); // >6:1 di atas putih dan kanvas
+const Color kLine = Color(0xFFE2E2DF);
+const Color kCanvas = Color(0xFFF6F6F4); // latar layar, kartu putih di atasnya
+const Color kSoft = Color(0xFFF1F1EE);
 const Color kBlue = Color(0xFF1760C4); // tautan
 const Color kTeal = Color(0xFF0B7A6E); // label kecil di atas judul
 const Color kAlert = Color(0xFFC2410C); // khusus penanda zona
@@ -18,15 +19,26 @@ const double kMaxContent = 1120;
 
 const String kFont = 'Inter';
 
+/// Font judul (Plus Jakarta Sans, OFL 1.1). Isi tetap Inter.
+const String kDisplayFont = 'PlusJakartaSans';
+
 /// Judul besar: tebal, jarak huruf -5% ukuran, baris rapat.
-TextStyle headlineStyle(double size, {Color color = kInk}) => TextStyle(
-      fontFamily: kFont,
-      fontSize: size,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -size * 0.05,
-      height: 0.98,
-      color: color,
-    );
+TextStyle headlineStyle(double size, {Color color = kInk}) {
+  // Ukuran besar diperkecil sedikit supaya judul tidak mendominasi layar ponsel.
+  final s = size > 24 ? size * 0.8 : size;
+  return TextStyle(
+    fontFamily: kDisplayFont,
+    fontSize: s,
+    fontWeight: FontWeight.w600,
+    fontVariations: const [FontVariation('wght', 600)],
+    letterSpacing: -s * 0.02,
+    height: 1.15,
+    color: color,
+  );
+}
+
+/// Angka dan koordinat berlebar seragam agar sejajar seperti instrumen.
+const List<FontFeature> kTabular = [FontFeature.tabularFigures()];
 
 /// Judul kartu/sel: regular-medium, rapat.
 TextStyle titleStyle(double size, {Color color = kInk, FontWeight weight = FontWeight.w500}) => TextStyle(
@@ -75,7 +87,7 @@ ThemeData buildTheme() {
   final base = ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: kFont);
   final t = base.textTheme;
   return base.copyWith(
-    scaffoldBackgroundColor: Colors.white,
+    scaffoldBackgroundColor: kCanvas,
     textTheme: t.copyWith(
       titleLarge: t.titleLarge?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.5),
       titleMedium: t.titleMedium?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.2),

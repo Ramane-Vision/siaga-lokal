@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/external_repository.dart';
 import '../../models/external.dart';
 import '../theme.dart';
-import 'bar_chart.dart';
+import 'charts.dart';
 import 'external_block.dart';
 
 class BmkgSection extends StatelessWidget {
@@ -21,10 +21,10 @@ class BmkgSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (data.dirasakan.isNotEmpty)
-              MiniBarChart(
+              BubbleStrip(
                 title: 'Magnitudo gempa dirasakan (lama ke baru)',
-                minMax: 7,
-                bars: [
+                minValue: 7,
+                items: [
                   for (final q in data.dirasakan.reversed)
                     ((q.tanggal ?? '-').split(' ').take(2).join(' '), num.tryParse(q.magnitude ?? '')),
                 ],

@@ -39,6 +39,28 @@ Tanpa .NET di laptop: jalankan perintah yang sama di dalam `mcr.microsoft.com/do
 | Overpass API | AGPL-3.0 (perangkat lunak) | Instance publik, bukan jaminan layanan. Satu kueri per permintaan, `User-Agent` jelas, cache 24 jam. Daftar instance dapat diganti lewat `OVERPASS_URL` |
 | OSRM | BSD-2-Clause (perangkat lunak) | Bawaan: instance profil kaki milik FOSSGIS (`routing.openstreetmap.de/routed-foot`). Maksimal 1 permintaan/detik, timeout 8 detik. Produksi sebaiknya memakai instance sendiri (`OSRM_BASE_URL`) |
 | MAGMA Indonesia (PVMBG) | Sesuai ketentuan lomba | Hanya lewat backend Node (`/api/risk`), tidak dipanggil langsung oleh layanan ini |
+
+## Aplikasi Flutter (`app/`): paket yang ditambah Nopal
+Lisensi dibaca dari berkas LICENSE tiap paket di cache pub, 13 Des 2026. Daftar lengkap paket lain belum disusun.
+
+| Paket | Versi | Lisensi | Dipakai untuk |
+|---|---|---|---|
+| qr_flutter | 4.1.0 | BSD-3-Clause | Kode QR `geo:` di Kartu Siaga Desa |
+| share_plus | 13.3.1 | BSD-3-Clause (teks LICENSE paket) | Bagikan ringkasan kartu |
+| printing | 5.14.3 | Apache-2.0 | Cetak atau simpan PDF kartu |
+| pdf | 3.12.0 | Apache-2.0 | Membuat PDF kartu |
+
+| lucide_icons_flutter | 4.0.5 | MIT (paket); ikon Lucide berlisensi ISC, lihat LICENSE paket | Ikon navigasi, bahaya, kontrol peta, tombol kartu |
+| Plus Jakarta Sans (font, berkas `assets/fonts/PlusJakartaSans-Variable.ttf`) | variabel, dari repo google/fonts | SIL OFL 1.1 (teks di `assets/fonts/OFL-PlusJakartaSans.txt`) | Judul besar |
+| Inter (font) | berkas di `assets/fonts` | SIL OFL 1.1 (belum ada berkas lisensi di repo; perlu ditambahkan) | Teks isi |
+
+`image` dipatok 4.7.2 lewat `dependency_overrides` karena 4.11 tidak kompatibel dengan Dart bawaan Flutter 3.38.9.
+
+## Peta dasar tambahan
+| Layanan | Lisensi data | Catatan pemakaian |
+|---|---|---|
+| OpenTopoMap | CC-BY-SA 3.0 (peta), data OSM ODbL dan SRTM | Atribusi tampil di peta. Server dikelola sukarelawan dengan batas pemakaian; cukup untuk demo, produksi perlu server ubin sendiri |
+
 | BMKG Data Terbuka | Sesuai ketentuan BMKG, wajib mencantumkan sumber | Gempa terbaru dan dirasakan, lewat backend Node (cache 2 menit). Matikan dengan `ENABLE_BMKG=false` |
 | Open-Meteo | Data CC BY 4.0, gratis untuk nonkomersial | Prakiraan hujan dan angin, lewat backend Node (cache 30 menit, koordinat dibulatkan ~1 km). Matikan dengan `ENABLE_OPENMETEO=false` |
 

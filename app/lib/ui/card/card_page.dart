@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
+import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../data/local_store.dart';
 import '../../models/risk.dart';
 import '../theme.dart';
+import '../widgets/civic_components.dart';
+import 'card_pdf.dart';
 import '../widgets/source_stamp.dart';
 import '../widgets/ui_kit.dart';
 import 'card_text.dart';
@@ -40,13 +44,19 @@ class CardPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(12)),
+                      child: Text('KARTU SIAGA DESA · SIAP OFFLINE', style: eyebrowStyle(color: Colors.white, size: 11)),
+                    ),
+                    const SizedBox(height: 20),
                     Eyebrow('Lokasi', color: kTeal, weight: FontWeight.w500),
                     const SizedBox(height: 8),
                     Semantics(header: true, child: Text(place.name, style: headlineStyle(30))),
                     const SizedBox(height: 4),
                     Text('${d.kabKota}, ${d.provinsi}', style: titleStyle(16, color: kMuted)),
                     const SizedBox(height: 4),
-                    Text('${place.lat.toStringAsFixed(5)}, ${place.lng.toStringAsFixed(5)}', style: t.bodySmall?.copyWith(color: kMuted)),
+                    Text('${place.lat.toStringAsFixed(5)}, ${place.lng.toStringAsFixed(5)}', style: t.bodySmall?.copyWith(color: kMuted, fontFeatures: kTabular)),
                     const SizedBox(height: 24),
                     const Eyebrow('Zona tercatat MAGMA', color: kMuted, weight: FontWeight.w500),
                     const SizedBox(height: 10),
@@ -64,6 +74,8 @@ class CardPage extends StatelessWidget {
                         child: Text('Pemodelan, bukan tingkat KRB: ${z.title}', style: t.bodyMedium?.copyWith(color: kMuted)),
                       ),
                     const SizedBox(height: 20),
+                    const DashedDivider(),
+                    const SizedBox(height: 20),
                     Center(
                       child: Semantics(
                         label: 'Kode QR lokasi ${place.name}',
@@ -77,8 +89,17 @@ class CardPage extends StatelessWidget {
                     const SizedBox(height: 24),
                     FilledButton.icon(
                       onPressed: () => SharePlus.instance.share(ShareParams(text: text, subject: 'Kartu Siaga Lokal: ${place.name}')),
-                      icon: const Icon(Icons.share, size: 18),
+                      icon: const Icon(LucideIcons.share2, size: 18),
                       label: const Text('Bagikan ringkasan'),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => Printing.layoutPdf(
+                        name: 'kartu-siaga-${place.name}',
+                        onLayout: (_) async => Uint8List.fromList(await buildCardPdf(place, envelope)),
+                      ),
+                      icon: const Icon(LucideIcons.printer, size: 18),
+                      label: const Text('Cetak atau simpan PDF'),
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
@@ -88,7 +109,7 @@ class CardPage extends StatelessWidget {
                           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ringkasan disalin')));
                         }
                       },
-                      icon: const Icon(Icons.copy, size: 18),
+                      icon: const Icon(LucideIcons.copy, size: 18),
                       label: const Text('Salin teks'),
                     ),
                   ],

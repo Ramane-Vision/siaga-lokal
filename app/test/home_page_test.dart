@@ -182,4 +182,13 @@ void main() {
     expect(find.textContaining('Wilayah menurut MAGMA'), findsNothing);
     expect(find.text('MAGELANG'), findsWidgets);
   });
+
+  testWidgets('tab Siaga tanpa lokasi punya tombol untuk menentukan lokasi', (tester) async {
+    await _pump(tester, const LocationResult.fail(LocationFailure.denied));
+    await tester.tap(find.text('Siaga'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tentukan lokasi dulu'), findsOneWidget);
+    expect(find.text('Gunakan lokasi saya'), findsOneWidget);
+    expect(find.text('Pilih dari daftar'), findsOneWidget);
+  });
 }
