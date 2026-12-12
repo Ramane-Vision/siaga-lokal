@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/envelope.dart';
 import '../models/latest.dart';
 import '../models/risk.dart';
+import '../models/safe_point.dart';
 import '../models/volcano_status.dart';
 
 class SavedPlace {
@@ -44,6 +45,29 @@ class LocalStore {
         data: RiskData.fromJson(Map<String, dynamic>.from(j['data'] as Map)),
         meta: Meta.fromJson(Map<String, dynamic>.from(j['meta'] as Map)),
       );
+    } catch (_) {
+      return null; // snapshot rusak dianggap tidak ada
+    }
+  }
+
+  // Titik kumpul disimpan per lokasi (dibulatkan 3 desimal, sekitar 110 m), seperti snapshot zona.
+  String _safePointsKey(double lat, double lng) => 'safe:${lat.toStringAsFixed(3)},${lng.toStringAsFixed(3)}';
+
+  Future<void> saveSafePoints(double lat, double lng, SafePointsEnvelope e) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_safePointsKey(lat, lng), jsonEncode({'data': e.data.toJson(), 'meta': e.meta.toJson()}));
+  }
+
+  Future<SafePointsEnvelope?> loadSafePoints(double lat, double lng) async {
+    final p = await SharedPreferences.getInstance();
+    final raw = p.getString(_safePointsKey(lat, lng));
+    if (raw == null) return null;
+    try {
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      final data = SafePointsData.fromJson(Map<String, dynamic>.from(j['data'] as Map));
+      // Daftar kosong tidak berguna sebagai cadangan offline.
+      if (data.isEmpty) return null;
+      return Envelope(data: data, meta: Meta.fromJson(Map<String, dynamic>.from(j['meta'] as Map)));
     } catch (_) {
       return null; // snapshot rusak dianggap tidak ada
     }

@@ -219,7 +219,7 @@ class _HomePageState extends State<HomePage> {
         _topBar(false),
         if (ready && p != null) ...[
           GuidanceCard(isMock: c.repository.isMock, latest: widget.latest, now: now, left: false),
-          SafePointsSection(lat: p.lat, lng: p.lng, repository: widget.safePoints, clock: widget.clock, showMap: widget.showMap),
+          SafePointsSection(lat: p.lat, lng: p.lng, repository: widget.safePoints, store: widget.store, clock: widget.clock, showMap: widget.showMap),
           CardEntry(place: p, envelope: c.envelope!),
         ] else
           needLocation('panduan dan titik kumpul'),
@@ -584,7 +584,7 @@ class _HomePageState extends State<HomePage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             RiskCard(envelope: e, now: now),
-            SafePointsSection(lat: p.lat, lng: p.lng, repository: widget.safePoints, clock: widget.clock, showMap: widget.showMap),
+            SafePointsSection(lat: p.lat, lng: p.lng, repository: widget.safePoints, store: widget.store, clock: widget.clock, showMap: widget.showMap),
             if (wide && widget.showMap)
               IntrinsicHeight(
                 child: Row(

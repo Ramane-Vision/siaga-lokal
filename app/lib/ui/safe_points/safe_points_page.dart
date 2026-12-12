@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../models/safe_point.dart';
 import '../../state/risk_controller.dart' show LoadStatus;
 import '../../state/safe_points_controller.dart';
+import '../../util/time_format.dart';
 import '../theme.dart';
 import '../widgets/source_stamp.dart';
 import '../widgets/ui_kit.dart';
@@ -159,6 +160,8 @@ class _SafePointsPageState extends State<SafePointsPage> {
 
     return [
       head,
+      if (c.usingCache) _offlineNote(context, g, stamp.meta.fetchedAt),
+      if (c.refreshing) _message(g, 'Memperbarui titik kumpul…'),
       if (wide)
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,6 +253,21 @@ class _SafePointsPageState extends State<SafePointsPage> {
       ),
     );
   }
+
+  /// Permintaan gagal dan yang tampil adalah snapshot tersimpan: harus jelas bahwa ini data lama.
+  Widget _offlineNote(BuildContext context, double g, DateTime fetchedAt) => Cell(
+        padding: EdgeInsets.fromLTRB(g, 20, g, 20),
+        child: Container(
+          decoration: const BoxDecoration(border: Border(left: BorderSide(color: kAlert, width: 3))),
+          padding: const EdgeInsets.only(left: 14),
+          child: Text(
+            'DATA LAMA. Tidak ada koneksi, jadi yang tampil adalah titik kumpul tersimpan '
+            '(diperbarui ${relativeAge(widget.clock(), fetchedAt)}, ${absoluteTime(fetchedAt)}). '
+            'Jarak dan rute bisa sudah tidak sesuai. Peta dasar membutuhkan koneksi.',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: kInk, height: 1.45),
+          ),
+        ),
+      );
 
   Widget _message(double g, String text) => Cell(
         padding: EdgeInsets.fromLTRB(g, 24, g, 28),

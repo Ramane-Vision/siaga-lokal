@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:siaga_lokal/data/local_store.dart';
 import 'package:siaga_lokal/data/repository.dart' show RepositoryException;
 import 'package:siaga_lokal/data/safe_points_repository.dart';
 import 'package:siaga_lokal/models/risk.dart' show HazardKind;
@@ -192,4 +194,99 @@ void main() {
       expect(c.envelope!.data.origin, const LatLng(-8.45, 115.61));
     });
   });
+
+  group('cache offline (LocalStore + SafePointsController)', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    SafePointsController ctrl(MockSafePointsRepository repo, LocalStore store) => SafePointsController(repository: repo, store: store);
+
+    test('hasil yang berhasil disimpan dan bisa dibaca kembali', () async {
+      final store = LocalStore();
+      final online = ctrl(MockSafePointsRepository(delay: Duration.zero), store);
+      await online.load(-7.5, 110.4);
+      final back = await store.loadSafePoints(-7.5, 110.4);
+      expect(back, isNotNull);
+      expect(back!.data.points.length, online.points.length);
+      expect(back.data.points.first.route, isNotNull);
+    });
+
+    test('offline dengan cache: titik tetap tampil dan ditandai data lama', () async {
+      final store = LocalStore();
+      await ctrl(MockSafePointsRepository(delay: Duration.zero), store).load(-7.5, 110.4);
+
+      final offline = ctrl(MockSafePointsRepository(failing: true, delay: Duration.zero), store);
+      await offline.load(-7.5, 110.4);
+      expect(offline.status, LoadStatus.ready);
+      expect(offline.usingCache, isTrue);
+      expect(offline.points, isNotEmpty);
+      expect(offline.envelope!.meta.stale, isTrue);
+      expect(offline.envelope!.meta.isStale(DateTime.now()), isTrue);
+      expect(offline.refreshing, isFalse);
+      expect(offline.error, isNull);
+    });
+
+    test('snapshot tampil lebih dulu lalu disegarkan (refreshing)', () async {
+      final store = LocalStore();
+      await ctrl(MockSafePointsRepository(delay: Duration.zero), store).load(-7.5, 110.4);
+
+      final c = ctrl(MockSafePointsRepository(delay: const Duration(milliseconds: 20)), store);
+      final seen = <(LoadStatus, bool)>[];
+      c.addListener(() => seen.add((c.status, c.refreshing)));
+      await c.load(-7.5, 110.4);
+      expect(seen, [(LoadStatus.ready, true), (LoadStatus.ready, false)]);
+      expect(c.usingCache, isFalse);
+      expect(c.envelope!.meta.stale, isFalse);
+    });
+
+    test('offline tanpa cache: error, bukan daftar kosong', () async {
+      final c = ctrl(MockSafePointsRepository(failing: true, delay: Duration.zero), LocalStore());
+      await c.load(-7.5, 110.4);
+      expect(c.status, LoadStatus.error);
+      expect(c.usingCache, isFalse);
+    });
+
+    test('cache dipisah per lokasi; lokasi yang berdekatan (3 desimal) berbagi cache', () async {
+      final store = LocalStore();
+      await ctrl(MockSafePointsRepository(delay: Duration.zero), store).load(-7.5, 110.4);
+
+      final far = ctrl(MockSafePointsRepository(failing: true, delay: Duration.zero), store);
+      await far.load(-8.45, 115.61);
+      expect(far.status, LoadStatus.error);
+
+      final near = ctrl(MockSafePointsRepository(failing: true, delay: Duration.zero), store);
+      await near.load(-7.50004, 110.40004);
+      expect(near.usingCache, isTrue);
+    });
+
+    test('snapshot rusak diabaikan', () async {
+      SharedPreferences.setMockInitialValues({'safe:-7.500,110.400': '{bukan json'});
+      final store = LocalStore();
+      expect(await store.loadSafePoints(-7.5, 110.4), isNull);
+      final c = ctrl(MockSafePointsRepository(failing: true, delay: Duration.zero), store);
+      await c.load(-7.5, 110.4);
+      expect(c.status, LoadStatus.error);
+    });
+
+    test('hasil kosong tidak menimpa cadangan yang berguna', () async {
+      final store = LocalStore();
+      await ctrl(MockSafePointsRepository(delay: Duration.zero), store).load(-7.5, 110.4);
+      final empty = _EmptyRepo();
+      await ctrl(empty, store).load(-7.5, 110.4);
+      expect(await store.loadSafePoints(-7.5, 110.4), isNotNull);
+    });
+
+    test('tanpa store perilaku lama tetap (tidak ada cache)', () async {
+      final c = SafePointsController(repository: MockSafePointsRepository(failing: true, delay: Duration.zero));
+      await c.load(-7.5, 110.4);
+      expect(c.status, LoadStatus.error);
+    });
+  });
+}
+
+class _EmptyRepo extends MockSafePointsRepository {
+  _EmptyRepo() : super(delay: Duration.zero);
+
+  @override
+  Future<SafePointsEnvelope> fetchSafePoints(double lat, double lng, {int radiusM = 3000, int limit = 5}) =>
+      super.fetchSafePoints(lat, lng, radiusM: 1, limit: limit);
 }
