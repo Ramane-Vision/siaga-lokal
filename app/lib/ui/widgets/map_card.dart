@@ -44,7 +44,7 @@ class _MapCardState extends State<MapCard> {
   MapLayerDef? _layer;
   DateTime? _layerLoadedAt;
   bool _showLegend = false;
-  bool _topo = false;
+  bool _topo = true;
   final _mapController = MapController();
 
   void _zoom(double delta) {
