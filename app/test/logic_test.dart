@@ -64,6 +64,23 @@ void main() {
       expect(r.zones.last.level, 'Kawasan Rawan Bencana Gempabumi Rendah');
     });
 
+    test('volcano_advisory tampil sebagai overlay pemodelan, bukan zona KRB', () {
+      final r = RiskData.fromUpstream({
+        'data': {
+          'provinsi': 'JAWA TENGAH',
+          'kab_kota': 'MAGELANG',
+          'volcano': null,
+          'volcano_advisory': {'namobj': 'Pemodelan Lahar', 'remark': 'Survei deliniasi akurat masih berlangsung.', 'indga': 0},
+        },
+      });
+      expect(r.hasZones, isFalse); // overlay tidak dihitung sebagai zona tercatat
+      expect(r.overlays.length, 1);
+      expect(r.overlays.first.level, isNull);
+      expect(r.overlays.first.detail, contains('Survei deliniasi'));
+      final back = RiskData.fromJson(r.toJson());
+      expect(back.overlays.length, 1);
+    });
+
     test('toleran terhadap field kosong', () {
       final r = RiskData.fromUpstream({'data': {}});
       expect(r.hasZones, isFalse);

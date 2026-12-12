@@ -5,11 +5,15 @@ import 'envelope.dart';
 enum HazardKind { volcano, groundMovement, earthquake, tsunami }
 
 class HazardZone {
-  const HazardZone({required this.title, this.detail, this.level, HazardKind? kind}) : _kind = kind;
+  const HazardZone({required this.title, this.detail, this.level, HazardKind? kind, this.modelOverlay = false}) : _kind = kind;
   final String title;
   final String? detail;
   final String? level;
   final HazardKind? _kind;
+
+  /// True untuk `volcano_advisory`: overlay pemodelan (lahar, rombakan), bukan zona KRB.
+  /// Dokumen API melarang menyajikannya sebagai tingkat KRB, jadi tidak dihitung sebagai zona tercatat.
+  final bool modelOverlay;
 
   /// Jenis bahaya. Bila tidak diisi (mis. snapshot lama), ditebak dari judul zona.
   HazardKind? get kind => _kind ?? _inferKind(title);
@@ -35,7 +39,10 @@ class RiskData {
   final String kabKota;
   final List<HazardZone> zones;
 
-  bool get hasZones => zones.isNotEmpty;
+  /// Ada zona rawan yang tercatat (tidak termasuk overlay pemodelan).
+  bool get hasZones => zones.any((z) => !z.modelOverlay);
+  List<HazardZone> get recordedZones => [for (final z in zones) if (!z.modelOverlay) z];
+  List<HazardZone> get overlays => [for (final z in zones) if (z.modelOverlay) z];
 
   /// Menerima badan respons MAGMA `{success, data:{...}}` maupun isi `data` langsung.
   /// Pemetaan field sudah dicocokkan dengan respons nyata `my-location` (11 Des 2026).
@@ -50,6 +57,15 @@ class RiskData {
         detail: v['remark'] as String?,
         level: v['indga'] != null ? 'KRB ${v['indga']}' : null, // indga = tingkat KRB 1-3 (dokumen API)
         kind: HazardKind.volcano,
+      ));
+    }
+    final a = d['volcano_advisory'];
+    if (a is Map) {
+      zones.add(HazardZone(
+        title: (a['namobj'] as String?)?.trim().isNotEmpty == true ? a['namobj'] as String : 'Pemodelan bahaya gunung api',
+        detail: a['remark'] as String?,
+        kind: HazardKind.volcano,
+        modelOverlay: true,
       ));
     }
     final g = d['ground_movement'];
@@ -91,7 +107,7 @@ class RiskData {
         'provinsi': provinsi,
         'kab_kota': kabKota,
         'zones': [
-          for (final z in zones) {'title': z.title, 'detail': z.detail, 'level': z.level, 'kind': z.kind?.name}
+          for (final z in zones) {'title': z.title, 'detail': z.detail, 'level': z.level, 'kind': z.kind?.name, 'overlay': z.modelOverlay}
         ],
       };
 
@@ -105,6 +121,7 @@ class RiskData {
               detail: z['detail'] as String?,
               level: z['level'] as String?,
               kind: HazardKind.values.where((k) => k.name == z['kind']).firstOrNull,
+              modelOverlay: z['overlay'] as bool? ?? false,
             )
         ],
       );

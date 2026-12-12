@@ -39,7 +39,7 @@ void main() {
     expect(find.textContaining('MAGELANG'), findsOneWidget);
     expect(find.textContaining('Diperbarui'), findsWidgets);
     // Disclaimer harus terlihat bersama data, tanpa perlu scroll ke footer.
-    expect(find.textContaining('Bukan kanal peringatan resmi PVMBG'), findsOneWidget);
+    expect(find.textContaining('Bukan kanal peringatan resmi PVMBG'), findsWidgets);
   });
 
   testWidgets('GPS ditolak: pesan jelas dan pilihan lokasi manual tetap ada', (tester) async {
@@ -83,7 +83,7 @@ void main() {
       await _pump(tester, const LocationResult.ok(-7.54, 110.45));
       expect(tester.takeException(), isNull);
       expect(find.textContaining('Bahaya geologi di sekitar Anda'), findsOneWidget);
-      expect(find.textContaining('Bukan kanal peringatan resmi PVMBG'), findsOneWidget);
+      expect(find.textContaining('Bukan kanal peringatan resmi PVMBG'), findsWidgets);
     });
   }
 
@@ -125,7 +125,7 @@ void main() {
     });
   }
 
-  testWidgets('titik pasang fitur terpasang dan tidak mengubah tampilan', (tester) async {
+  testWidgets('titik pasang fitur terpasang', (tester) async {
     await _pump(tester, const LocationResult.ok(-7.54, 110.45));
     expect(find.byType(SafePointsSection), findsOneWidget);
     expect(find.byType(CardEntry), findsOneWidget);
@@ -133,6 +133,13 @@ void main() {
     // Masih kosong: tinggi nol, jadi tampilan tidak berubah.
     expect(tester.getSize(find.byType(SafePointsSection)).height, 0);
     expect(tester.getSize(find.byType(CardEntry)).height, 0);
-    expect(tester.getSize(find.byType(VolcanoStatusSection)).height, 0);
+  });
+
+  testWidgets('overlay pemodelan diberi label bukan tingkat KRB dan tanpa pil level', (tester) async {
+    await _pump(tester, const LocationResult.ok(-8.4, 115.5)); // Karangasem (data tiruan)
+
+    expect(find.text('KRB (CONTOH)'), findsOneWidget); // hanya zona tercatat yang punya level
+    expect(find.textContaining('Pemodelan lahar'), findsOneWidget);
+    expect(find.text('PEMODELAN, BUKAN TINGKAT KRB'), findsOneWidget);
   });
 }

@@ -25,7 +25,7 @@ class HazardOrbit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final present = {for (final z in zones) z.kind}..remove(null);
+    final present = {for (final z in zones) if (!z.modelOverlay) z.kind}..remove(null);
     final summary = !loaded
         ? 'Ringkasan jenis bahaya belum tersedia.'
         : present.isEmpty

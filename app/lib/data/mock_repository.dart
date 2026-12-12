@@ -1,6 +1,7 @@
 import '../models/envelope.dart';
 import '../models/latest.dart';
 import '../models/risk.dart';
+import '../models/volcano_status.dart';
 import 'repository.dart';
 
 /// Data TIRUAN untuk pengembangan antarmuka. Bukan data resmi MAGMA.
@@ -31,6 +32,24 @@ class MockRiskRepository implements RiskRepository {
         stale: false,
         disclaimer: kDefaultDisclaimer,
       ),
+    );
+  }
+
+  @override
+  Future<VolcanoStatusEnvelope> fetchVolcanoStatus() async {
+    await Future<void>.delayed(delay);
+    if (failing) throw RepositoryException('Simulasi: tidak ada koneksi');
+    return Envelope(
+      data: const VolcanoStatusData([
+        VolcanoLevel(level: 4, status: 'Level IV (contoh)', jumlah: 0, gunung: []),
+        VolcanoLevel(level: 3, status: 'Level III (contoh)', jumlah: 1, gunung: [VolcanoEntry(name: 'Gunung contoh A', date: '2026-12-01')]),
+        VolcanoLevel(level: 2, status: 'Level II (contoh)', jumlah: 2, gunung: [
+          VolcanoEntry(name: 'Gunung contoh B', date: '2026-12-01'),
+          VolcanoEntry(name: 'Gunung contoh C', date: '2026-11-28'),
+        ]),
+        VolcanoLevel(level: 1, status: 'Level I (contoh)', jumlah: 1, gunung: [VolcanoEntry(name: 'Gunung contoh D', date: '2026-12-01')]),
+      ]),
+      meta: Meta(source: 'DATA TIRUAN (bukan MAGMA)', fetchedAt: DateTime.now(), stale: false, disclaimer: kDefaultDisclaimer),
     );
   }
 
@@ -112,6 +131,12 @@ class MockRiskRepository implements RiskRepository {
         title: 'Kawasan Rawan Bencana Gunung Api (contoh)',
         detail: 'Teks contoh.',
         level: 'KRB (contoh)',
+      ),
+      HazardZone(
+        title: 'Pemodelan lahar (contoh)',
+        detail: 'Teks contoh overlay pemodelan. Pada mode nyata, keterangan ditampilkan apa adanya dari MAGMA.',
+        kind: HazardKind.volcano,
+        modelOverlay: true,
       ),
     ],
   );
