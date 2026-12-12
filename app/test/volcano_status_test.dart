@@ -99,6 +99,8 @@ void main() {
       showMap: false,
     ));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Kejadian'));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('STATUS GUNUNG API'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Level III (contoh)'), findsWidgets);
     expect(find.text('Gunung contoh A'), findsOneWidget); // level III terbuka secara bawaan
