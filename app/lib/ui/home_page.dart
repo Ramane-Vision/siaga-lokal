@@ -29,6 +29,9 @@ import 'widgets/latest_card.dart';
 import 'widgets/status_banner.dart';
 import 'widgets/ui_kit.dart';
 
+/// Nama bawaan untuk lokasi dari GPS. Lokasi bernama (preset atau tersimpan) memakai nama itu sebagai judul.
+const String kGpsPlaceName = 'Lokasi saya';
+
 class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
@@ -99,7 +102,7 @@ class _HomePageState extends State<HomePage> {
       _locating = false;
       _locationError = r.isOk ? null : describeFailure(r.failure!);
     });
-    if (r.isOk) await c.load(SavedPlace('Lokasi saya', r.lat!, r.lng!));
+    if (r.isOk) await c.load(SavedPlace(kGpsPlaceName, r.lat!, r.lng!));
   }
 
   Future<void> _pickManual() async {
@@ -165,7 +168,9 @@ class _HomePageState extends State<HomePage> {
     final p = c.place;
     final name = c.envelope?.data.kabKota;
     if (p == null) return;
-    final ok = await widget.store.addPlace(SavedPlace(name != null && name != '-' ? name : p.name, p.lat, p.lng));
+    // Lokasi bernama tetap memakai namanya; hanya lokasi GPS yang memakai nama wilayah dari MAGMA.
+    final useMagma = p.name == kGpsPlaceName && name != null && name != '-';
+    final ok = await widget.store.addPlace(SavedPlace(useMagma ? name : p.name, p.lat, p.lng));
     if (!mounted) return;
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -324,8 +329,13 @@ class _HomePageState extends State<HomePage> {
     final env = (c.status == LoadStatus.ready) ? c.envelope : null;
     final present = {for (final z in env?.data.zones ?? const <HazardZone>[]) if (!z.modelOverlay) z.kind};
     final loading = c.status == LoadStatus.loading;
-    final title = env != null ? env.data.kabKota : (c.place?.name ?? 'Belum ada lokasi');
-    final sub = env?.data.provinsi;
+    // Wilayah dari MAGMA kadang berbeda dari kota yang dipilih (mis. Malang dilaporkan sebagai Gresik).
+    // Lokasi bernama tampil dengan namanya sendiri, dan wilayah MAGMA diberi label sumbernya.
+    final named = c.place != null && c.place!.name != kGpsPlaceName;
+    final title = env == null ? (c.place?.name ?? 'Belum ada lokasi') : (named ? c.place!.name : env.data.kabKota);
+    final sub = env == null
+        ? null
+        : (named ? 'Wilayah menurut MAGMA: ${env.data.kabKota}, ${env.data.provinsi}' : env.data.provinsi);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Container(

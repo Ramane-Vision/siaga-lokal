@@ -164,4 +164,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('TITIK KUMPUL TERDEKAT'), findsOneWidget);
   });
+
+  testWidgets('Malang tersedia sebagai pilihan lokasi dan tampil dengan namanya sendiri', (tester) async {
+    await _pump(tester, const LocationResult.fail(LocationFailure.denied));
+    await tester.tap(find.text('Pilih lokasi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Malang, Jawa Timur'));
+    await tester.pumpAndSettle();
+
+    // Judul memakai nama pilihan pengguna; wilayah dari MAGMA diberi label sumbernya.
+    expect(find.text('Malang, Jawa Timur'), findsWidgets);
+    expect(find.textContaining('Wilayah menurut MAGMA: '), findsOneWidget);
+  });
+
+  testWidgets('lokasi GPS tetap memakai wilayah dari MAGMA sebagai judul', (tester) async {
+    await _pump(tester, const LocationResult.ok(-7.54, 110.45));
+    expect(find.textContaining('Wilayah menurut MAGMA'), findsNothing);
+    expect(find.text('MAGELANG'), findsWidgets);
+  });
 }
