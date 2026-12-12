@@ -1,0 +1,114 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:siaga_lokal/data/map_layers.dart';
+import 'package:siaga_lokal/ui/theme.dart';
+import 'package:siaga_lokal/ui/widgets/disclaimer_footer.dart';
+import 'package:siaga_lokal/ui/widgets/map_card.dart';
+
+Future<void> _pump(WidgetTester tester, {Size size = const Size(390, 844), double textScale = 1, bool tall = true}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(MaterialApp(
+    theme: buildTheme(),
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+      child: child!,
+    ),
+    home: Scaffold(
+      body: SingleChildScrollView(
+        child: Column(children: [
+          MapCard(lat: -7.4797, lng: 110.2177, clock: () => DateTime(2026, 12, 13, 8), tall: tall),
+          const DisclaimerFooter(compact: true),
+        ]),
+      ),
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openSheet(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.layers_outlined));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('satu tombol Lapisan menggantikan deretan kapsul', (tester) async {
+    await _pump(tester);
+    expect(find.text('Tanpa lapisan'), findsOneWidget);
+    expect(find.byType(FilterChip), findsNothing);
+    expect(find.text('Rawan gunung api'), findsNothing); // belum dibuka, tidak ada yang terpotong
+  });
+
+  testWidgets('lembar lapisan memuat semua lapisan resmi dan keterangan sumbernya', (tester) async {
+    await _pump(tester);
+    await _openSheet(tester);
+    expect(find.text('LAPISAN PETA'), findsOneWidget);
+    expect(find.textContaining('Lapisan resmi dari MAGMA Indonesia, PVMBG'), findsOneWidget);
+    for (final l in kStaticLayers) {
+      expect(find.text(l.label), findsOneWidget, reason: l.id);
+    }
+    expect(find.textContaining('Prakiraan gerakan tanah'), findsWidgets);
+    expect(find.text('Tanpa lapisan'), findsNWidgets(2)); // tombol dan pilihan
+  });
+
+  testWidgets('memilih lapisan menampilkan sumber, waktu muat, bukan kanal resmi, dan legenda', (tester) async {
+    await _pump(tester);
+    await _openSheet(tester);
+    await tester.tap(find.text('Rawan gempa bumi').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Rawan gempa bumi'), findsWidgets);
+    expect(find.textContaining('Sumber: MAGMA Indonesia, PVMBG'), findsOneWidget);
+    expect(find.textContaining('Bukan kanal peringatan resmi PVMBG'), findsWidgets);
+    expect(find.text('Lihat legenda'), findsOneWidget);
+  });
+
+  testWidgets('memilih Tanpa lapisan menghapus lapisan dan keterangannya', (tester) async {
+    await _pump(tester);
+    await _openSheet(tester);
+    await tester.tap(find.text('Rawan tsunami').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sumber: MAGMA Indonesia, PVMBG'), findsOneWidget);
+
+    await _openSheet(tester);
+    await tester.tap(find.text('Tanpa lapisan').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sumber: MAGMA Indonesia, PVMBG'), findsNothing);
+    expect(find.text('Lihat legenda'), findsNothing);
+  });
+
+  testWidgets('menutup lembar tanpa memilih tidak mengubah lapisan', (tester) async {
+    await _pump(tester);
+    await _openSheet(tester);
+    await tester.tap(find.text('Rawan tsunami').last);
+    await tester.pumpAndSettle();
+    await _openSheet(tester);
+    await tester.tapAt(const Offset(200, 40)); // area gelap di luar lembar
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sumber: MAGMA Indonesia, PVMBG'), findsOneWidget);
+  });
+
+  testWidgets('footer ringkas: satu blok bersumber, tanpa teks panjang', (tester) async {
+    await _pump(tester);
+    expect(find.textContaining('Bukan kanal peringatan resmi PVMBG. Data: '), findsOneWidget);
+    expect(find.textContaining('Peta: © OpenStreetMap contributors'), findsOneWidget);
+    expect(find.textContaining('Untuk keputusan keselamatan'), findsNothing);
+    expect(find.text('Tentang, sumber, dan lisensi'), findsOneWidget);
+  });
+
+  for (final size in const [Size(320, 700), Size(390, 844), Size(768, 1024), Size(1280, 900)]) {
+    for (final scale in const [1.0, 1.6]) {
+      testWidgets('tanpa overflow di ${size.width.toInt()} px, teks $scale×', (tester) async {
+        await _pump(tester, size: size, textScale: scale);
+        expect(tester.takeException(), isNull);
+        await _openSheet(tester);
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.text('Zona rekomendasi gunung api').last);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

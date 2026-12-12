@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/envelope.dart';
 import '../../models/latest.dart';
 import '../../util/time_format.dart';
+import '../motion/motion.dart';
 import '../theme.dart';
 import 'source_stamp.dart';
 
@@ -35,7 +36,7 @@ class LatestCard extends StatelessWidget {
           ),
         for (var i = 0; i < blocks.length; i++) ...[
           if (i > 0) const _Divider(),
-          blocks[i],
+          FadeSlideIn(index: i, child: blocks[i]),
         ],
       ],
     );

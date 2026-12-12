@@ -97,7 +97,7 @@ class MockSafePointsRepository implements SafePointsRepository {
         lng: pos.longitude,
         distanceM: straight,
         zones: s.$5 ? const [SafePointZone(type: 'earthquake', label: 'CONTOH teks dari MAGMA', level: 'Rendah')] : const [],
-        route: s.$6 ? _route(origin, pos, straight) : null,
+        route: s.$6 ? _route(origin, pos, straight, walking: i == 0) : null,
       ));
     }
     points.sort((a, b) => a.distanceM.compareTo(b.distanceM));
@@ -119,9 +119,10 @@ class MockSafePointsRepository implements SafePointsRepository {
   }
 
   /// Garis dengan satu tekukan agar tampak seperti jalan, bukan garis lurus.
-  SafeRoute _route(LatLng a, LatLng b, double straight) {
+  SafeRoute _route(LatLng a, LatLng b, double straight, {required bool walking}) {
     final bend = LatLng(a.latitude + (b.latitude - a.latitude) * 0.3, a.longitude + (b.longitude - a.longitude) * 0.8);
     final len = straight * 1.25;
-    return SafeRoute(distanceM: len, durationS: len / 1.4, geometry: [a, bend, b]);
+    // Titik pertama memakai profil kaki, sisanya belum terverifikasi, agar kedua tampilan teruji.
+    return SafeRoute(distanceM: len, durationS: len / 1.4, profile: walking ? 'foot' : 'unverified', geometry: [a, bend, b]);
   }
 }

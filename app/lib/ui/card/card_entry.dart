@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/local_store.dart';
 import '../../models/risk.dart';
+import '../motion/motion.dart';
 import '../theme.dart';
 import '../widgets/ui_kit.dart';
 import 'card_page.dart';
@@ -29,9 +30,7 @@ class CardEntry extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           OutlinedButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => CardPage(place: place, envelope: envelope)),
-            ),
+            onPressed: () => Navigator.of(context).push(softRoute<void>((_) => CardPage(place: place, envelope: envelope))),
             child: const Text('Buka kartu'),
           ),
         ],
