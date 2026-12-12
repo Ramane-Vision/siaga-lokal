@@ -99,7 +99,7 @@ void main() {
     await tester.tap(find.text('Karangasem, Bali'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('KARANGASEM'), findsOneWidget);
+    expect(find.text('Karangasem, Bali'), findsOneWidget);
   });
 
   testWidgets('titik tanpa zona rawan tidak diklaim aman', (tester) async {
@@ -218,7 +218,8 @@ void main() {
 
     // Judul memakai nama pilihan pengguna; wilayah dari MAGMA diberi label sumbernya.
     expect(find.text('Malang, Jawa Timur'), findsWidgets);
-    expect(find.textContaining('Wilayah menurut MAGMA: '), findsOneWidget);
+    // Lokasi pilihan memakai namanya sendiri; wilayah dari MAGMA tidak ditampilkan.
+    expect(find.textContaining('Wilayah menurut MAGMA'), findsNothing);
   });
 
   testWidgets('lokasi GPS tetap memakai wilayah dari MAGMA sebagai judul', (tester) async {

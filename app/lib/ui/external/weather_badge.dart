@@ -9,12 +9,13 @@ import 'weather_section.dart';
 
 /// Cuaca jam ini di samping judul lokasi. Ketuk untuk grafik, rincian, dan sumbernya.
 class WeatherBadge extends StatefulWidget {
-  const WeatherBadge({super.key, required this.repository, required this.lat, required this.lng, required this.now});
+  const WeatherBadge({super.key, required this.repository, required this.lat, required this.lng, required this.now, this.compact = false});
 
   final ExternalRepository repository;
   final double lat;
   final double lng;
   final DateTime now;
+  final bool compact;
 
   @override
   State<WeatherBadge> createState() => _WeatherBadgeState();
@@ -56,6 +57,31 @@ class _WeatherBadgeState extends State<WeatherBadge> {
         ),
       );
 
+  Widget _chip(String text, IconData icon, VoidCallback onTap) => Semantics(
+        button: true,
+        label: 'Prakiraan cuaca jam ini: $text. Ketuk untuk rincian.',
+        excludeSemantics: true,
+        child: Material(
+          color: Colors.white.withValues(alpha: 0.1),
+          shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.18))),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 18, color: const Color(0xFFBFE9FF)),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white))),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
   Widget _placeholder(BuildContext context, String text, {VoidCallback? onTap}) => InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -76,6 +102,18 @@ class _WeatherBadgeState extends State<WeatherBadge> {
         future: _future,
         builder: (context, snap) {
           final hours = snap.data?.data.jam;
+          if (widget.compact) {
+            if (hours == null || hours.isEmpty) return const SizedBox.shrink();
+            final now = hours.first;
+            final sky = skyFrom(now.kodeCuaca, day: now.siang, rain: now.hujanMm);
+            final rainy = (now.hujanMm ?? 0) > 0;
+            final icon = rainy ? Icons.water_drop : (now.siang == false ? Icons.nightlight_round : Icons.cloud);
+            return _chip(
+              '${skyLabel(sky)}${now.peluangPersen == null ? '' : ' · ${now.peluangPersen}%'}',
+              icon,
+              _open,
+            );
+          }
           if (snap.connectionState != ConnectionState.done) return _placeholder(context, 'Memuat cuaca…');
           if (hours == null || hours.isEmpty) {
             return _placeholder(context, 'Cuaca belum tersedia. Ketuk untuk coba lagi.', onTap: () => setState(_load));

@@ -5,6 +5,10 @@
 /// lewat backend: semua ubin dari satu IP server berisiko ditolak firewall MAGMA.
 const String kWmsBaseUrl = 'https://vsi.esdm.go.id/data/api/public/geohazard/map-layer/wms';
 
+/// Pemilih lapisan disembunyikan: pada uji 13 Des 2026 WMS MAGMA tidak menjawab dan lapisan tidak
+/// tergambar. Nyalakan lagi dengan `--dart-define=ENABLE_WMS=true` bila sudah terbukti jalan.
+const bool kShowMagmaLayers = bool.fromEnvironment('ENABLE_WMS');
+
 class MapLayerDef {
   const MapLayerDef({required this.id, required this.label, required this.wmsName, required this.about});
 

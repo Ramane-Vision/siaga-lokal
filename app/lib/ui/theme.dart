@@ -12,6 +12,9 @@ const Color kBlue = Color(0xFF1760C4); // tautan
 const Color kTeal = Color(0xFF0F766E); // label kecil di atas judul
 const Color kAlert = Color(0xFFC2410C); // khusus penanda zona
 const Color kPaper = Colors.white;
+
+/// Warna baku status gunung api, urut Level I sampai IV.
+const List<Color> kLevelColors = [Color(0xFF2E8B57), Color(0xFFE0A800), Color(0xFFE0651A), Color(0xFFC62828)];
 const Color kDeep = Color(0xFF0D2B2E); // kepala layar
 const Color kDeepTeal = Color(0xFF12504B);
 

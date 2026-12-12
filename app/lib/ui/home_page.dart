@@ -27,6 +27,7 @@ import 'external/geofence_section.dart';
 import 'external/geofence_watcher.dart';
 import 'external/map_screen.dart';
 import 'external/notification_tile.dart';
+import 'external/weather_badge.dart';
 import 'external/weather_section.dart';
 import 'safe_points/safe_points_section.dart';
 import 'volcano/volcano_status_section.dart';
@@ -308,6 +309,7 @@ class _HomePageState extends State<HomePage> {
                 safePoints: widget.safePoints,
                 store: widget.store,
                 clock: widget.clock,
+                onOpenSiaga: () => setState(() => _tab = 3),
               ),
             ),
           ],
@@ -501,6 +503,8 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   _placePill(expand: false, onDark: true),
                   if (env != null) _ageChip(env.meta.isStale(now), relativeAge(now, env.meta.fetchedAt)),
+                  if (env != null && widget.external != null)
+                    WeatherBadge(repository: widget.external!, lat: c.place!.lat, lng: c.place!.lng, now: now, compact: true),
                 ],
               ),
             ),
@@ -519,7 +523,7 @@ class _HomePageState extends State<HomePage> {
               envelope: env,
               now: now,
               title: named ? null : env.data.kabKota,
-              region: named ? 'Wilayah menurut MAGMA: ${env.data.kabKota}, ${env.data.provinsi}' : env.data.provinsi,
+              region: named ? null : env.data.provinsi,
               tiles: _hazardTiles(env),
             ),
           if (_locationError != null && env != null)

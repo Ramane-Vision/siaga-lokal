@@ -5,7 +5,9 @@ import '../theme.dart';
 /// Grafik garis tipis satu seri dengan isian pucat dan satu titik di nilai tertinggi.
 /// Nilai null digambar sebagai nol. Dekorasi saja: angkanya dibaca dari teks di sebelahnya.
 class Sparkline extends StatelessWidget {
-  const Sparkline({super.key, required this.values, this.minTop = 1, this.height = 56});
+  const Sparkline({super.key, required this.values, this.minTop = 1, this.height = 56, this.color = kInk});
+
+  final Color color;
 
   final List<num?> values;
 
@@ -18,13 +20,14 @@ class Sparkline extends StatelessWidget {
         child: SizedBox(
           height: height,
           width: double.infinity,
-          child: CustomPaint(painter: _SparkPainter([for (final v in values) (v ?? 0).toDouble()], minTop.toDouble())),
+          child: CustomPaint(painter: _SparkPainter([for (final v in values) (v ?? 0).toDouble()], minTop.toDouble(), color)),
         ),
       );
 }
 
 class _SparkPainter extends CustomPainter {
-  _SparkPainter(this.v, this.minTop);
+  _SparkPainter(this.v, this.minTop, this.color);
+  final Color color;
   final List<double> v;
   final double minTop;
 
@@ -50,11 +53,11 @@ class _SparkPainter extends CustomPainter {
       ..lineTo(pt(v.length - 1).dx, size.height - pad)
       ..lineTo(pt(0).dx, size.height - pad)
       ..close();
-    canvas.drawPath(area, Paint()..color = kInk.withValues(alpha: 0.06));
+    canvas.drawPath(area, Paint()..color = color.withValues(alpha: 0.16));
     canvas.drawPath(
       line,
       Paint()
-        ..color = kInk
+        ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round,
@@ -62,10 +65,10 @@ class _SparkPainter extends CustomPainter {
     if (peak > 0) {
       final p = pt(v.indexOf(peak));
       canvas.drawCircle(p, 4.5, Paint()..color = Colors.white);
-      canvas.drawCircle(p, 3, Paint()..color = kInk);
+      canvas.drawCircle(p, 3, Paint()..color = color);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _SparkPainter o) => o.v != v || o.minTop != minTop;
+  bool shouldRepaint(covariant _SparkPainter o) => o.v != v || o.minTop != minTop || o.color != color;
 }

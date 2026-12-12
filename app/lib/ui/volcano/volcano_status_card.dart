@@ -88,7 +88,7 @@ class _Tile extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     // Aksen hanya mengikuti nomor level resmi; level tanpa gunung api tidak disorot.
     final urgent = level.level >= 3 && level.jumlah > 0;
-    final accent = urgent ? kAlert : (level.level == 2 ? kMuted : kLine);
+    final accent = kLevelColors[(level.level - 1).clamp(0, 3)];
     return Semantics(
       container: true,
       label: '${level.status}: ${level.jumlah} gunung api',

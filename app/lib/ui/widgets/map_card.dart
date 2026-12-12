@@ -24,6 +24,7 @@ class MapCard extends StatefulWidget {
     this.tall = false,
     this.zones = const [],
     this.fill = false,
+    this.showLayers = kShowMagmaLayers,
     this.controller,
     this.markers = const [],
     this.onZoneTap,
@@ -31,6 +32,9 @@ class MapCard extends StatefulWidget {
 
   /// Peta memenuhi ruang induknya; tombol lapisan dan legenda mengambang di atas peta.
   final bool fill;
+
+  /// Tombol pemilih lapisan WMS.
+  final bool showLayers;
 
   /// Untuk menggerakkan peta dari luar.
   final MapController? controller;
@@ -197,7 +201,7 @@ class _MapCardState extends State<MapCard> {
             child: const Eyebrow('Peta lokasi', color: kMuted, weight: FontWeight.w500),
           ),
           const SizedBox(height: 12),
-          Padding(padding: EdgeInsets.symmetric(horizontal: g), child: _layerButton(context, layer)),
+          if (widget.showLayers) Padding(padding: EdgeInsets.symmetric(horizontal: g), child: _layerButton(context, layer)),
           const SizedBox(height: 8),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: g),
@@ -279,7 +283,8 @@ class _MapCardState extends State<MapCard> {
   Widget _filled(BuildContext context, MapLayerDef? layer, Widget map) => Stack(
         children: [
           Positioned.fill(child: map),
-          Positioned(top: 8, left: 12, right: 64, child: Align(alignment: Alignment.topLeft, child: _layerButton(context, layer))),
+          if (widget.showLayers)
+            Positioned(top: 8, left: 12, right: 64, child: Align(alignment: Alignment.topLeft, child: _layerButton(context, layer))),
           if (layer != null) Positioned(left: 8, bottom: 40, child: _legendCard(context, layer)),
         ],
       );
