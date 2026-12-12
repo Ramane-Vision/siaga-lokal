@@ -1,0 +1,31 @@
+# Pemilik berkas (lihat docs/jobs.md dan docs/pembagian-tugas.md).
+# Aturan paling bawah yang cocok yang berlaku. GitHub meminta pemiliknya meninjau PR.
+# A = Arifin (@arilix), B = El (@jausyan), C = Nopal (@Ramane-Vision)
+
+# Bawaan: El meninjau semuanya, termasuk berkas bersama (home_page.dart, main.dart, tema, ui_kit).
+*                                       @jausyan
+
+# A: layanan titik aman dan infrastruktur
+/safepoints/                            @arilix
+/docker-compose.yml                     @arilix
+/deploy/                                @arilix
+/backend/src/safepoints*                @arilix
+/docs/layanan-titik-aman.md             @arilix
+/docs/komponen.md                       @arilix
+
+# B: layar titik kumpul
+/app/lib/ui/safe_points/                @jausyan
+/app/lib/models/safe_point.dart         @jausyan
+/app/lib/data/safe_points_repository.dart @jausyan
+/app/lib/state/safe_points_controller.dart @jausyan
+
+# C: konten resmi, kartu desa, status gunung api
+/app/lib/ui/card/                       @Ramane-Vision
+/app/lib/ui/volcano/                    @Ramane-Vision
+/app/lib/ui/widgets/guidance_card.dart  @Ramane-Vision
+/app/lib/ui/widgets/risk_card.dart      @Ramane-Vision
+/app/lib/ui/widgets/latest_card.dart    @Ramane-Vision
+/app/lib/models/risk.dart               @Ramane-Vision
+/app/lib/models/latest.dart             @Ramane-Vision
+/app/lib/state/latest_controller.dart   @Ramane-Vision
+/backend/src/latest*                    @Ramane-Vision
