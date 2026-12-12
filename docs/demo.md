@@ -7,7 +7,7 @@ dengan **data MAGMA asli**, bukan data tiruan. Lokasi uji: koordinat -7,54; 110,
 
 1. Buka aplikasi. Izinkan lokasi, atau pilih lokasi dari daftar.
 2. **Beranda:** kabupaten/kota, empat jenis bahaya ditandai "Tercatat" hanya bila MAGMA mengembalikan zona untuk titik itu, lalu kartu zona dengan teks resmi apa adanya.
-3. **Peta:** peta OpenStreetMap dengan lapisan resmi MAGMA yang bisa dinyalakan satu per satu.
+3. **Peta:** peta OpenStreetMap dengan pilihan lapisan resmi MAGMA dan legendanya.
 4. **Kejadian:** status gunung api per level dan kejadian terbaru (gempa bumi, VONA, gerakan tanah), masing-masing dengan sumber dan umur data.
 5. **Siaga:** rekomendasi resmi MAGMA dari laporan gempa terbaru, titik kumpul, dan Kartu Siaga Desa (QR lokasi, bagikan, salin).
 6. Matikan jaringan: hasil terakhir tetap tampil dan berlabel "data lama" bila sudah lebih dari 30 menit.
@@ -25,5 +25,5 @@ dengan **data MAGMA asli**, bukan data tiruan. Lokasi uji: koordinat -7,54; 110,
 ## Catatan
 
 - Setiap tampilan menyertakan sumber "MAGMA Indonesia, PVMBG", waktu pembaruan, dan "Bukan kanal peringatan resmi PVMBG".
-- Sebagian teks MAGMA terpotong di sumbernya (misalnya berakhir "b*"). Aplikasi menampilkannya apa adanya.
+- Sebagian teks MAGMA terpotong di sumbernya (misalnya berakhir "b*" atau "erosi ku*") dan ada kata berulang ("sering terjadi sering terjadi"). Aplikasi menampilkannya apa adanya.
 - Video demonstrasi: belum ada.
