@@ -169,4 +169,28 @@ public class OverpassFailoverTests
         Assert.Throws<InvalidOperationException>(() => SafePointsOptions.ParseUrls("ftp://x"));
         Assert.Throws<InvalidOperationException>(() => SafePointsOptions.ParseUrls("bukan-url"));
     }
+
+    [Fact]
+    public async Task Instance_yang_baru_gagal_dicoba_paling_akhir_pada_permintaan_berikutnya()
+    {
+        var h = new Handler(r => r.RequestUri!.Host == "mati.test" ? new(System.Net.HttpStatusCode.GatewayTimeout) : Json(Ok));
+        var c = new OverpassClient(new HttpClient(h), Opt("https://mati.test/i", "https://sehat.test/i"), new EndpointHealth());
+        await c.FindAsync(-7.5, 110.4, 3000, CancellationToken.None);
+        Assert.Equal(new[] { "mati.test", "sehat.test" }, h.Hosts); // permintaan pertama: urutan asli
+        h.Hosts.Clear();
+        await c.FindAsync(-7.5, 110.4, 3000, CancellationToken.None);
+        Assert.Equal(new[] { "sehat.test" }, h.Hosts); // berikutnya: langsung ke yang sehat
+    }
+
+    [Fact]
+    public void EndpointHealth_mengurutkan_sehat_dulu_dan_pulih_setelah_berhasil()
+    {
+        var hl = new EndpointHealth();
+        string[] urls = ["a", "b", "c"];
+        Assert.Equal(urls, hl.Order(urls));
+        hl.MarkDown("a");
+        Assert.Equal(new[] { "b", "c", "a" }, hl.Order(urls));
+        hl.MarkUp("a");
+        Assert.Equal(urls, hl.Order(urls));
+    }
 }

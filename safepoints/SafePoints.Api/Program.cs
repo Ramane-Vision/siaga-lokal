@@ -15,6 +15,7 @@ builder.Services.Configure<JsonOptions>(o =>
 // Opsi dibaca saat pertama dipakai (bukan saat konfigurasi) agar dapat diganti di tes; divalidasi ulang di bawah sebelum Run().
 builder.Services.AddSingleton(sp => SafePointsOptions.From(sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<EndpointHealth>();
 builder.Services.AddSingleton(new MinIntervalGate(TimeSpan.FromMilliseconds(1100)));
 
 builder.Services.AddHttpClient<IOverpassClient, OverpassClient>((sp, c) =>
@@ -28,7 +29,10 @@ builder.Services.AddHttpClient<IRouteClient, OsrmClient>((sp, c) =>
     c.DefaultRequestHeaders.UserAgent.ParseAdd(sp.GetRequiredService<SafePointsOptions>().UserAgent);
 });
 builder.Services.AddHttpClient<IZoneClient, NodeZoneClient>(c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<IOverpassStore>(sp =>
+    sp.GetRequiredService<SafePointsOptions>().DataDir is { } dir ? new FileOverpassStore(dir) : new NullOverpassStore());
 builder.Services.AddTransient<SafePointsService>();
+builder.Services.AddHostedService<WarmupService>();
 
 var app = builder.Build();
 _ = app.Services.GetRequiredService<SafePointsOptions>(); // gagal cepat bila INTERNAL_KEY / NODE_BASE_URL belum diatur

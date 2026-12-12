@@ -40,6 +40,13 @@ describe("fetchSafePoints", () => {
     expect(lama.points[0]?.route?.profile).toBeUndefined();
   });
 
+  it("meneruskan fetched_at dan stale agar umur data titik dapat ditampilkan", async () => {
+    const body = { ...structuredClone(sample), fetched_at: "2026-12-11T10:00:00Z", stale: true };
+    const r = await fetchSafePoints(cfg, q, vi.fn().mockResolvedValue(jsonRes(body)) as unknown as typeof fetch);
+    expect(r.fetched_at).toBe("2026-12-11T10:00:00Z");
+    expect(r.stale).toBe(true);
+  });
+
   it("gagal jelas bila SAFE_POINTS_URL belum diatur", async () => {
     await expect(fetchSafePoints({ ...cfg, SAFE_POINTS_URL: undefined }, q)).rejects.toBeInstanceOf(SafePointsUnavailable);
   });

@@ -5,6 +5,9 @@ import '../data/safe_points_repository.dart';
 import '../models/safe_point.dart';
 import 'risk_controller.dart' show LoadStatus;
 
+/// Radius pencarian yang diminta ke layanan (meter). Judul layar menyebut angka ini.
+const int kSafePointsRadiusM = 3000;
+
 /// Status layar titik kumpul untuk satu lokasi. Cache offline ditambahkan di tahap berikutnya.
 class SafePointsController extends ChangeNotifier {
   SafePointsController({required this.repository});
@@ -30,7 +33,7 @@ class SafePointsController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final fresh = await repository.fetchSafePoints(lat, lng);
+      final fresh = await repository.fetchSafePoints(lat, lng, radiusM: kSafePointsRadiusM);
       if (mine != _seq) return; // pengguna sudah pindah lokasi
       envelope = fresh;
       status = LoadStatus.ready;

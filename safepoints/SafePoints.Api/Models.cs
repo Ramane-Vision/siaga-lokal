@@ -35,11 +35,17 @@ public sealed record SafePoint(
     IReadOnlyList<Zone> Zones,
     Route? Route);
 
+/// <summary>
+/// <c>GeneratedAt</c> = saat respons dibuat. <c>FetchedAt</c> = saat daftar titik terakhir diambil dari OpenStreetMap.
+/// <c>Stale</c> = true bila instance Overpass gagal dan daftar disajikan dari simpanan yang sudah melewati 24 jam.
+/// </summary>
 public sealed record SafePointsResponse(
     LatLng Origin,
     IReadOnlyList<SafePoint> Points,
     IReadOnlyList<string> Attribution,
-    string GeneratedAt);
+    string GeneratedAt,
+    string FetchedAt,
+    bool Stale);
 
 public sealed record ErrorBody(string Error);
 

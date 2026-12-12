@@ -49,7 +49,9 @@ Contoh lengkap: [`fixtures/safe-points.sample.json`](fixtures/safe-points.sample
     }
   ],
   "attribution": ["© OpenStreetMap contributors (ODbL)", "Rute: OSRM"],
-  "generated_at": "2026-12-12T03:00:00Z"
+  "generated_at": "2026-12-12T03:00:00Z",
+  "fetched_at": "2026-12-12T02:40:00Z",
+  "stale": false
 }
 ```
 
@@ -58,6 +60,8 @@ Contoh lengkap: [`fixtures/safe-points.sample.json`](fixtures/safe-points.sample
 - `route`: boleh `null` bila OSRM gagal. Titik tetap dikembalikan dengan jarak garis lurus (`distance_m` di tingkat titik).
 - `route.profile`: `"foot"` bila layanan yakin `duration_s` adalah waktu **jalan kaki**; `"unverified"` bila tidak (mis. `OSRM_BASE_URL` menunjuk server demo yang hanya punya profil mobil). Klien **tidak boleh** menulis "jalan kaki" kecuali `"foot"`. Layanan menilai dari kecepatan rata-rata (`distance_m / duration_s` maksimal 3 m/s); bawaan memakai instance OSRM profil kaki (`routing.openstreetmap.de/routed-foot`).
 - `geometry`: pasangan `[lat, lng]` (bukan GeoJSON `[lng, lat]`). Jaga urutannya konsisten.
+- `fetched_at`: kapan daftar titik terakhir diambil dari OpenStreetMap (UTC). `generated_at` hanya saat respons dibuat, bukan umur data.
+- `stale`: `true` bila Overpass gagal dan daftar disajikan dari simpanan yang sudah lewat 24 jam (maksimal 7 hari). Klien **wajib** menampilkan umur data (`fetched_at`) dan menandainya "data lama" bila `stale`.
 - Urutan `points`: jarak terdekat dulu. **Jangan** menyusun skor "keamanan" sendiri.
 
 ### Kegagalan
@@ -75,6 +79,12 @@ Contoh lengkap: [`fixtures/safe-points.sample.json`](fixtures/safe-points.sample
 8. **Tidak ada secret di kode.** `INTERNAL_KEY`, `NODE_BASE_URL` lewat environment variable.
 9. **Open source semua:** daftar paket NuGet, versi, dan lisensinya masuk `docs/komponen.md`. Lampirkan hasil `dotnet list package --vulnerable`.
 
+## Simpanan dan pemanasan
+Instance Overpass publik sering penuh, jadi hasil disimpan di disk (`DATA_DIR`, volume `safepoints_data`) dan bertahan melewati restart.
+Urutan: memori (24 jam) → simpanan disk yang masih segar → Overpass → bila gagal, simpanan lama sampai 7 hari dengan `stale: true` → bila tidak ada, 502.
+`WARMUP_LOCATIONS` (`lat,lng;lat,lng`) mengisi simpanan lebih dulu untuk lokasi demo dan menyegarkannya tiap 20 jam. Radius pemanasan 3000 m (bawaan),
+dan sel koordinat dibulatkan 3 desimal: lokasi yang koordinatnya sama persis dengan yang dipanaskan akan kena simpanan.
+
 ## Keputusan terbuka (didiskusikan tim dulu)
 Nilai `exclude` default. Hampir seluruh Indonesia masuk kawasan rawan gempa tingkat rendah, jadi
 membuang semua titik yang berada di zona apa pun akan menyisakan hampir nol hasil. Usul awal:
@@ -87,6 +97,10 @@ membuang semua titik yang berada di zona apa pun akan menyisakan hampir nol hasi
 | `INTERNAL_KEY` | Node & C# | Kunci bersama, minimal 16 karakter acak |
 | `NODE_BASE_URL` | C# | Alamat backend Node, mis. `http://backend:8080` |
 | `SAFE_POINTS_URL` | Node | Alamat layanan C#, mis. `http://safepoints:5080` |
+| `OVERPASS_URL` | C# | Opsional. Daftar instance Overpass dipisah koma, dicoba berurutan. Kosong = bawaan |
+| `OSRM_BASE_URL` | C# | Opsional. Bawaan: instance profil kaki FOSSGIS |
+| `DATA_DIR` | C# | Folder simpanan titik kumpul. Kosong = tanpa simpanan disk (di Docker: `/data`) |
+| `WARMUP_LOCATIONS` | C# | Opsional. Lokasi yang dipanaskan, `lat,lng;lat,lng` |
 | `SAFE_POINTS_EXCLUDE` | Node | Default `exclude`, lihat keputusan terbuka |
 
 ## Definisi selesai
