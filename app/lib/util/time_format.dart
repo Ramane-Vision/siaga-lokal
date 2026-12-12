@@ -18,3 +18,24 @@ String absoluteTime(DateTime t) {
   final mm = l.minute.toString().padLeft(2, '0');
   return '${l.day} ${_bulan[l.month - 1]} ${l.year}, $hh.$mm';
 }
+
+/// Waktu kejadian dari MAGMA, "2026-11-22 14:54:39" + "WIB" -> "22 Nov 2026, 14.54 WIB".
+/// Nilainya sudah dalam zona waktu sumber, jadi tidak dikonversi ke zona perangkat.
+String sourceLocalTime(String? raw, String? zone) {
+  if (raw == null || raw.isEmpty) return '';
+  final t = DateTime.tryParse(raw.replaceFirst(' ', 'T'));
+  if (t == null) return [raw, ?zone].join(' ');
+  final hh = t.hour.toString().padLeft(2, '0');
+  final mm = t.minute.toString().padLeft(2, '0');
+  final base = '${t.day} ${_bulan[t.month - 1]} ${t.year}, $hh.$mm';
+  return zone == null || zone.isEmpty ? base : '$base $zone';
+}
+
+/// Angka desimal gaya Indonesia: 5.4 -> "5,4"; 10.0 -> "10".
+String decimalId(num v) {
+  final s = v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+  return s.replaceAll('.', ',');
+}
+
+/// Magnitudo selalu satu desimal: 5 -> "5,0", 5.4 -> "5,4".
+String magnitudeId(num v) => v.toStringAsFixed(1).replaceAll('.', ',');

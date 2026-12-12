@@ -1,4 +1,5 @@
 import '../models/envelope.dart';
+import '../models/latest.dart';
 import '../models/risk.dart';
 import 'repository.dart';
 
@@ -31,6 +32,57 @@ class MockRiskRepository implements RiskRepository {
         disclaimer: kDefaultDisclaimer,
       ),
     );
+  }
+
+  @override
+  Future<LatestEvents> fetchLatest() async {
+    await Future<void>.delayed(delay);
+    if (failing) throw RepositoryException('Simulasi: tidak ada koneksi');
+    final meta = {
+      'source': 'DATA TIRUAN (bukan MAGMA)',
+      'fetched_at': DateTime.now().toUtc().toIso8601String(),
+      'stale': false,
+      'disclaimer': kDefaultDisclaimer,
+    };
+    return LatestEvents.fromJson({
+      'earthquake': {
+        'data': {
+          'judul': 'Contoh kejadian gempa bumi (tiruan)',
+          'magnitude': 5.0,
+          'kedalaman_km': 10,
+          'lokasi': 'LOKASI CONTOH',
+          'waktu_lokal': '2026-12-01 10:00:00',
+          'zona_waktu': 'WIB',
+          'berpotensi_tsunami': false,
+          'rekomendasi': '1. Teks contoh rekomendasi.',
+        },
+        'meta': meta,
+      },
+      'ground_movement': {
+        'data': {
+          'judul': 'Contoh laporan gerakan tanah (tiruan)',
+          'waktu_lokal': '2026-12-02 09:30:00',
+          'zona_waktu': 'WIB',
+          'pelapor': 'Nama contoh',
+          'kutipan': 'Teks contoh untuk menguji tata letak kutipan laporan yang panjang. '
+              'Teks contoh untuk menguji tata letak kutipan laporan yang panjang.',
+          'kutipan_terpotong': true,
+          'tautan': 'https://contoh.invalid/laporan',
+        },
+        'meta': meta,
+      },
+      'vona': {
+        'data': {
+          'gunung': 'Gunung contoh',
+          'kode_warna': 'KODE CONTOH',
+          'kode_sebelumnya': 'KODE CONTOH',
+          'diterbitkan_utc': DateTime.now().toUtc().toIso8601String(),
+          'deskripsi': 'Teks contoh notifikasi. Pada mode nyata, isi VONA ditampilkan apa adanya dari MAGMA.',
+          'tautan': 'https://contoh.invalid/vona',
+        },
+        'meta': meta,
+      },
+    });
   }
 
   static const _magelang = RiskData(

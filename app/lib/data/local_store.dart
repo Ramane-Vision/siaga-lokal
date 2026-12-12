@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/envelope.dart';
+import '../models/latest.dart';
 import '../models/risk.dart';
 
 class SavedPlace {
@@ -44,6 +45,25 @@ class LocalStore {
       );
     } catch (_) {
       return null; // snapshot rusak dianggap tidak ada
+    }
+  }
+
+  static const _latestKey = 'latest_events';
+
+  Future<void> saveLatest(LatestEvents e) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_latestKey, jsonEncode(e.raw));
+  }
+
+  Future<LatestEvents?> loadLatest() async {
+    final p = await SharedPreferences.getInstance();
+    final raw = p.getString(_latestKey);
+    if (raw == null) return null;
+    try {
+      final e = LatestEvents.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+      return e.isEmpty ? null : e;
+    } catch (_) {
+      return null;
     }
   }
 

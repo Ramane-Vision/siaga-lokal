@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { TtlCache } from "../cache.js";
 import type { Config } from "../config.js";
+import { projectEarthquake, projectGroundMovement, projectVona } from "../latest.js";
 import { envelope, SAFE_POINTS_SOURCE } from "../meta.js";
 import { fetchSafePoints, safePointsQuery, SafePointsUnavailable } from "../safepoints.js";
 import { MagmaAuthError } from "../magma/auth.js";
@@ -52,16 +53,19 @@ export function registerApiRoutes(
 
   // Kejadian terkini. Tiap sumber di-cache terpisah; kegagalan satu sumber tidak menjatuhkan yang lain.
   app.get("/api/latest", async () => {
+    // Yang disimpan di cache adalah hasil proyeksi (kecil), bukan laporan HTML mentah.
     const sources = {
-      earthquake: "/api/v2/earthquake-tsunami/latest",
-      ground_movement: "/api/v2/ground-movement/latest",
-      vona: "/api/v2/volcano/vona/latest",
+      earthquake: { path: "/api/v2/earthquake-tsunami/latest", project: projectEarthquake },
+      ground_movement: { path: "/api/v2/ground-movement/latest", project: projectGroundMovement },
+      vona: { path: "/api/v2/volcano/vona/latest", project: projectVona },
     } as const;
 
     const entries = await Promise.all(
-      Object.entries(sources).map(async ([key, p]) => {
+      Object.entries(sources).map(async ([key, src]) => {
         try {
-          const r = await cache.get(`latest:${key}`, sec(cfg.CACHE_TTL_LATEST), () => magma.getJson<unknown>(p));
+          const r = await cache.get(`latest:${key}`, sec(cfg.CACHE_TTL_LATEST), async () =>
+            src.project(await magma.getJson<unknown>(src.path)),
+          );
           return [key, envelope(r)] as const;
         } catch {
           return [key, null] as const;

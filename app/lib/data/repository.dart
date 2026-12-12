@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/envelope.dart';
+import '../models/latest.dart';
 import '../models/risk.dart';
 
 abstract class RiskRepository {
   /// True bila data berasal dari sumber tiruan, bukan MAGMA. UI wajib menampilkannya.
   bool get isMock;
   Future<RiskEnvelope> fetchRisk(double lat, double lng);
+  Future<LatestEvents> fetchLatest();
 }
 
 class HttpRiskRepository implements RiskRepository {
@@ -35,6 +37,18 @@ class HttpRiskRepository implements RiskRepository {
       data: RiskData.fromUpstream(Map<String, dynamic>.from(json['data'] as Map)),
       meta: Meta.fromJson(Map<String, dynamic>.from(json['meta'] as Map)),
     );
+  }
+
+  @override
+  Future<LatestEvents> fetchLatest() async {
+    final res = await _client.get(Uri.parse('$baseUrl/api/latest')).timeout(const Duration(seconds: 15));
+    if (res.statusCode != 200) {
+      throw RepositoryException('Server menjawab ${res.statusCode}');
+    }
+    final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    final e = LatestEvents.fromJson(json);
+    if (e.isEmpty) throw RepositoryException('Tidak ada data kejadian terbaru');
+    return e;
   }
 }
 

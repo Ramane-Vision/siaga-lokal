@@ -5,6 +5,7 @@ import '../app_info.dart';
 import '../data/local_store.dart';
 import '../data/presets.dart';
 import '../services/location_service.dart';
+import '../state/latest_controller.dart';
 import '../util/time_format.dart';
 import '../state/risk_controller.dart';
 import 'theme.dart';
@@ -13,6 +14,7 @@ import 'widgets/guidance_card.dart';
 import 'widgets/map_card.dart';
 import 'widgets/risk_card.dart';
 import 'widgets/hazard_orbit.dart';
+import 'widgets/latest_card.dart';
 import 'widgets/status_banner.dart';
 import 'widgets/ui_kit.dart';
 
@@ -22,6 +24,7 @@ class HomePage extends StatefulWidget {
     required this.controller,
     required this.store,
     required this.location,
+    this.latest,
     this.showMap = true,
     this.clock = DateTime.now,
   });
@@ -29,6 +32,7 @@ class HomePage extends StatefulWidget {
   final RiskController controller;
   final LocalStore store;
   final LocationService location;
+  final LatestController? latest;
   final bool showMap;
   final DateTime Function() clock;
 
@@ -47,6 +51,8 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     c.addListener(_onChange);
+    widget.latest?.addListener(_onChange);
+    widget.latest?.load();
     _loadPlaces();
     _useGps();
   }
@@ -54,6 +60,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     c.removeListener(_onChange);
+    widget.latest?.removeListener(_onChange);
     super.dispose();
   }
 
@@ -177,6 +184,7 @@ class _HomePageState extends State<HomePage> {
         ),
         _hero(wide, now),
         _body(now),
+        if (widget.latest != null) _latest(now),
         const DisclaimerFooter(),
       ],
     );
@@ -200,15 +208,22 @@ class _HomePageState extends State<HomePage> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: kMaxContent),
                     child: wide
-                        ? Container(
-                            clipBehavior: Clip.antiAlias,
+                        // Material (bukan Container berwarna) agar ExpansionTile/ListTile di dalamnya punya
+                        // permukaan untuk efek ketuk. Bayangan lewat DecoratedBox terpisah.
+                        ? DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              border: Border.all(color: kLine),
                               borderRadius: BorderRadius.circular(22),
                               boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 60, offset: Offset(0, 28), spreadRadius: -30)],
                             ),
-                            child: page,
+                            child: Material(
+                              color: Colors.white,
+                              clipBehavior: Clip.antiAlias,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(22),
+                                side: const BorderSide(color: kLine),
+                              ),
+                              child: page,
+                            ),
                           )
                         : page,
                   ),
@@ -393,6 +408,52 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // ---------- Kejadian terbaru (tidak bergantung pada lokasi) ----------
+
+  Widget _latest(DateTime now) {
+    final l = widget.latest!;
+    final Widget child;
+    switch (l.status) {
+      case LoadStatus.idle:
+      case LoadStatus.loading:
+        child = Semantics(
+          liveRegion: true,
+          label: 'Memuat kejadian terbaru',
+          child: Row(
+            children: [
+              const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+              const SizedBox(width: 12),
+              Expanded(child: Text('Memuat kejadian terbaru', style: titleStyle(17, color: kMuted))),
+            ],
+          ),
+        );
+      case LoadStatus.error:
+        child = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Kejadian terbaru belum bisa dimuat dan belum ada data tersimpan. Periksa koneksi, lalu muat ulang.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: kMuted),
+            ),
+            const SizedBox(height: 14),
+            OutlinedButton(onPressed: l.load, child: const Text('Muat ulang kejadian')),
+          ],
+        );
+      case LoadStatus.ready:
+        child = LatestCard(events: l.events!, now: now, usingCache: l.usingCache);
+    }
+    return Cell(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(header: true, child: const Eyebrow('Kejadian terbaru', color: kMuted, weight: FontWeight.w500)),
+          const SizedBox(height: 18),
+          child,
+        ],
+      ),
+    );
+  }
+
   // ---------- Isi ----------
 
   Widget _body(DateTime now) {
@@ -427,7 +488,7 @@ class _HomePageState extends State<HomePage> {
               children: [
                 const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4)),
                 const SizedBox(width: 14),
-                Text('Memuat data zona…', style: titleStyle(18, color: kMuted)),
+                Expanded(child: Text('Memuat data zona…', style: titleStyle(18, color: kMuted))),
               ],
             ),
           ),

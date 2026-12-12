@@ -6,6 +6,7 @@ import 'package:siaga_lokal/data/local_store.dart';
 import 'package:siaga_lokal/data/mock_repository.dart';
 import 'package:siaga_lokal/main.dart';
 import 'package:siaga_lokal/services/location_service.dart';
+import 'package:siaga_lokal/state/latest_controller.dart';
 import 'package:siaga_lokal/state/risk_controller.dart';
 
 class _FakeLocation implements LocationService {
@@ -99,4 +100,25 @@ void main() {
     expect(find.text('TERCATAT'), findsNWidgets(2));
     expect(find.text('TIDAK TERCATAT'), findsNWidgets(2));
   });
+
+  for (final size in const [Size(390, 844), Size(1280, 900)]) {
+    testWidgets('kejadian terbaru tampil tanpa overflow di ${size.width.toInt()} px', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final store = LocalStore();
+      final repo = MockRiskRepository(delay: Duration.zero);
+      await tester.pumpWidget(SiagaApp(
+        controller: RiskController(repository: repo, store: store),
+        latest: LatestController(repository: repo, store: store),
+        store: store,
+        location: _FakeLocation(const LocationResult.ok(-7.54, 110.45)),
+        showMap: false,
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('KEJADIAN TERBARU'), findsOneWidget);
+    });
+  }
 }

@@ -20,3 +20,11 @@ app/.flutter-plugins*
 
 # sistem
 .DS_Store
+
+# Berkas pihak lain (APK aplikasi resmi, rujukan, tangkapan layar mereka): jangan masuk repo.
+# Referensi dilihat saja; tidak ada kode, aset, font, atau logo mereka yang boleh dibawa.
+*.apk
+*.xapk
+*.apks
+*.aab
+referensi/

@@ -63,7 +63,6 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Inter (SIL OFL 1.1, lihat assets/fonts/OFL-Inter.txt). Dibundel agar tampil sama tanpa jaringan.
   fonts:
     - family: Inter
       fonts:

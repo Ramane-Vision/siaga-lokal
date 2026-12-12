@@ -14,6 +14,12 @@ async function main(): Promise<void> {
       level: "info",
       // Pastikan header otorisasi tidak pernah tercatat.
       redact: ["req.headers.authorization", "req.headers.cookie"],
+      serializers: {
+        // Buang query string dari log: berisi koordinat pengguna (lat/lng) yang tidak perlu disimpan.
+        req(req: { method?: string; url?: string; hostname?: string; ip?: string }) {
+          return { method: req.method, url: (req.url ?? "").split("?")[0], hostname: req.hostname, remoteAddress: req.ip };
+        },
+      },
     },
   });
 
