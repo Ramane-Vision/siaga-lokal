@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -5,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../../data/map_layers.dart';
 import '../../util/time_format.dart';
 import '../theme.dart';
+import 'civic_components.dart';
 import 'ui_kit.dart';
 
 /// Peta dasar OpenStreetMap (diizinkan panitia sebagai basemap; atribusi OSM wajib, ODbL)
@@ -95,6 +98,8 @@ class _MapCardState extends State<MapCard> {
                       options: MapOptions(
                         initialCenter: point,
                         initialZoom: 11,
+                        // Warna netral bila ubin belum termuat atau sedang offline.
+                        backgroundColor: const Color(0xFFEFECE6),
                         onLongPress: widget.onPick == null ? null : (_, p) => widget.onPick!(p.latitude, p.longitude),
                         interactionOptions: InteractionOptions(
                           // Di layar sentuh, geser satu jari dimatikan agar halaman tetap bisa digulir lewat peta.
@@ -124,14 +129,10 @@ class _MapCardState extends State<MapCard> {
                               panBuffer: 0,
                             ),
                           ),
+                        // Cincin jarak netral abu-abu: hanya skala, tidak mewarnai atau menafsirkan zona.
+                        _ScaleRings(center: point),
                         MarkerLayer(markers: [
-                          Marker(
-                            point: point,
-                            width: 44,
-                            height: 44,
-                            alignment: Alignment.topCenter,
-                            child: const Icon(Icons.location_on, size: 44, color: kAlert),
-                          ),
+                          Marker(point: point, width: 56, height: 56, child: const PulsingDot()),
                         ]),
                         // Atribusi OSM wajib (ODbL). Label sendiri agar tidak memuat awalan "flutter_map".
                         Align(
@@ -354,4 +355,56 @@ class _MapCardState extends State<MapCard> {
       ),
     );
   }
+}
+
+
+/// Cincin 3, 5, dan 10 km dari titik. Digambar sendiri karena PolylineLayer dan lapisan bentuk flutter_map 8.3
+/// bermasalah di web (lihat catatan di safe_points_page.dart).
+class _ScaleRings extends StatelessWidget {
+  const _ScaleRings({required this.center});
+  final LatLng center;
+
+  @override
+  Widget build(BuildContext context) {
+    final cam = MapCamera.of(context);
+    final mPerPx = 156543.03392 * math.cos(center.latitude * math.pi / 180) / math.pow(2, cam.zoom);
+    return IgnorePointer(
+      child: SizedBox.expand(
+        child: CustomPaint(painter: _RingsPainter(cam.latLngToScreenOffset(center), mPerPx)),
+      ),
+    );
+  }
+}
+
+class _RingsPainter extends CustomPainter {
+  _RingsPainter(this.c, this.mPerPx);
+  final Offset c;
+  final double mPerPx;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = const Color(0x99575653)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    for (final km in const [3, 5, 10]) {
+      final r = km * 1000 / mPerPx;
+      if (r < 24 || r > size.longestSide * 2) continue;
+      const dashes = 72;
+      for (var i = 0; i < dashes; i += 2) {
+        final a0 = 2 * math.pi * i / dashes;
+        final a1 = 2 * math.pi * (i + 1) / dashes;
+        canvas.drawArc(Rect.fromCircle(center: c, radius: r), a0, a1 - a0, false, line);
+      }
+      final tp = TextPainter(
+        text: TextSpan(text: '$km km', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF575653))),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final pos = c + Offset(-tp.width / 2, -r - tp.height - 1);
+      if (pos.dy > 0 && pos.dy < size.height && pos.dx > 0 && pos.dx < size.width - tp.width) tp.paint(canvas, pos);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingsPainter o) => o.c != c || o.mPerPx != mPerPx;
 }

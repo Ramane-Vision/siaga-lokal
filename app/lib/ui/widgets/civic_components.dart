@@ -80,3 +80,66 @@ class _DashPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
+
+/// Titik lokasi berdenyut. Berhenti berdenyut bila pengguna meminta kurangi animasi.
+class PulsingDot extends StatefulWidget {
+  const PulsingDot({super.key, this.color = kInk});
+  final Color color;
+
+  @override
+  State<PulsingDot> createState() => _PulsingDotState();
+}
+
+class _PulsingDotState extends State<PulsingDot> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+
+  int _pulses = 0;
+
+  /// Berdenyut beberapa kali lalu diam, supaya tidak menguras baterai dan tidak mengganggu tes.
+  Future<void> _pulse() async {
+    while (mounted && _pulses < 4) {
+      _pulses++;
+      await _c.forward(from: 0).orCancel.catchError((_) {});
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _c.stop();
+    } else if (!_c.isAnimating && _pulses == 0) {
+      _pulse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        label: 'Lokasi terpilih',
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, _) => Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: 18 + 30 * _c.value,
+                height: 18 + 30 * _c.value,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: widget.color.withValues(alpha: 0.22 * (1 - _c.value))),
+              ),
+              Container(
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: widget.color, border: Border.all(color: Colors.white, width: 3)),
+              ),
+            ],
+          ),
+        ),
+      );
+}
