@@ -1,7 +1,7 @@
 # Jobs
 
 Detail tahap 1: [`pembagian-tugas.md`](pembagian-tugas.md). Letak bahan pengumpulan: [`pengumpulan.md`](pengumpulan.md).
-Diperbarui 13 Des 2026 dini hari. Status diambil dari PR di GitHub dan hasil uji di emulator, bukan dari ingatan.
+Diperbarui 13 Des 2026 sekitar 02.00 WIB. Status diambil dari PR di GitHub dan hasil uji di emulator, bukan dari ingatan.
 
 | | Nama | Fokus |
 |---|---|---|
@@ -9,45 +9,55 @@ Diperbarui 13 Des 2026 dini hari. Status diambil dari PR di GitHub dan hasil uji
 | **B** | El | Layar titik kumpul, tema dan gaya, peninjau PR |
 | **C** | Nopal | Bukti data nyata, panduan dari MAGMA, kartu desa, status gunung api, dokumen pengumpulan |
 
-## Status tahap 1
+## Status per 13 Des 2026 dini hari (semua PR di bawah sudah digabung ke `main`)
 
-| Tugas | Status |
+| Area | Status |
 |---|---|
-| A1 layanan C# `/safe-points`, A2 Docker Compose | digabung (PR #10) |
-| A3 deploy dengan HTTPS | server publik hidup; data bertoken menunggu login MAGMA (lihat "Satu pintu login") |
-| A5 ETag dan cache disk titik kumpul | PR #13 terbuka |
-| B1 tiga titik pasang, B2 data titik aman | digabung (PR #4, #9) |
-| B3 layar titik kumpul | PR #12 terbuka |
-| B4 cache titik aman, B5 sambung ke server nyata | belum |
-| C2 panduan dari `rekomendasi` | selesai di cabang, PR menyusul |
-| C3 status gunung api | digabung (PR #8) |
-| Navigasi bawah empat tab di ponsel | digabung (PR #11) |
-| C1 bukti data nyata, C4 Kartu Siaga Desa | belum |
+| Layanan titik aman C# (`/safe-points`), Docker Compose (#10, #13 lalu dibatalkan di #15) | digabung. Simpanan titik kumpul yang dibatalkan di #15 belum dikembalikan |
+| Server publik HTTPS | hidup di `https://70-153-8-41.sslip.io`; `OVERPASS_URL` sudah diganti ke instance yang berfungsi (Malang, Jakarta, Yogyakarta mengembalikan 5 titik) |
+| Layar titik kumpul, cache offline, label "data lama", profil rute jalan kaki (#12, #22, #24) | digabung |
+| Tab Peta: satu tombol lapisan, footer ringkas (#25); lingkaran bahaya gunung api (#29) | digabung. Lapisan WMS MAGMA belum terbukti tergambar di peta |
+| Gempa BMKG, cuaca Open-Meteo, notifikasi lokal (#26); animasi cuaca (#29) | digabung. Notifikasi hanya selama aplikasi terbuka |
+| Status gunung api (#8), tab bawah (#11), panduan dari `rekomendasi` (#14), Kartu Siaga Desa (#16), Tentang (#17) | digabung |
+| Bukti data asli dan `docs/demo.md` (#20), gerakan halus (#23) | digabung |
+| Tampilan baru, peta topografi, PDF Kartu Siaga, grafik pita dan gelembung, tombol lokasi di tab Peta dan Siaga (#30) | digabung |
+| Komponen dan lisensi (#19), ikon aplikasi (#21), catatan Overpass (#27), preset Malang (#28) | digabung |
 
-## Tahap 2: sisa sampai pengumpulan
+## Sisa sampai pengumpulan
 
 Tenggat formulir: **13 Des 23.45 WIB** (bukan 23.59). Target internal kirim sebelum 20.00. Bekukan fitur 12.00.
+Kredensial MAGMA berakhir sekitar 13 Des 07.00 WIB (klaim `exp` pada kunci) atau 14 Des 07.00 menurut panitia; setelah itu data dari server bisa berupa cache berlabel "data lama". Rekam demo selagi data asli masih hidup.
 
-**Semua**
-- **Satu pintu login MAGMA.** Batas 1x per jam berlaku untuk kredensial yang sama, jadi login siapa pun menghabiskan jatah semua. Jangan login dari laptop, Codespaces, atau Vercel. Pakai server publik saja.
-- Tanda tangan surat pengalihan hak ekonomi (3 anggota) dan lengkapi `docs/penggunaan-ai.md` bagian masing-masing.
-- Putuskan cara menyerahkan kode: repositori publik, atau zip di Google Drive dengan akses baca publik. Juri harus bisa mengakses lewat internet publik.
+**Semua (butuh keputusan manusia)**
+- **Satu pintu login MAGMA.** Batas 1x per jam berlaku untuk kredensial yang sama, jadi login siapa pun menghabiskan jatah semua. Jangan login dari laptop, Codespaces, atau Vercel. Pakai server publik.
+- **Cara menyerahkan kode:** repositori publik, atau zip di Google Drive dengan akses baca publik. Juri harus bisa mengakses lewat internet publik. Repositori masih privat; membuatnya publik butuh persetujuan tim. Baca NDA panitia dulu.
+- Tanda tangan surat pengalihan hak ekonomi (3 anggota).
+- Lengkapi `docs/penggunaan-ai.md` bagian Arifin dan El.
+- Putuskan alamat aplikasi akhir untuk formulir dan README.
 
 **A (Arifin)**
-- Satu backend produksi dengan `MAGMA_TOKEN` di server, bukan login berulang. Bangun ulang web dan APK dengan `API_BASE` produksi.
-- Uji WMS dari browser sungguhan (risiko CORS). Isi `docs/komponen.md`.
-- Backend menahan percobaan login beberapa menit setelah gagal (sekarang mengulang di setiap permintaan).
+- Backend menahan percobaan login beberapa menit setelah gagal selain 429 (sekarang mengulang di setiap permintaan; bisa menghabiskan jatah login bersama).
+- Saring titik kumpul yang tidak layak ("Gojek", "Grab", halte) di layanan C#; jadikan instance Overpass baru sebagai bawaan di `Options.cs`.
+- Uji rute `/api/geofence` terhadap MAGMA langsung dan deploy; uji WMS dari browser sungguhan (risiko CORS).
+- Pindai paket Flutter (belum ada hasil pemindaian).
 
 **B (El)**
-- Peta: enam kapsul filter terpotong di tepi layar. Ringkas jadi satu tombol "Lapisan" dengan bottom sheet dan legenda, dan perkecil blok disclaimer di tab Peta menjadi satu baris bersumber.
 - Pastikan zona MAGMA benar-benar tampil di peta saat lapisan WMS dipilih.
-- Ikon aplikasi milik sendiri. Uji tampilan 320, 390, 768, dan 1280 px.
+- Tinjau #30 yang sudah digabung (menyentuh `theme.dart`, `ui_kit.dart`, `home_page.dart`, `map_card.dart`).
+- Uji tampilan 320, 390, 768, dan 1280 px dengan teks besar.
 
 **C (Nopal)**
-- C1: tangkapan layar dan rekaman data MAGMA asli, begitu token server aktif.
-- C4: Kartu Siaga Desa. Lalu layar Tentang (sumber, lisensi, catatan AI, keterbatasan).
-- Demonstrasi: dokumen bergambar di `docs/demo.md`, video bila sempat. Uji mode pesawat: data tersimpan harus berlabel "data lama" setelah 30 menit.
-- Catatan data: sebagian teks MAGMA memang terpotong di sumbernya (misalnya berakhir "b*"). Aplikasi menampilkannya apa adanya.
+- Tambahkan berkas lisensi font Inter ke `assets/fonts` dan `docs/komponen.md`.
+- Uji mode pesawat (data tersimpan berlabel "data lama" setelah 30 menit) dan lihat hasil cetak PDF Kartu Siaga.
+- Video demo 2 sampai 3 menit (opsional; dokumen bergambar sudah ada di `docs/demo.md`).
+- Segarkan README sebelum kirim; perbarui `docs/pengumpulan.md`.
+
+**Risiko yang diketahui**
+- Teks MAGMA kadang terpotong di sumbernya (mis. berakhir "b*") dan ditampilkan apa adanya.
+- Peta topografi memakai OpenTopoMap (server sukarelawan, ada batas pemakaian). Cukup untuk demo.
+- Wilayah menurut MAGMA bisa berbeda dari kota yang dipilih (mis. Malang dilaporkan sebagai Gresik); layar memberi label sumbernya.
+- Lingkaran bahaya adalah penyederhanaan dari teks rekomendasi, bukan zona resmi; layar menyatakan itu.
+- CI memakai Flutter 3.50.3, lokal 3.38.9; assertion widget bisa muncul hanya di CI.
 
 ## Aturan singkat
 - Satu orang, satu cabang. Jangan commit langsung ke `main`.
