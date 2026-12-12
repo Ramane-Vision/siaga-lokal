@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+
+import '../../app_info.dart';
+import '../theme.dart';
+import '../widgets/ui_kit.dart';
+
+/// Tentang aplikasi: sumber data, batas yang kami sadari, lisensi, dan penggunaan AI.
+/// Hanya pernyataan yang bisa diperiksa di repositori; daftar komponen lengkap ada di docs/komponen.md.
+class AboutPage extends StatelessWidget {
+  const AboutPage({super.key});
+
+  static const sections = <(String, List<String>)>[
+    ('Sumber data', [
+      'Zona bahaya, status gunung api, kejadian terbaru, rekomendasi, dan lapisan peta: $kSourceName. Teksnya ditampilkan apa adanya dan tidak kami tafsirkan ulang.',
+      'Peta dasar: © OpenStreetMap contributors (ODbL). Titik kumpul dan rute, bila tersedia: data OpenStreetMap dan rute OSRM.',
+    ]),
+    ('Batas yang kami sadari', [
+      '$kAppName bukan kanal peringatan resmi PVMBG. Untuk keputusan keselamatan, rujuk magma.esdm.go.id dan arahan BPBD setempat.',
+      'Titik yang tidak punya zona tercatat berarti MAGMA tidak mencatat zona di sana. Itu bukan jaminan keamanan.',
+      'Data bisa tertunda. Data yang lebih dari 30 menit atau diambil dari penyimpanan perangkat diberi label "data lama".',
+      'Sebagian teks MAGMA memang terpotong di sumbernya. Kami menampilkannya apa adanya.',
+      'Rekomendasi pada panduan melekat pada kejadian yang disebut, bukan pada lokasi Anda. Rute dan jarak ke titik kumpul adalah keluaran OSRM, bukan rute evakuasi resmi.',
+    ]),
+    ('Lokasi Anda', [
+      'Lokasi tersimpan (maksimal 3) hanya ada di perangkat Anda. Koordinat dikirim ke server kami untuk memeriksa zona di MAGMA.',
+    ]),
+    ('Komponen dan lisensi', [
+      'Daftar nama, versi, sumber, dan lisensi komponen yang kami pakai ada di docs/komponen.md pada repositori.',
+      'Font Inter: SIL Open Font License 1.1. Data peta OpenStreetMap: ODbL.',
+    ]),
+    ('Penggunaan AI', [
+      'Aplikasi tidak memanggil model AI saat dijalankan. Pengembangannya dibantu asisten AI; rincian alat dan kegunaannya ada di docs/penggunaan-ai.md. Seluruh teks resmi berasal dari MAGMA, bukan dari AI.',
+    ]),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        title: Text('Tentang $kAppName', style: titleStyle(18, weight: FontWeight.w600)),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final s in sections) ...[
+                      Semantics(header: true, child: Eyebrow(s.$1, color: kMuted, weight: FontWeight.w500)),
+                      const SizedBox(height: 10),
+                      for (final p in s.$2) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(p, style: t.bodyLarge?.copyWith(height: 1.55))),
+                      const SizedBox(height: 18),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

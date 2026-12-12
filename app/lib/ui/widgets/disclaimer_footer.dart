@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_info.dart';
 import '../../models/envelope.dart';
+import '../about/about_page.dart';
 import '../theme.dart';
 import 'ui_kit.dart';
 
@@ -23,6 +24,12 @@ class DisclaimerFooter extends StatelessWidget {
         Text(kDefaultDisclaimer, style: style),
         const SizedBox(height: 8),
         Text('Data kebencanaan: $kSourceName. Peta: © OpenStreetMap contributors.', style: style),
+        const SizedBox(height: 4),
+        TextButton(
+          style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AboutPage())),
+          child: const Text('Tentang, sumber, dan lisensi'),
+        ),
       ],
     );
     return Cell(
