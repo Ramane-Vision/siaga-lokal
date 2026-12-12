@@ -219,7 +219,7 @@ class _HomePageState extends State<HomePage> {
         _topBar(false),
         if (ready && p != null) ...[
           GuidanceCard(isMock: c.repository.isMock, left: false),
-          SafePointsSection(lat: p.lat, lng: p.lng),
+          SafePointsSection(lat: p.lat, lng: p.lng, repository: widget.safePoints, clock: widget.clock, showMap: widget.showMap),
           CardEntry(place: p, envelope: c.envelope!),
         ] else
           needLocation('panduan dan titik kumpul'),
