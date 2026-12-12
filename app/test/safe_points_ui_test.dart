@@ -178,7 +178,8 @@ void main() {
       await _openPage(tester);
       expect(find.textContaining('DURASI RUTE'), findsWidgets);
       expect(find.textContaining('RUTE TIDAK TERSEDIA (GARIS LURUS)'), findsOneWidget);
-      expect(find.textContaining('JALAN KAKI'), findsNothing);
+      // "Jalan kaki" hanya untuk rute yang dinyatakan layanan berprofil kaki (satu titik di data tiruan).
+      expect(find.textContaining('· JALAN KAKI'), findsOneWidget);
     });
 
     testWidgets('zona: tidak tercatat bukan "aman"; zona MAGMA ditampilkan apa adanya', (tester) async {

@@ -39,10 +39,16 @@ class SafePointZone {
 /// Catatan: `durationS` adalah durasi menurut profil OSRM yang dipakai layanan; jangan memberi
 /// label "jalan kaki" kecuali layanan memakai profil foot.
 class SafeRoute {
-  const SafeRoute({required this.distanceM, required this.durationS, required this.geometry});
+  const SafeRoute({required this.distanceM, required this.durationS, required this.geometry, this.profile});
 
   final double distanceM;
   final double durationS;
+
+  /// `foot` bila layanan yakin durasi adalah waktu jalan kaki; `unverified` atau kosong bila tidak.
+  final String? profile;
+
+  /// Klien TIDAK boleh menulis "jalan kaki" kecuali layanan menyatakan `foot` (docs/layanan-titik-aman.md).
+  bool get isWalking => profile == 'foot';
 
   /// Titik garis rute. Kontrak memberi pasangan `[lat, lng]` (BUKAN GeoJSON `[lng, lat]`).
   final List<LatLng> geometry;
@@ -50,6 +56,7 @@ class SafeRoute {
   factory SafeRoute.fromJson(Map<String, dynamic> j) => SafeRoute(
         distanceM: (j['distance_m'] as num).toDouble(),
         durationS: (j['duration_s'] as num).toDouble(),
+        profile: j['profile'] as String?,
         geometry: [
           for (final p in (j['geometry'] as List? ?? const []))
             if (p is List && p.length >= 2) LatLng((p[0] as num).toDouble(), (p[1] as num).toDouble()),
@@ -59,6 +66,7 @@ class SafeRoute {
   Map<String, dynamic> toJson() => {
         'distance_m': distanceM,
         'duration_s': durationS,
+        'profile': profile,
         'geometry': [
           for (final p in geometry) [p.latitude, p.longitude]
         ],
