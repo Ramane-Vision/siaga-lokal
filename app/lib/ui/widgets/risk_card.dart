@@ -4,6 +4,7 @@ import '../../models/risk.dart';
 import '../motion/motion.dart';
 import '../theme.dart';
 import 'source_stamp.dart';
+import 'expandable_text.dart';
 import 'ui_kit.dart';
 
 String hazardLabel(HazardKind? k) => switch (k) {
@@ -117,7 +118,7 @@ class _ZoneCell extends StatelessWidget {
           Text(zone.title, style: titleStyle(21)),
           if (zone.detail != null && zone.detail!.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(zone.detail!, style: t.bodyMedium?.copyWith(color: kMuted)),
+            ExpandableText(zone.detail!, style: t.bodyMedium?.copyWith(color: kMuted)),
           ],
           if (zone.level != null && !zone.modelOverlay) ...[
             const SizedBox(height: 16),
