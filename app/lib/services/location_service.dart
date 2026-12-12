@@ -43,7 +43,7 @@ class GeolocatorService implements LocationService {
         if (last != null) return LocationResult.ok(last.latitude, last.longitude);
       }
       final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium),
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
       ).timeout(const Duration(seconds: 15));
       return LocationResult.ok(pos.latitude, pos.longitude);
     } on Exception catch (e) {
