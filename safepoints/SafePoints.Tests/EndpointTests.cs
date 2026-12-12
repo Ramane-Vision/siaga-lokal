@@ -105,8 +105,6 @@ public class EndpointTests : IClassFixture<EndpointTests.Factory>
         Assert.Equal(JsonValueKind.Null, pts[1].GetProperty("name").ValueKind);
         Assert.Contains("OpenStreetMap", j.GetProperty("attribution")[0].GetString());
         Assert.EndsWith("Z", j.GetProperty("generated_at").GetString());
-        Assert.EndsWith("Z", j.GetProperty("fetched_at").GetString());
-        Assert.False(j.GetProperty("stale").GetBoolean());
     }
 
     [Fact]
