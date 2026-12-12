@@ -6,7 +6,7 @@ import '../theme.dart';
 
 enum BannerKind { mock, offline, stale }
 
-/// Pita tipis selebar layar di bawah bar atas. Hitam untuk mode tiruan/offline, merah untuk data lama.
+/// Pita status selebar halaman: tipis, datar, dan selalu terlihat di atas konten.
 class StatusBanner extends StatelessWidget {
   const StatusBanner({super.key, required this.kind, required this.message});
 
@@ -42,26 +42,27 @@ class StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, icon) = switch (kind) {
-      BannerKind.mock => (kInk, Icons.science_outlined),
-      BannerKind.offline => (kInk, Icons.cloud_off_outlined),
-      BannerKind.stale => (kAlert, Icons.history_toggle_off),
+    final (bg, fg, icon) = switch (kind) {
+      BannerKind.mock => (kInk, Colors.white, Icons.science_outlined),
+      BannerKind.offline => (kSoft, kInk, Icons.cloud_off_outlined),
+      BannerKind.stale => (const Color(0xFFFFF1EA), const Color(0xFF8A2D08), Icons.history_toggle_off),
     };
+    final g = gutterFor(MediaQuery.sizeOf(context).width);
     return Semantics(
       liveRegion: true,
       child: Container(
         width: double.infinity,
-        color: bg,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        decoration: BoxDecoration(color: bg, border: const Border(bottom: BorderSide(color: kLine))),
+        padding: EdgeInsets.symmetric(horizontal: g, vertical: 11),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(padding: const EdgeInsets.only(top: 1), child: Icon(icon, color: Colors.white, size: 16)),
+            Padding(padding: const EdgeInsets.only(top: 1), child: Icon(icon, color: fg, size: 17)),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 message,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 12.5, height: 1.45, color: fg, fontWeight: FontWeight.w600),
               ),
             ),
           ],

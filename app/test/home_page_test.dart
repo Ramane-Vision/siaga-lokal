@@ -1,9 +1,12 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:siaga_lokal/data/local_store.dart';
 import 'package:siaga_lokal/data/mock_repository.dart';
 import 'package:siaga_lokal/main.dart';
 import 'package:siaga_lokal/services/location_service.dart';
+import 'package:siaga_lokal/state/latest_controller.dart';
 import 'package:siaga_lokal/state/risk_controller.dart';
 
 class _FakeLocation implements LocationService {
@@ -13,14 +16,14 @@ class _FakeLocation implements LocationService {
   Future<LocationResult> current() async => result;
 }
 
-Future<void> _pump(WidgetTester tester, LocationResult loc, {MockRiskRepository? repo}) async {
+Future<void> _pump(WidgetTester tester, LocationResult loc, {MockRiskRepository? repo, bool showMap = false}) async {
   SharedPreferences.setMockInitialValues({});
   final store = LocalStore();
   await tester.pumpWidget(SiagaApp(
     controller: RiskController(repository: repo ?? MockRiskRepository(delay: Duration.zero), store: store),
     store: store,
     location: _FakeLocation(loc),
-    showMap: false,
+    showMap: showMap,
   ));
   await tester.pumpAndSettle();
 }
@@ -66,4 +69,56 @@ void main() {
     expect(find.textContaining('belum ada data tersimpan'), findsOneWidget);
     expect(find.text('Coba lagi'), findsOneWidget);
   });
+
+  // Tata letak responsif: tidak boleh ada overflow di lebar HP kecil sampai desktop,
+  // juga dengan teks diperbesar (pengaturan aksesibilitas).
+  for (final size in const [Size(320, 640), Size(390, 844), Size(768, 1024), Size(1280, 900)]) {
+    testWidgets('tanpa overflow di ${size.width.toInt()}x${size.height.toInt()}', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pump(tester, const LocationResult.ok(-7.54, 110.45));
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('Bahaya geologi di sekitar Anda'), findsOneWidget);
+      expect(find.textContaining('Bukan kanal peringatan resmi PVMBG'), findsOneWidget);
+    });
+  }
+
+  testWidgets('tanpa overflow dengan teks 160% dan peta aktif di layar lebar', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await _pump(tester, const LocationResult.ok(-7.54, 110.45), showMap: true);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Peta lokasi'.toUpperCase()), findsOneWidget);
+  });
+
+  testWidgets('jenis bahaya tercatat ditandai di diagram hero', (tester) async {
+    await _pump(tester, const LocationResult.ok(-7.54, 110.45)); // Magelang: gunung api + gerakan tanah
+    expect(find.text('TERCATAT'), findsNWidgets(2));
+    expect(find.text('TIDAK TERCATAT'), findsNWidgets(2));
+  });
+
+  for (final size in const [Size(390, 844), Size(1280, 900)]) {
+    testWidgets('kejadian terbaru tampil tanpa overflow di ${size.width.toInt()} px', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final store = LocalStore();
+      final repo = MockRiskRepository(delay: Duration.zero);
+      await tester.pumpWidget(SiagaApp(
+        controller: RiskController(repository: repo, store: store),
+        latest: LatestController(repository: repo, store: store),
+        store: store,
+        location: _FakeLocation(const LocationResult.ok(-7.54, 110.45)),
+        showMap: false,
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('KEJADIAN TERBARU'), findsOneWidget);
+    });
+  }
 }

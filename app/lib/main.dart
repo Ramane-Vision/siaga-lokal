@@ -45,6 +45,14 @@ class SiagaApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       themeMode: ThemeMode.light,
+      // Batasi pembesaran teks agar tata letak tidak pecah, tetap menghormati pengaturan aksesibilitas.
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1, maxScaleFactor: 1.6)),
+          child: child!,
+        );
+      },
       home: HomePage(controller: controller, store: store, location: location, latest: latest, showMap: showMap),
     );
   }

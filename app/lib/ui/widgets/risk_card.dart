@@ -3,9 +3,18 @@ import 'package:flutter/material.dart';
 import '../../models/risk.dart';
 import '../theme.dart';
 import 'source_stamp.dart';
+import 'ui_kit.dart';
 
-/// Jawaban atas "ada bahaya geologi di titik ini?". Teks zona ditampilkan apa adanya dari MAGMA;
-/// tampilan hanya membedakan ada/tidaknya zona yang tercatat, tidak menilai tingkat bahaya.
+String hazardLabel(HazardKind? k) => switch (k) {
+      HazardKind.volcano => 'Gunung api',
+      HazardKind.groundMovement => 'Gerakan tanah',
+      HazardKind.earthquake => 'Gempa bumi',
+      HazardKind.tsunami => 'Tsunami',
+      null => 'Zona',
+    };
+
+/// Jawaban atas "ada bahaya geologi di titik ini?". Tampilan hanya membedakan ada/tidaknya
+/// zona yang tercatat MAGMA; tingkat dan teks zona ditampilkan apa adanya (Ketentuan Teknis 8.3).
 class RiskCard extends StatelessWidget {
   const RiskCard({super.key, required this.envelope, required this.now});
 
@@ -14,66 +23,102 @@ class RiskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     final d = envelope.data;
-    final stale = envelope.meta.isStale(now);
-
-    return Container(
-      decoration: stale ? const BoxDecoration(border: Border(left: BorderSide(color: kAlert, width: 3))) : null,
-      padding: EdgeInsets.only(left: stale ? 14 : 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            d.hasZones ? 'Titik ini berada di zona rawan yang tercatat' : 'Tidak ada zona rawan tercatat',
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, letterSpacing: -0.8, height: 1.15, color: kInk),
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= kWide;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Cell(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Eyebrow('Zona di titik Anda', color: kMuted, weight: FontWeight.w500),
+              const SizedBox(height: 12),
+              Semantics(
+                header: true,
+                child: Text(
+                  d.hasZones ? 'Titik ini berada di zona rawan yang tercatat' : 'Tidak ada zona rawan tercatat',
+                  style: headlineStyle(wide ? 38 : 28),
+                ),
+              ),
+              if (!d.hasZones) ...[
+                const SizedBox(height: 14),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Text(
+                    'Titik ini tidak berada di dalam zona rawan yang tercatat pada data MAGMA. '
+                    'Ini bukan jaminan keamanan.',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: kMuted, height: 1.6),
+                  ),
+                ),
+              ],
+            ],
           ),
-          if (!d.hasZones) ...[
-            const SizedBox(height: 12),
-            Text(
-              'Titik ini tidak berada di dalam zona rawan yang tercatat pada data MAGMA. '
-              'Ini bukan jaminan keamanan.',
-              style: t.bodyLarge?.copyWith(color: kMuted, height: 1.55),
-            ),
-          ],
-          if (d.hasZones) ...[
-            const SizedBox(height: 20),
-            for (final z in d.zones) _ZoneTile(zone: z),
-          ],
-          const SizedBox(height: 20),
-          SourceStamp(meta: envelope.meta, now: now),
-        ],
-      ),
+        ),
+        if (d.hasZones) _ZoneGrid(zones: d.zones),
+        Cell(child: SourceStamp(meta: envelope.meta, now: now)),
+      ],
     );
   }
 }
 
-class _ZoneTile extends StatelessWidget {
-  const _ZoneTile({required this.zone});
+class _ZoneGrid extends StatelessWidget {
+  const _ZoneGrid({required this.zones});
+  final List<HazardZone> zones;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = MediaQuery.sizeOf(context).width;
+    final cols = w >= kWide ? 3 : (w >= 600 ? 2 : 1);
+    final rows = <List<HazardZone>>[
+      for (var i = 0; i < zones.length; i += cols) zones.sublist(i, (i + cols).clamp(0, zones.length)),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final row in rows)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < cols; i++)
+                  Expanded(
+                    child: i < row.length
+                        ? _ZoneCell(zone: row[i], left: i > 0)
+                        : Cell(left: i > 0, child: const SizedBox.shrink()),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ZoneCell extends StatelessWidget {
+  const _ZoneCell({required this.zone, required this.left});
   final HazardZone zone;
+  final bool left;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
-      padding: const EdgeInsets.symmetric(vertical: 16),
+    return Cell(
+      left: left,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(zone.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500, letterSpacing: -0.4, height: 1.25, color: kInk)),
-          if (zone.level != null) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(999)),
-              child: Text(zone.level!.toUpperCase(), style: eyebrowStyle(color: kInk).copyWith(letterSpacing: 1.2, fontWeight: FontWeight.w700)),
-            ),
-          ],
+          Eyebrow(hazardLabel(zone.kind), color: kMuted, weight: FontWeight.w500),
+          const SizedBox(height: 12),
+          Text(zone.title, style: titleStyle(21)),
           if (zone.detail != null && zone.detail!.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(zone.detail!, style: t.bodyMedium?.copyWith(color: kMuted)),
+          ],
+          if (zone.level != null) ...[
+            const SizedBox(height: 16),
+            LevelTag(zone.level!),
           ],
         ],
       ),
