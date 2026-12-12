@@ -1,0 +1,41 @@
+# Komponen pihak ketiga layanan titik aman
+
+Semua komponen di bawah open source. Dicatat 12 Des 2026 (SDK .NET 8.0.428).
+
+## Layanan (`safepoints/SafePoints.Api`)
+**Tidak ada paket NuGet pihak ketiga.** Hanya kerangka ASP.NET Core 8 dari .NET SDK (MIT) dan pustaka standar.
+
+| Komponen | Versi | Lisensi | Dipakai untuk |
+|---|---|---|---|
+| ASP.NET Core / .NET runtime | 8.0 | MIT | Kerangka layanan (image `mcr.microsoft.com/dotnet/aspnet:8.0`) |
+| .NET SDK | 8.0 | MIT | Build (image `mcr.microsoft.com/dotnet/sdk:8.0`, hanya saat build) |
+
+## Tes (`safepoints/SafePoints.Tests`, tidak ikut ke image)
+| Paket | Versi | Lisensi |
+|---|---|---|
+| xunit | 2.5.3 | Apache-2.0 |
+| xunit.runner.visualstudio | 2.5.3 | Apache-2.0 |
+| Microsoft.NET.Test.Sdk | 17.11.2 | MIT |
+| Microsoft.AspNetCore.Mvc.Testing | 8.0.34 | MIT |
+| coverlet.collector | 6.0.0 | MIT |
+| System.Net.Http | 4.3.4 | MIT |
+| System.Text.RegularExpressions | 4.3.1 | MIT |
+
+`System.Net.Http` dan `System.Text.RegularExpressions` ditetapkan eksplisit ke versi di atas karena versi 4.3.0 bawaan
+template membawa kerentanan tingkat tinggi (GHSA-7jgj-8wvc-jh57, GHSA-cmhx-cq75-c4mj).
+
+## Pemeriksaan kerentanan
+```
+cd safepoints
+dotnet list SafePoints.Api package --vulnerable --include-transitive    # bersih
+dotnet list SafePoints.Tests package --vulnerable --include-transitive  # bersih
+```
+Tanpa .NET di laptop: jalankan perintah yang sama di dalam `mcr.microsoft.com/dotnet/sdk:8.0`.
+
+## Layanan dan data luar
+| Layanan | Lisensi data / perangkat lunak | Catatan pemakaian |
+|---|---|---|
+| OpenStreetMap (data) | ODbL 1.0 | Atribusi wajib: `© OpenStreetMap contributors (ODbL)` di respons dan UI |
+| Overpass API | AGPL-3.0 (perangkat lunak) | Instance publik, bukan jaminan layanan. Satu kueri per permintaan, `User-Agent` jelas, cache 24 jam. Daftar instance dapat diganti lewat `OVERPASS_URL` |
+| OSRM | BSD-2-Clause (perangkat lunak) | Bawaan: instance profil kaki milik FOSSGIS (`routing.openstreetmap.de/routed-foot`). Maksimal 1 permintaan/detik, timeout 8 detik. Produksi sebaiknya memakai instance sendiri (`OSRM_BASE_URL`) |
+| MAGMA Indonesia (PVMBG) | Sesuai ketentuan lomba | Hanya lewat backend Node (`/api/risk`), tidak dipanggil langsung oleh layanan ini |
