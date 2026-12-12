@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../config.dart';
 import '../../models/envelope.dart';
 import '../../models/latest.dart';
 import '../../util/time_format.dart';
 import '../motion/motion.dart';
 import '../theme.dart';
-import 'expandable_text.dart';
 import 'source_stamp.dart';
 import 'ui_kit.dart';
 
-/// Tiga kejadian terbaru dari MAGMA. Teks resmi tampil apa adanya; kami hanya menyusun tata letaknya.
+/// Kejadian terbaru dari MAGMA disusun seperti berita. Teks resmi tampil apa adanya; kami hanya menyusun tata letaknya.
 /// Setiap blok memakai stempel sumber dan umur data sendiri (Ketentuan Teknis 8.1, 8.4).
 class LatestCard extends StatelessWidget {
   const LatestCard({super.key, required this.events, required this.now, this.usingCache = false});
@@ -20,11 +20,11 @@ class LatestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final blocks = <Widget>[
-      if (events.eruption != null) _EruptionBlock(env: events.eruption!, now: now),
-      if (events.vona != null) _VonaBlock(env: events.vona!, now: now),
-      if (events.quake != null) _QuakeBlock(env: events.quake!, now: now),
-      if (events.ground != null) _GroundBlock(env: events.ground!, now: now),
+    final stories = [
+      if (events.eruption != null) _eruption(events.eruption!),
+      if (events.vona != null) _vona(events.vona!),
+      if (events.quake != null) _quake(events.quake!),
+      if (events.ground != null) _ground(events.ground!),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -37,194 +37,298 @@ class LatestCard extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall?.copyWith(color: kAlert, fontWeight: FontWeight.w600),
             ),
           ),
-        for (var i = 0; i < blocks.length; i++) Cell(child: FadeSlideIn(index: i, child: blocks[i])),
+        for (var i = 0; i < stories.length; i++)
+          Cell(padding: EdgeInsets.zero, child: FadeSlideIn(index: i, child: _StoryCard(story: stories[i], now: now))),
       ],
     );
   }
 }
 
-class _Kind extends StatelessWidget {
-  const _Kind(this.text, {this.color = kTeal});
-  final String text;
+class _Story {
+  const _Story({
+    required this.kind,
+    required this.color,
+    required this.headline,
+    required this.meta,
+    this.when,
+    this.happened,
+    this.photo,
+    this.facts = const [],
+    this.overview = const [],
+    this.recommendation,
+    this.note,
+    this.link,
+  });
+
+  final String kind;
   final Color color;
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w700)),
-      );
+  final String headline;
+  final Meta meta;
+  final String? when;
+  final DateTime? happened;
+  final String? photo;
+  final List<String> facts;
+  final List<String> overview;
+  final String? recommendation;
+  final String? note;
+  final String? link;
 }
 
-class _Link extends StatelessWidget {
-  const _Link(this.url);
-  final String? url;
+List<String> _filled(List<String?> values) => [for (final v in values) if (v != null && v.trim().isNotEmpty) v.trim()];
+
+_Story _eruption(Envelope<EruptionNotice> env) {
+  final e = env.data;
+  return _Story(
+    kind: 'Letusan terbaru',
+    color: kAlert,
+    headline: e.gunung == null ? 'Letusan gunung api' : 'Letusan ${e.gunung}',
+    meta: env.meta,
+    when: sourceLocalTime(e.waktuLokal, e.zonaWaktu),
+    happened: sourceInstant(e.waktuLokal, e.zonaWaktu),
+    photo: e.foto == null || useMockData ? null : '$kApiBase/api/photo/eruption?v=${Uri.encodeComponent(e.foto!.split('/').last)}',
+    facts: _filled([e.level]),
+    overview: _filled([e.visual, e.instrumental]),
+    recommendation: e.rekomendasi,
+    link: e.tautan,
+  );
+}
+
+_Story _vona(Envelope<VonaNotice> env) {
+  final v = env.data;
+  final issued = v.diterbitkanUtc == null ? null : DateTime.tryParse(v.diterbitkanUtc!);
+  return _Story(
+    kind: 'Notifikasi VONA terbaru',
+    color: kAlert,
+    headline: v.gunung ?? 'Gunung api',
+    meta: env.meta,
+    when: issued == null ? null : 'Diterbitkan ${absoluteTime(issued)} (waktu perangkat)',
+    happened: issued,
+    facts: _filled([
+      if (v.kodeWarna != null) 'Kode warna ${v.kodeWarna}${v.kodeSebelumnya != null ? ', sebelumnya ${v.kodeSebelumnya}' : ''}',
+    ]),
+    overview: _filled([v.deskripsi ?? v.ringkasan]),
+    link: v.tautan,
+  );
+}
+
+_Story _quake(Envelope<QuakeEvent> env) {
+  final q = env.data;
+  final head = [
+    if (q.magnitude != null) 'M ${magnitudeId(q.magnitude!)}',
+    ?q.lokasi,
+  ].join(', ');
+  return _Story(
+    kind: 'Gempa bumi terbaru',
+    color: kTeal,
+    headline: head.isEmpty ? 'Gempa bumi' : head,
+    meta: env.meta,
+    when: sourceLocalTime(q.waktuLokal, q.zonaWaktu),
+    happened: sourceInstant(q.waktuLokal, q.zonaWaktu),
+    facts: _filled([
+      if (q.kedalamanKm != null) 'Kedalaman ${decimalId(q.kedalamanKm!)} km',
+      if (q.berpotensiTsunami != null) 'Berpotensi tsunami: ${q.berpotensiTsunami! ? 'ya' : 'tidak'}',
+    ]),
+    overview: _filled([q.judul]),
+    recommendation: q.rekomendasi,
+    link: q.tautan,
+  );
+}
+
+_Story _ground(Envelope<LandslideReport> env) {
+  final g = env.data;
+  return _Story(
+    kind: 'Laporan gerakan tanah terbaru',
+    color: kTeal,
+    headline: g.judul ?? 'Laporan gerakan tanah',
+    meta: env.meta,
+    when: sourceLocalTime(g.waktuLokal, g.zonaWaktu),
+    happened: sourceInstant(g.waktuLokal, g.zonaWaktu),
+    facts: _filled([if (g.pelapor != null) 'Pelapor: ${g.pelapor}']),
+    overview: _filled([g.kutipan]),
+    note: g.kutipanTerpotong ? 'Kutipan dipersingkat dari laporan aslinya.' : null,
+    link: g.tautan,
+  );
+}
+
+/// Kepala berita: foto resmi bila ada, dengan judul di atasnya.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.story, this.height = 210});
+  final _Story story;
+  final double height;
+
   @override
   Widget build(BuildContext context) {
-    if (url == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: SelectableText(
-        'Laporan lengkap: $url',
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: kBlue, fontWeight: FontWeight.w600),
+    final t = Theme.of(context).textTheme;
+    return Hero(
+      tag: story.kind,
+      child: Material(
+        color: kDeep,
+        child: SizedBox(
+          height: height,
+          width: double.infinity,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.network(
+                story.photo!,
+                fit: BoxFit.cover,
+                semanticLabel: 'Foto ${story.headline}',
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.center, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xD9000000)]),
+                ),
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 14,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('${story.kind}, foto MAGMA Indonesia', style: t.labelMedium?.copyWith(color: Colors.white)),
+                    const SizedBox(height: 2),
+                    Text(story.headline, maxLines: 2, overflow: TextOverflow.ellipsis, style: headlineStyle(28, color: Colors.white)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _EruptionBlock extends StatelessWidget {
-  const _EruptionBlock({required this.env, required this.now});
-  final Envelope<EruptionNotice> env;
+class _Kicker extends StatelessWidget {
+  const _Kicker(this.story);
+  final _Story story;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(story.kind,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: story.color, fontWeight: FontWeight.w700)),
+      );
+}
+
+class _StoryCard extends StatelessWidget {
+  const _StoryCard({required this.story, required this.now});
+  final _Story story;
   final DateTime now;
 
   @override
   Widget build(BuildContext context) {
-    final e = env.data;
     final t = Theme.of(context).textTheme;
-    final when = sourceLocalTime(e.waktuLokal, e.zonaWaktu);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _Kind('Letusan terbaru', color: kAlert),
-        Text(e.gunung ?? 'Gunung api', style: headlineStyle(26)),
-        const SizedBox(height: 6),
-        if (e.level != null) Text(e.level!, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-        if (when.isNotEmpty) Text(when, style: t.bodySmall?.copyWith(color: kMuted)),
-        if ((e.visual ?? '').isNotEmpty) ...[const SizedBox(height: 10), ExpandableText(e.visual!, style: t.bodyMedium)],
-        if ((e.instrumental ?? '').isNotEmpty) ...[const SizedBox(height: 6), ExpandableText(e.instrumental!, style: t.bodyMedium?.copyWith(color: kMuted))],
-        if ((e.rekomendasi ?? '').isNotEmpty)
-          Theme(
-            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-            child: ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              childrenPadding: const EdgeInsets.only(bottom: 8),
-              expandedAlignment: Alignment.centerLeft,
-              title: Text('Rekomendasi resmi', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              children: [Text(e.rekomendasi!, style: t.bodyMedium)],
+    final age = story.happened == null ? null : relativeAge(now, story.happened!);
+    return InkWell(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _ArticlePage(story: story, now: now))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (story.photo != null) _Hero(story: story),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (story.photo == null) ...[
+                  _Kicker(story),
+                  Text(story.headline, maxLines: 4, overflow: TextOverflow.ellipsis, style: headlineStyle(24)),
+                  const SizedBox(height: 8),
+                ],
+                if (story.facts.isNotEmpty)
+                  Text(story.facts.join('. '), style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                if (story.overview.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(story.overview.first, maxLines: 3, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(_filled([age, story.when]).join(', '), style: t.bodySmall?.copyWith(color: kMuted)),
+                    ),
+                    const SizedBox(width: 8),
+                    Text('Baca berita', style: t.labelLarge?.copyWith(color: kTeal, fontWeight: FontWeight.w700)),
+                    const Icon(Icons.chevron_right, color: kTeal, size: 20),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SourceStamp(meta: story.meta, now: now),
+              ],
             ),
           ),
-        _Link(e.tautan),
-        const SizedBox(height: 14),
-        SourceStamp(meta: env.meta, now: now),
-      ],
-    );
-  }
-}
-
-class _VonaBlock extends StatelessWidget {
-  const _VonaBlock({required this.env, required this.now});
-  final Envelope<VonaNotice> env;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final v = env.data;
-    final t = Theme.of(context).textTheme;
-    final issued = v.diterbitkanUtc == null ? null : DateTime.tryParse(v.diterbitkanUtc!);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _Kind('Notifikasi VONA terbaru', color: kAlert),
-        Text(v.gunung ?? 'Gunung api', style: headlineStyle(26)),
-        const SizedBox(height: 10),
-        if (v.kodeWarna != null)
-          Text(
-            'Kode warna ${v.kodeWarna}${v.kodeSebelumnya != null ? ', sebelumnya ${v.kodeSebelumnya}' : ''}',
-            style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        if (issued != null) Text('Diterbitkan ${absoluteTime(issued)} (waktu perangkat)', style: t.bodySmall?.copyWith(color: kMuted)),
-        if (v.deskripsi != null || v.ringkasan != null) ...[
-          const SizedBox(height: 10),
-          Text(v.deskripsi ?? v.ringkasan!, style: t.bodyMedium),
         ],
-        _Link(v.tautan),
-        const SizedBox(height: 14),
-        SourceStamp(meta: env.meta, now: now),
-      ],
+      ),
     );
   }
 }
 
-class _QuakeBlock extends StatelessWidget {
-  const _QuakeBlock({required this.env, required this.now});
-  final Envelope<QuakeEvent> env;
+class _ArticlePage extends StatelessWidget {
+  const _ArticlePage({required this.story, required this.now});
+  final _Story story;
   final DateTime now;
 
   @override
   Widget build(BuildContext context) {
-    final q = env.data;
     final t = Theme.of(context).textTheme;
-    final head = [
-      if (q.magnitude != null) 'M ${magnitudeId(q.magnitude!)}',
-      ?q.lokasi,
-    ].join(', ');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _Kind('Gempa bumi terbaru'),
-        Text(head.isEmpty ? 'Gempa bumi' : head, style: headlineStyle(26)),
-        const SizedBox(height: 10),
-        Text(
-          [
-            if (q.kedalamanKm != null) 'Kedalaman ${decimalId(q.kedalamanKm!)} km',
-            if (q.berpotensiTsunami != null) 'Berpotensi tsunami: ${q.berpotensiTsunami! ? 'ya' : 'tidak'}',
-          ].join('. '),
-          style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+    Widget title(String text) => Padding(
+          padding: const EdgeInsets.only(top: 20, bottom: 8),
+          child: Semantics(header: true, child: Text(text, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+        );
+    return Scaffold(
+      appBar: AppBar(title: const Text('Berita kejadian')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 32),
+            children: [
+              if (story.photo != null) _Hero(story: story, height: 260),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (story.photo == null) ...[_Kicker(story), Text(story.headline, style: headlineStyle(28)), const SizedBox(height: 10)],
+                    if ((story.when ?? '').isNotEmpty) Text(story.when!, style: t.bodySmall?.copyWith(color: kMuted)),
+                    if (story.facts.isNotEmpty || story.overview.isNotEmpty) ...[
+                      title('Ringkasan'),
+                      for (final line in [...story.facts, ...story.overview])
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8, right: 10),
+                                child: Container(width: 6, height: 6, decoration: BoxDecoration(color: story.color, shape: BoxShape.circle)),
+                              ),
+                              Expanded(child: Text(line, style: t.bodyLarge)),
+                            ],
+                          ),
+                        ),
+                    ],
+                    if (story.note != null) Text(story.note!, style: t.bodySmall?.copyWith(color: kMuted)),
+                    if ((story.recommendation ?? '').isNotEmpty) ...[
+                      title('Rekomendasi resmi'),
+                      Text(story.recommendation!, style: t.bodyLarge),
+                    ],
+                    if (story.link != null) ...[
+                      title('Laporan lengkap'),
+                      SelectableText(story.link!, style: t.bodySmall?.copyWith(color: kBlue, fontWeight: FontWeight.w600)),
+                    ],
+                    const SizedBox(height: 20),
+                    SourceStamp(meta: story.meta, now: now),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-        Text(sourceLocalTime(q.waktuLokal, q.zonaWaktu), style: t.bodySmall?.copyWith(color: kMuted)),
-        if (q.judul != null) ...[
-          const SizedBox(height: 10),
-          Text(q.judul!, style: t.bodyMedium),
-        ],
-        if (q.rekomendasi != null && q.rekomendasi!.isNotEmpty)
-          Theme(
-            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-            child: ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              childrenPadding: const EdgeInsets.only(bottom: 8),
-              expandedAlignment: Alignment.centerLeft,
-              title: Text('Rekomendasi resmi', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              children: [Text(q.rekomendasi!, style: t.bodyMedium)],
-            ),
-          ),
-        _Link(q.tautan),
-        const SizedBox(height: 14),
-        SourceStamp(meta: env.meta, now: now),
-      ],
-    );
-  }
-}
-
-class _GroundBlock extends StatelessWidget {
-  const _GroundBlock({required this.env, required this.now});
-  final Envelope<LandslideReport> env;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final g = env.data;
-    final t = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _Kind('Laporan gerakan tanah terbaru'),
-        Text(g.judul ?? 'Laporan gerakan tanah', style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.25)),
-        const SizedBox(height: 8),
-        Text(
-          [sourceLocalTime(g.waktuLokal, g.zonaWaktu), if (g.pelapor != null) 'Pelapor: ${g.pelapor}'].where((s) => s.isNotEmpty).join('. '),
-          style: t.bodySmall?.copyWith(color: kMuted),
-        ),
-        if (g.kutipan != null && g.kutipan!.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Text(g.kutipan!, style: t.bodyMedium),
-          if (g.kutipanTerpotong)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text('Kutipan dipersingkat dari laporan aslinya.', style: t.bodySmall?.copyWith(color: kMuted)),
-            ),
-        ],
-        _Link(g.tautan),
-        const SizedBox(height: 14),
-        SourceStamp(meta: env.meta, now: now),
-      ],
+      ),
     );
   }
 }

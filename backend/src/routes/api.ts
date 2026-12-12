@@ -11,6 +11,7 @@ import {
   volcanoCode,
 } from "../latest.js";
 import { envelope, SAFE_POINTS_SOURCE } from "../meta.js";
+import { allowedPhotoUrl, fetchPhoto } from "../photo.js";
 import { fetchSafePoints, safePointsQuery, SafePointsUnavailable } from "../safepoints.js";
 import { MagmaAuthError } from "../magma/auth.js";
 import { MagmaHttpError, type MagmaClient } from "../magma/client.js";
@@ -94,6 +95,17 @@ export function registerApiRoutes(
       }),
     );
     return Object.fromEntries(entries);
+  });
+
+  // Foto letusan terbaru, diteruskan dari MAGMA. Tanpa parameter dari klien (parameter ?v hanya pemecah cache).
+  app.get("/api/photo/eruption", async (_req, reply) => {
+    const latest = await cache.get("latest:eruption", sec(cfg.CACHE_TTL_LATEST), async () =>
+      projectEruption(await magma.getJson<unknown>("/api/v2/volcano/ven/latest")),
+    );
+    const url = allowedPhotoUrl(latest.value.foto);
+    if (!url) return reply.code(404).send({ error: "Foto tidak tersedia" });
+    const photo = await cache.get(`photo:${url.href}`, sec(86_400), () => fetchPhoto(url));
+    return reply.type(photo.value.type).header("cache-control", "public, max-age=300").send(photo.value.body);
   });
 
   app.setErrorHandler((err, _req, reply) => {

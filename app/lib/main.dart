@@ -11,6 +11,7 @@ import 'services/location_service.dart';
 import 'state/latest_controller.dart';
 import 'state/risk_controller.dart';
 import 'ui/home_page.dart';
+import 'ui/motion/intro.dart';
 import 'ui/theme.dart';
 
 void main() {
@@ -23,6 +24,7 @@ void main() {
     latest: LatestController(repository: repo, store: store),
     safePoints: useMockData ? MockSafePointsRepository() : HttpSafePointsRepository(kApiBase),
     external: useMockData ? null : HttpExternalRepository(kApiBase),
+    intro: true,
   ));
 }
 
@@ -36,6 +38,7 @@ class SiagaApp extends StatelessWidget {
     this.safePoints,
     this.external,
     this.showMap = true,
+    this.intro = false,
   });
 
   final RiskController controller;
@@ -45,6 +48,7 @@ class SiagaApp extends StatelessWidget {
   final SafePointsRepository? safePoints;
   final ExternalRepository? external;
   final bool showMap;
+  final bool intro;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +65,9 @@ class SiagaApp extends StatelessWidget {
           child: child!,
         );
       },
-      home: HomePage(controller: controller, store: store, location: location, latest: latest, safePoints: safePoints, external: external, showMap: showMap),
+      home: intro
+          ? Intro(child: HomePage(controller: controller, store: store, location: location, latest: latest, safePoints: safePoints, external: external, showMap: showMap))
+          : HomePage(controller: controller, store: store, location: location, latest: latest, safePoints: safePoints, external: external, showMap: showMap),
     );
   }
 }

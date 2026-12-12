@@ -85,7 +85,7 @@ class VonaNotice {
 
 /// Pemberitahuan letusan (VEN) terbaru dari MAGMA.
 class EruptionNotice {
-  const EruptionNotice({this.gunung, this.level, this.waktuLokal, this.zonaWaktu, this.visual, this.instrumental, this.rekomendasi, this.tautan});
+  const EruptionNotice({this.gunung, this.level, this.waktuLokal, this.zonaWaktu, this.visual, this.instrumental, this.rekomendasi, this.tautan, this.foto});
 
   final String? gunung;
   final String? level;
@@ -95,6 +95,7 @@ class EruptionNotice {
   final String? instrumental;
   final String? rekomendasi;
   final String? tautan;
+  final String? foto;
 
   factory EruptionNotice.fromJson(Map<String, dynamic> j) => EruptionNotice(
         gunung: j['gunung'] as String?,
@@ -105,6 +106,7 @@ class EruptionNotice {
         instrumental: j['instrumental'] as String?,
         rekomendasi: j['rekomendasi'] as String?,
         tautan: j['tautan'] as String?,
+        foto: j['foto'] as String?,
       );
 }
 
