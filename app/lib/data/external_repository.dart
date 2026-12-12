@@ -4,12 +4,14 @@ import 'package:http/http.dart' as http;
 
 import '../models/envelope.dart';
 import '../models/external.dart';
+import '../models/geofence.dart';
 import 'repository.dart';
 
 /// Data pelengkap di luar MAGMA (gempa BMKG, cuaca Open-Meteo), selalu lewat backend.
 abstract class ExternalRepository {
   Future<Envelope<BmkgQuakes>> fetchQuakes();
   Future<Envelope<Weather>> fetchWeather(double lat, double lng);
+  Future<Envelope<List<VolcanoZone>>> fetchZones(double lat, double lng);
 }
 
 class HttpExternalRepository implements ExternalRepository {
@@ -28,6 +30,15 @@ class HttpExternalRepository implements ExternalRepository {
           'lng': lng.toStringAsFixed(2),
         }),
         Weather.fromJson,
+      );
+
+  @override
+  Future<Envelope<List<VolcanoZone>>> fetchZones(double lat, double lng) => _get(
+        Uri.parse('$baseUrl/api/geofence').replace(queryParameters: {
+          'lat': lat.toStringAsFixed(3),
+          'lng': lng.toStringAsFixed(3),
+        }),
+        VolcanoZone.listFromJson,
       );
 
   Future<Envelope<T>> _get<T>(Uri uri, T Function(Map<String, dynamic>) parse) async {

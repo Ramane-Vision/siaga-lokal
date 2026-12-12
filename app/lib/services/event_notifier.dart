@@ -8,12 +8,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../config.dart';
+import '../models/geofence.dart';
 
 /// Notifikasi lokal untuk kejadian baru. Tanpa push server: Android mengecek sendiri
 /// kira-kira tiap 15 menit, jadi bisa terlambat. Teks sumber dipakai apa adanya.
 const _taskName = 'siaga.cek-kejadian';
 const _enabledKey = 'notif.aktif';
 const _seenKey = 'notif.sudah';
+const _insideKey = 'geofence.dalam';
 
 bool get notificationsSupported =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.android && !useMockData;
@@ -83,6 +85,37 @@ Future<FlutterLocalNotificationsPlugin> _plugin() async {
   return plugin;
 }
 
+Future<void> _show(FlutterLocalNotificationsPlugin plugin, String key, String title, String body) => plugin.show(
+      id: key.hashCode & 0x7fffffff,
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'kejadian',
+          'Kejadian terbaru',
+          channelDescription: 'Kejadian baru dari MAGMA dan BMKG, dan lingkaran bahaya gunung api. Bukan kanal peringatan resmi.',
+          styleInformation: BigTextStyleInformation(body),
+        ),
+      ),
+    );
+
+/// Dipanggil saat aplikasi terbuka dan posisi GPS berubah. Sekali per masuk lingkaran;
+/// keluar lalu masuk lagi akan memberi tahu lagi.
+Future<void> notifyGeofence(List<VolcanoZone> zones, double lat, double lng) async {
+  if (!notificationsSupported) return;
+  final prefs = await SharedPreferences.getInstance();
+  if (!(prefs.getBool(_enabledKey) ?? false)) return;
+  final was = (prefs.getStringList(_insideKey) ?? const []).toSet();
+  final entered = newlyEntered(zones, lat, lng, was);
+  await prefs.setStringList(_insideKey, [for (final z in zones) if (z.contains(lat, lng)) z.kode]);
+  if (entered.isEmpty) return;
+  final plugin = await _plugin();
+  for (final z in entered) {
+    await _show(plugin, 'geofence:${z.kode}', 'Anda di dalam lingkaran bahaya ${z.nama}',
+        'Kurang dari ${z.radiusKm} km dari puncak (jarak terjauh dalam rekomendasi MAGMA). Buka aplikasi dan ikuti arahan BPBD.');
+  }
+}
+
 Future<void> checkEvents() async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.reload();
@@ -93,19 +126,7 @@ Future<void> checkEvents() async {
   if (fresh.isNotEmpty) {
     final plugin = await _plugin();
     for (final e in fresh) {
-      await plugin.show(
-        id: e.key.hashCode & 0x7fffffff,
-        title: e.title,
-        body: e.body,
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            'kejadian',
-            'Kejadian terbaru',
-            channelDescription: 'Kejadian baru dari MAGMA dan BMKG. Bukan kanal peringatan resmi.',
-            styleInformation: BigTextStyleInformation(e.body),
-          ),
-        ),
-      );
+      await _show(plugin, e.key, e.title, e.body);
     }
   }
   final all = [...seen, for (final e in current) if (!seen.contains(e.key)) e.key];

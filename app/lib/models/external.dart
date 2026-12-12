@@ -38,7 +38,7 @@ class BmkgQuakes {
 }
 
 class WeatherHour {
-  const WeatherHour({required this.waktuLokal, this.hujanMm, this.peluangPersen, this.anginKmh, this.arahDerajat});
+  const WeatherHour({required this.waktuLokal, this.hujanMm, this.peluangPersen, this.anginKmh, this.arahDerajat, this.kodeCuaca, this.siang});
 
   final String waktuLokal;
   final num? hujanMm;
@@ -46,12 +46,18 @@ class WeatherHour {
   final num? anginKmh;
   final num? arahDerajat;
 
+  /// Kode cuaca WMO dari model.
+  final int? kodeCuaca;
+  final bool? siang;
+
   factory WeatherHour.fromJson(Map<String, dynamic> j) => WeatherHour(
         waktuLokal: j['waktu_lokal'] as String,
         hujanMm: j['hujan_mm'] as num?,
         peluangPersen: j['peluang_hujan_persen'] as num?,
         anginKmh: j['angin_kmh'] as num?,
         arahDerajat: j['arah_angin_derajat'] as num?,
+        kodeCuaca: (j['kode_cuaca'] as num?)?.toInt(),
+        siang: j['siang'] as bool?,
       );
 }
 
