@@ -1,10 +1,10 @@
-import 'dart:math' as math;
-
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../data/map_layers.dart';
+import '../../models/geofence.dart';
 import '../../util/time_format.dart';
 import '../theme.dart';
 import 'civic_components.dart';
@@ -21,7 +21,7 @@ class MapCard extends StatefulWidget {
     this.top = true,
     this.left = false,
     this.tall = false,
-    this.onPick,
+    this.zones = const [],
   });
 
   final double lat;
@@ -30,11 +30,11 @@ class MapCard extends StatefulWidget {
   final bool top;
   final bool left;
 
+  /// Lingkaran bahaya gunung api di sekitar titik.
+  final List<VolcanoZone> zones;
+
   /// Tinggi lebih besar untuk tab Peta, tempat peta adalah isi utama.
   final bool tall;
-
-  /// Dipanggil saat pengguna menekan lama di peta untuk memindahkan titik.
-  final void Function(double lat, double lng)? onPick;
 
   @override
   State<MapCard> createState() => _MapCardState();
@@ -100,7 +100,6 @@ class _MapCardState extends State<MapCard> {
                         initialZoom: 11,
                         // Warna netral bila ubin belum termuat atau sedang offline.
                         backgroundColor: const Color(0xFFEFECE6),
-                        onLongPress: widget.onPick == null ? null : (_, p) => widget.onPick!(p.latitude, p.longitude),
                         interactionOptions: InteractionOptions(
                           // Di layar sentuh, geser satu jari dimatikan agar halaman tetap bisa digulir lewat peta.
                           // Di desktop (mouse) semua gerakan dibolehkan.
@@ -129,9 +128,11 @@ class _MapCardState extends State<MapCard> {
                               panBuffer: 0,
                             ),
                           ),
-                        // Cincin jarak netral abu-abu: hanya skala, tidak mewarnai atau menafsirkan zona.
-                        _ScaleRings(center: point),
+                        // Digambar sendiri: CircleLayer flutter_map 8.3 melempar 'Infinite loop' saat dilukis di web.
+                        _ZoneCircles(zones: widget.zones),
                         MarkerLayer(markers: [
+                          for (final z in widget.zones)
+                            Marker(point: z.puncak, width: 28, height: 28, child: const Icon(Icons.terrain, size: 28, color: kInk)),
                           Marker(point: point, width: 56, height: 56, child: const PulsingDot()),
                         ]),
                         // Atribusi OSM wajib (ODbL). Label sendiri agar tidak memuat awalan "flutter_map".
@@ -174,14 +175,6 @@ class _MapCardState extends State<MapCard> {
               ),
             ),
           ),
-          if (widget.onPick != null)
-            Padding(
-              padding: EdgeInsets.fromLTRB(g, 8, g, 0),
-              child: Text(
-                'Tekan lama di peta untuk memindahkan titik. Tombol kanan atas: zoom, kembali ke lokasi, dan ganti ke peta topografi.',
-                style: const TextStyle(fontSize: 12, color: kMuted, height: 1.4),
-              ),
-            ),
           if (layer != null) _layerInfo(context, layer, g),
         ],
       ),
@@ -357,54 +350,59 @@ class _MapCardState extends State<MapCard> {
   }
 }
 
+/// Lingkaran bahaya gunung api. Radius dihitung dalam piksel dari jarak meter di lintang puncak.
+class _ZoneCircles extends StatelessWidget {
+  const _ZoneCircles({required this.zones});
 
-/// Cincin 3, 5, dan 10 km dari titik. Digambar sendiri karena PolylineLayer dan lapisan bentuk flutter_map 8.3
-/// bermasalah di web (lihat catatan di safe_points_page.dart).
-class _ScaleRings extends StatelessWidget {
-  const _ScaleRings({required this.center});
-  final LatLng center;
+  final List<VolcanoZone> zones;
 
   @override
   Widget build(BuildContext context) {
-    final cam = MapCamera.of(context);
-    final mPerPx = 156543.03392 * math.cos(center.latitude * math.pi / 180) / math.pow(2, cam.zoom);
+    final camera = MapCamera.of(context);
+    const dist = Distance();
+    final circles = <_Circle>[];
+    for (final z in zones) {
+      final km = z.radiusKm;
+      if (km == null) continue;
+      final c = camera.latLngToScreenOffset(z.puncak);
+      final edge = camera.latLngToScreenOffset(dist.offset(z.puncak, km * 1000, 90));
+      circles.add(_Circle(c, (edge.dx - c.dx).abs()));
+    }
     return IgnorePointer(
-      child: SizedBox.expand(
-        child: CustomPaint(painter: _RingsPainter(cam.latLngToScreenOffset(center), mPerPx)),
-      ),
+      child: SizedBox.expand(child: CustomPaint(painter: _CirclesPainter(circles))),
     );
   }
 }
 
-class _RingsPainter extends CustomPainter {
-  _RingsPainter(this.c, this.mPerPx);
-  final Offset c;
-  final double mPerPx;
+class _Circle {
+  const _Circle(this.center, this.radius);
+  final Offset center;
+  final double radius;
+
+  @override
+  bool operator ==(Object o) => o is _Circle && o.center == center && o.radius == radius;
+  @override
+  int get hashCode => Object.hash(center, radius);
+}
+
+class _CirclesPainter extends CustomPainter {
+  _CirclesPainter(this.circles);
+
+  final List<_Circle> circles;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final fill = Paint()..color = kAlert.withValues(alpha: 0.14);
     final line = Paint()
-      ..color = const Color(0x99575653)
+      ..color = kAlert
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    for (final km in const [3, 5, 10]) {
-      final r = km * 1000 / mPerPx;
-      if (r < 24 || r > size.longestSide * 2) continue;
-      const dashes = 72;
-      for (var i = 0; i < dashes; i += 2) {
-        final a0 = 2 * math.pi * i / dashes;
-        final a1 = 2 * math.pi * (i + 1) / dashes;
-        canvas.drawArc(Rect.fromCircle(center: c, radius: r), a0, a1 - a0, false, line);
-      }
-      final tp = TextPainter(
-        text: TextSpan(text: '$km km', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF575653))),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      final pos = c + Offset(-tp.width / 2, -r - tp.height - 1);
-      if (pos.dy > 0 && pos.dy < size.height && pos.dx > 0 && pos.dx < size.width - tp.width) tp.paint(canvas, pos);
+      ..strokeWidth = 2;
+    for (final c in circles) {
+      canvas.drawCircle(c.center, c.radius, fill);
+      canvas.drawCircle(c.center, c.radius, line);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _RingsPainter o) => o.c != c || o.mPerPx != mPerPx;
+  bool shouldRepaint(_CirclesPainter old) => !listEquals(old.circles, circles);
 }

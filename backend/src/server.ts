@@ -5,6 +5,7 @@ import { TtlCache } from "./cache.js";
 
 import { loadConfig } from "./config.js";
 import { registerExternalRoutes } from "./external.js";
+import { registerGeofenceRoutes } from "./geofence.js";
 import { TokenManager } from "./magma/auth.js";
 import { MagmaClient } from "./magma/client.js";
 import { registerApiRoutes } from "./routes/api.js";
@@ -41,6 +42,7 @@ async function main(): Promise<void> {
 
   registerApiRoutes(app, { cfg, cache, magma });
   registerExternalRoutes(app, { cache });
+  registerGeofenceRoutes(app, { cache, magma });
 
   await app.listen({ port: cfg.PORT, host: cfg.HOST });
 }

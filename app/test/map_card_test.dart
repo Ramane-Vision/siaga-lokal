@@ -1,8 +1,10 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:siaga_lokal/data/map_layers.dart';
+import 'package:siaga_lokal/models/geofence.dart';
 import 'package:siaga_lokal/ui/theme.dart';
 import 'package:siaga_lokal/ui/widgets/disclaimer_footer.dart';
 import 'package:siaga_lokal/ui/widgets/map_card.dart';
@@ -111,4 +113,32 @@ void main() {
       });
     }
   }
+
+  testWidgets('lingkaran gunung api digambar tanpa CircleLayer (rusak di web) dan tanpa galat', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: buildTheme(),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: MapCard(
+            lat: -7.60,
+            lng: 110.45,
+            tall: true,
+            clock: () => DateTime(2026, 12, 13, 8),
+            zones: const [
+              VolcanoZone(kode: 'MER', nama: 'Merapi', level: 3, lat: -7.5407, lng: 110.4457, radiusKm: 7),
+              VolcanoZone(kode: 'XXX', nama: 'Tanpa jarak', level: 2, lat: -7.0, lng: 110.0),
+            ],
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(CircleLayer), findsNothing);
+    expect(find.byIcon(Icons.terrain), findsOneWidget); // Tanpa jarak: di luar layar, tidak dilukis
+  });
 }

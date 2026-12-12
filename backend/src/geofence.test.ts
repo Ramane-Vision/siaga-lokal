@@ -1,0 +1,46 @@
+import Fastify from "fastify";
+import { describe, expect, it } from "vitest";
+import { TtlCache } from "./cache.js";
+import { nearbyVolcanoes, parseRadiusKm, registerGeofenceRoutes } from "./geofence.js";
+
+const list = [
+  { ga_code: "MER", ga_nama_gapi: "Merapi", ga_status: 3, ga_lat_gapi: -7.542, ga_lon_gapi: 110.442 },
+  { ga_code: "XXX", ga_nama_gapi: "Normal", ga_status: 1, ga_lat_gapi: -7.5, ga_lon_gapi: 110.4 },
+  { ga_code: "AWU", ga_nama_gapi: "Awu", ga_status: 3, ga_lat_gapi: 3.689, ga_lon_gapi: 125.447 },
+];
+const report = { data: [{ laporan_terakhir: { tanggal: "2026-12-12", rekomendasi: "radius 3 km; Sungai Bebeng maksimal 7 km." } }] };
+
+describe("geofence", () => {
+  it("mengambil jarak terjauh dan mengabaikan jarak tepi sungai dalam meter", () => {
+    expect(parseRadiusKm("sejauh 13 km, 500 meter dari tepi sungai, hingga 17 km dari puncak")).toBe(17);
+    expect(parseRadiusKm("dalam radius 4 kilometer dari kawah")).toBe(4);
+    expect(parseRadiusKm("radius 500 meter dari kawah")).toBe(0.5);
+    expect(parseRadiusKm("jarak 1,5 km")).toBe(1.5);
+    expect(parseRadiusKm("tidak mendekati kawah, amplitudo 3 mm, tinggi 2968 mdpl")).toBeNull();
+  });
+
+  it("hanya gunung level II ke atas dalam 100 km", () => {
+    expect(nearbyVolcanoes(list, -7.48, 110.22).map((v) => v.kode)).toEqual(["MER"]);
+  });
+
+  it("menyusun zona; gunung tanpa laporan tetap tampil tanpa radius", async () => {
+    let fail = false;
+    const app = Fastify();
+    registerGeofenceRoutes(app, {
+      cache: new TtlCache(1_800_000),
+      gapMs: 0,
+      magma: {
+        getJson: (async (p: string) => {
+          if (p.endsWith("/list")) return list;
+          if (fail) throw new Error("x");
+          return report;
+        }) as never,
+      },
+    });
+    const ok = (await app.inject("/api/geofence?lat=-7.48&lng=110.22")).json();
+    expect(ok.data.zona[0]).toMatchObject({ kode: "MER", radius_km: 7, tanggal: "2026-12-12" });
+    fail = true;
+    const gagal = (await app.inject("/api/geofence?lat=3.6&lng=125.4")).json();
+    expect(gagal.data.zona[0]).toMatchObject({ kode: "AWU", radius_km: null });
+  });
+});
