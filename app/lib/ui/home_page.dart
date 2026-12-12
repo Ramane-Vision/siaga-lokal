@@ -218,7 +218,7 @@ class _HomePageState extends State<HomePage> {
       [
         _topBar(false),
         if (ready && p != null) ...[
-          GuidanceCard(isMock: c.repository.isMock, left: false),
+          GuidanceCard(isMock: c.repository.isMock, latest: widget.latest, now: now, left: false),
           SafePointsSection(lat: p.lat, lng: p.lng, repository: widget.safePoints, clock: widget.clock, showMap: widget.showMap),
           CardEntry(place: p, envelope: c.envelope!),
         ] else
@@ -579,7 +579,7 @@ class _HomePageState extends State<HomePage> {
         final e = c.envelope!;
         final p = c.place!;
         if (only == 'risk') return RiskCard(envelope: e, now: now);
-        final guidance = GuidanceCard(isMock: c.repository.isMock, left: wide && widget.showMap);
+        final guidance = GuidanceCard(isMock: c.repository.isMock, latest: widget.latest, now: now, left: wide && widget.showMap);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

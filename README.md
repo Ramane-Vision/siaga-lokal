@@ -122,6 +122,10 @@ Mockup desain (bukan tangkapan layar aplikasi), menunjukkan fitur yang masih dir
 
 ![Mockup web desktop](img/04-web-desktop.png)
 
+## Bahan pengumpulan
+
+Letak dokumentasi, daftar komponen, hasil pemindaian kerentanan, penggunaan AI, dan demonstrasi ada di [`docs/pengumpulan.md`](docs/pengumpulan.md).
+
 ## Sumber data dan atribusi
 
 - Data kebencanaan: MAGMA Indonesia, PVMBG.

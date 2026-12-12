@@ -132,6 +132,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.textContaining('Gempa bumi terbaru'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Gempa bumi terbaru'), findsOneWidget);
-    expect(find.textContaining('M 5,0'), findsOneWidget);
+    expect(find.textContaining('M 5,0'), findsWidgets); // juga muncul di kartu panduan
   });
 }
