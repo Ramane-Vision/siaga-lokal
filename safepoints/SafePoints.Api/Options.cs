@@ -11,6 +11,7 @@ public sealed record SafePointsOptions(
     /// <summary>Instance Overpass publik yang didokumentasikan; dicoba berurutan bila yang pertama gagal.</summary>
     public static readonly string[] DefaultOverpassUrls =
     [
+        "https://overpass.openstreetmap.fr/api/interpreter",
         "https://overpass-api.de/api/interpreter",
         "https://overpass.private.coffee/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter",

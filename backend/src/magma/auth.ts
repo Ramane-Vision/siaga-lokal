@@ -8,6 +8,9 @@ interface StoredToken {
 }
 
 const LOGIN_INTERVAL_MS = 60 * 60 * 1000; // login dibatasi 1 kali per jam per kredensial
+// Jeda setelah login gagal selain 429 (kredensial ditolak, server galat, jaringan putus). Tanpa ini
+// setiap permintaan pengguna mencoba login lagi dan bisa menghabiskan jatah login bersama.
+const FAILED_LOGIN_HOLD_MS = 5 * 60 * 1000;
 
 export class MagmaAuthError extends Error {
   constructor(
@@ -72,11 +75,17 @@ export class TokenManager {
     if (this.loading) return this.loading;
     const waitMs = this.blockedUntil - this.now();
     if (waitMs > 0) {
-      return Promise.reject(new MagmaAuthError("Login sedang dibatasi (429)", Math.ceil(waitMs / 1000)));
+      return Promise.reject(new MagmaAuthError("Login sedang ditahan", Math.ceil(waitMs / 1000)));
     }
-    this.loading = this.doLogin().finally(() => {
-      this.loading = null;
-    });
+    this.loading = this.doLogin()
+      .catch((err: unknown) => {
+        // 429 sudah memasang jeda sendiri yang lebih panjang; jangan diperpendek.
+        this.blockedUntil = Math.max(this.blockedUntil, this.now() + FAILED_LOGIN_HOLD_MS);
+        throw err;
+      })
+      .finally(() => {
+        this.loading = null;
+      });
     return this.loading;
   }
 
