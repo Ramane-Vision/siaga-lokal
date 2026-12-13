@@ -87,6 +87,8 @@ jobs:
         if: steps.gate.outputs.ok == 'true'
         run: |
           ssh vps 'cd ~/siaga-lokal && docker compose up -d --build --quiet-pull >/tmp/update.log 2>&1 || { tail -30 /tmp/update.log; exit 1; }'
+          # Caddy memegang berkas lama bila Caddyfile diganti lewat rsync (inode baru), jadi restart hanya bila isinya beda.
+          ssh vps 'cd ~/siaga-lokal && if ! docker compose exec -T web cat /etc/caddy/Caddyfile 2>/dev/null | cmp -s - deploy/Caddyfile; then echo "Caddyfile berubah: restart Caddy"; docker compose restart web >/dev/null; sleep 5; fi'
           for p in /api/health /api/volcano/status /api/latest "/api/risk?lat=-7.48&lng=110.22"; do
             code=000
             for _ in $(seq 1 12); do
