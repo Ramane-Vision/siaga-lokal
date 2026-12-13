@@ -44,3 +44,16 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  safepoints:
+    name: Layanan titik aman (C#)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: safepoints
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test SafePoints.Tests --nologo
