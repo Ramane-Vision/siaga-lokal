@@ -186,7 +186,7 @@ Team "ceo antropic", three computer engineering students.
 | Mohammad Khirz El Jausyan | [jausyan](https://github.com/jausyan) | App theme, home page, map layers, UI kit |
 | Achmad Naufal Fatkhi | [Ramane-Vision](https://github.com/Ramane-Vision) | MAGMA backend, app features, deployment, documentation |
 
-Some commits appear under other names or e-mail addresses (for example `eljausyan`, `jausyan-best`, `leejausyan`); they belong to the same members. AI tooling used is listed in `docs/penggunaan-ai.md`.
+AI tooling used is listed in `docs/penggunaan-ai.md`.
 
 ## License
 
