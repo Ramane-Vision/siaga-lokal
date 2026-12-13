@@ -11,10 +11,10 @@ const schema = z.object({
   PORT: z.coerce.number().int().default(8080),
   HOST: z.string().default("0.0.0.0"),
   CORS_ORIGINS: z.string().default("http://localhost:5000"),
-  CACHE_TTL_STATUS: z.coerce.number().int().min(3).default(300),
-  CACHE_TTL_LATEST: z.coerce.number().int().min(3).default(300),
-  CACHE_TTL_LOCATION: z.coerce.number().int().min(3).default(600),
-  STALE_AFTER: z.coerce.number().int().min(60).default(1800),
+  CACHE_TTL_STATUS: z.coerce.number().int().min(3).default(3600),
+  CACHE_TTL_LATEST: z.coerce.number().int().min(3).default(3600),
+  CACHE_TTL_LOCATION: z.coerce.number().int().min(3).default(3600),
+  STALE_AFTER: z.coerce.number().int().min(60).default(7200),
 
   // Layanan titik aman (C#). Kosong = fitur nonaktif, rute /api/safe-points menjawab 503.
   SAFE_POINTS_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
