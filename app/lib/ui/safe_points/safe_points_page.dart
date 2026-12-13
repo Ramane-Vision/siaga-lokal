@@ -106,7 +106,7 @@ class _SafePointsPageState extends State<SafePointsPage> {
               ),
             ),
             const Spacer(),
-            const LogoTile(size: 32),
+            const LogoMark(),
             if (MediaQuery.sizeOf(context).width >= 480 && MediaQuery.textScalerOf(context).scale(1) <= 1.2) ...[
               const SizedBox(width: 8),
               const Eyebrow('Siaga Lokal'),

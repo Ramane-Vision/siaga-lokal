@@ -90,25 +90,6 @@ class Cell extends StatelessWidget {
 }
 
 /// Perisai kecil sebagai tanda aplikasi. Murni dekorasi.
-/// Warna alas ikon aplikasi (sama dengan ikon peluncur Android dan ikon web).
-const Color kLogoDark = Color(0xFF0B0B0C);
-
-/// Logo seperti ikon di ponsel: alas hitam bersudut, perisai putih, puncak hitam, titik biru.
-class LogoTile extends StatelessWidget {
-  const LogoTile({super.key, this.size = 34});
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: kLogoDark, borderRadius: BorderRadius.circular(size * 0.28)),
-        child: LogoMark(size: size * 0.62),
-      );
-}
-
-/// Perisai tanpa alas. Hanya terlihat di atas warna gelap; pakai [LogoTile] untuk tampilan lain.
 class LogoMark extends StatelessWidget {
   const LogoMark({super.key, this.size = 22});
   final double size;
@@ -131,14 +112,14 @@ class _MarkPainter extends CustomPainter {
       ..cubicTo(w * 0.26, h * 0.93, 0, h * 0.78, 0, h * 0.55)
       ..lineTo(0, h * 0.16)
       ..close();
-    canvas.drawPath(shield, Paint()..color = Colors.white);
+    canvas.drawPath(shield, Paint()..color = kInk);
     final peak = Path()
-      ..moveTo(w * 0.24, h * 0.74)
-      ..lineTo(w / 2, h * 0.40)
-      ..lineTo(w * 0.76, h * 0.74)
+      ..moveTo(w * 0.26, h * 0.66)
+      ..lineTo(w / 2, h * 0.28)
+      ..lineTo(w * 0.74, h * 0.66)
       ..close();
-    canvas.drawPath(peak, Paint()..color = kLogoDark);
-    canvas.drawCircle(Offset(w / 2, h * 0.21), w * 0.075, Paint()..color = kBlue);
+    canvas.drawPath(peak, Paint()..color = Colors.white);
+    canvas.drawCircle(Offset(w / 2, h * 0.155), w * 0.075, Paint()..color = const Color(0xFF3B8BEB));
   }
 
   @override

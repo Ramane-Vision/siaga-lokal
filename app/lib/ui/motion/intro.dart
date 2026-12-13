@@ -59,7 +59,13 @@ class _IntroState extends State<Intro> with SingleTickerProviderStateMixin {
                       children: [
                         Opacity(
                           opacity: _part(0.12, 0.32),
-                          child: Transform.scale(scale: 0.6 + 0.4 * _part(0.12, 0.5, Curves.easeOutBack), child: const LogoTile(size: 124),
+                          child: Transform.scale(scale: 0.6 + 0.4 * _part(0.12, 0.5, Curves.easeOutBack), child: Container(
+                              width: 124,
+                              height: 124,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(32)),
+                              child: const LogoMark(size: 74),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 22),
