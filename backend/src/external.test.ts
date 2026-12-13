@@ -52,6 +52,22 @@ describe("sumber luar", () => {
     expect(res.statusCode).toBe(503);
   });
 
+  it("tetap menampilkan feed BMKG yang tersedia bila salah satu feed gagal", async () => {
+    const fetcher = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.endsWith("gempaterkini.json")) return new Response("upstream error", { status: 503 });
+      const body = url.endsWith("autogempa.json")
+        ? { Infogempa: { gempa: quake } }
+        : { Infogempa: { gempa: [quake] } };
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    }) as typeof fetch;
+    const res = await app(fetcher).inject("/api/bmkg/quakes");
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.terbaru.lat).toBe(-7.5);
+    expect(res.json().data.signifikan).toEqual([]);
+    expect(res.json().data.dirasakan).toHaveLength(1);
+  });
+
   it("memvalidasi koordinat cuaca", async () => {
     const res = await app(fetch).inject("/api/weather?lat=50&lng=0");
     expect(res.statusCode).toBe(400);
