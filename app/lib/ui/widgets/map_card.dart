@@ -185,7 +185,7 @@ class _MapCardState extends State<MapCard> {
                         ),
                         if (layer != null)
                           Opacity(
-                            opacity: layer.isInaRisk ? 0.48 : 0.75,
+                            opacity: layer.isInaRisk ? 0.65 : 0.75,
                             child: layer.isInaRisk
                                 ? TileLayer(
                                     key: ValueKey(layer.id),
@@ -441,20 +441,32 @@ class _MapCardState extends State<MapCard> {
               if (!_legendHidden) ...[
                 if (layer.isInaRisk)
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    for (final e in const [
-                      (Color(0xFF00AA00), 'Indeks rendah (0 sampai 0,33)'),
-                      (Color(0xFFFFD700), 'Indeks sedang (0,33 sampai 0,67)'),
-                      (Color(0xFFD70000), 'Indeks tinggi (0,67 sampai 1)'),
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Row(children: [
-                          Container(width: 16, height: 16, color: e.$1),
-                          const SizedBox(width: 8),
-                          Flexible(child: Text(e.$2, style: small)),
-                        ]),
+                    Row(children: [
+                      Container(
+                        width: 18,
+                        height: 70,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(4),
+                          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [for (final c in kInaRiskRamp) Color(c)]),
+                        ),
                       ),
-                    Text('Warna dibuat Siaga Lokal dengan membagi indeks mentah BNPB menjadi tiga bagian sama rata. Bukan klasifikasi resmi, zona operasional, atau peringatan real-time.', style: small),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: SizedBox(
+                          height: 70,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Indeks tinggi (1)', style: small),
+                              Text('Indeks rendah (0)', style: small),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text('Gradasi warna dan skala 0 sampai 1 mengikuti legenda resmi layanan BNPB. Area tanpa warna berarti tidak ada nilai indeks. Bukan klasifikasi MAGMA, zona operasional, atau peringatan real-time.', style: small),
                   ])
                 else if (!_tileLoaded)
                   Text(_layerFailed ? 'Legenda disembunyikan karena lapisan belum tampil di peta.' : 'Menunggu lapisan tampil di peta…', style: small)

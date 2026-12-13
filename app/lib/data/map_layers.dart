@@ -129,16 +129,29 @@ const Set<String> kInaRiskServices = {
   'INDEKS_BAHAYA_TANAHLONGSOR',
 };
 
-/// URL image export per ubin ArcGIS ImageServer dalam Web Mercator.
-/// Raster InaRISK berupa indeks 0 sampai 1 (abu-abu mentah). Aturan ini hanya mewarnainya untuk tampilan:
-/// indeks dibagi tiga sama rata. Pembagian ini buatan Siaga Lokal, bukan klasifikasi resmi BNPB.
-const String kInaRiskRenderingRule =
-    '{"rasterFunction":"Colormap","rasterFunctionArguments":{"Colormap":[[1,0,170,0],[2,255,215,0],[3,215,0,0]],'
-    '"Raster":{"rasterFunction":"Remap","rasterFunctionArguments":{"InputRanges":[0.0001,0.3333,0.3333,0.6667,0.6667,1.0001],'
-    '"OutputValues":[1,2,3],"AllowUnmatched":false},"variableName":"Raster"}}}';
+/// Layanan resmi BNPB yang sudah memakai simbologi InaRISK sendiri (gradasi indeks 0 sampai 1),
+/// jadi warna di peta sama dengan legenda dari BNPB dan tidak dibuat ulang di sini.
+/// Gunung api, tsunami, dan longsor memakai MapServer; gempa bumi memakai fungsi render bernama di ImageServer
+/// karena MapServer-nya sering tidak menjawab.
+class _InaRiskSource {
+  const _InaRiskSource(this.service, {required this.imageServer});
+  final String service;
+  final bool imageServer;
+}
+
+const Map<String, _InaRiskSource> _kInaRiskSources = {
+  'INDEKS_BAHAYA_GUNUNGAPI': _InaRiskSource('layer_bahaya_letusan_gunungapi', imageServer: false),
+  'INDEKS_BAHAYA_GEMPABUMI': _InaRiskSource('layer_bahaya_gempabumi', imageServer: true),
+  'INDEKS_BAHAYA_TSUNAMI': _InaRiskSource('layer_bahaya_tsunami_30', imageServer: false),
+  'INDEKS_BAHAYA_TANAHLONGSOR': _InaRiskSource('layer_bahaya_tanah_longsor_30', imageServer: false),
+};
+
+/// Warna gradasi legenda resmi BNPB, dari indeks tinggi (atas) ke rendah (bawah). Diambil dari gambar legenda layanan.
+const List<int> kInaRiskRamp = [0xFFFD4A1B, 0xFFFFAE19, 0xFFEFFC2A, 0xFF78B514, 0xFF197819];
 
 String inaRiskTileUrl(String service, int z, int x, int y, {int tileSize = 256}) {
-  if (!kInaRiskServices.contains(service) || z < 0 || z > 22 || tileSize < 1 || tileSize > 512) {
+  final src = _kInaRiskSources[service];
+  if (src == null || !kInaRiskServices.contains(service) || z < 0 || z > 22 || tileSize < 1 || tileSize > 512) {
     throw ArgumentError('InaRISK tile parameter is not allowed');
   }
   const world = 20037508.342789244;
@@ -147,19 +160,20 @@ String inaRiskTileUrl(String service, int z, int x, int y, {int tileSize = 256})
   final east = west + span;
   final north = world - y * span;
   final south = north - span;
+  final query = {
+    'bbox': '${west.toStringAsFixed(3)},${south.toStringAsFixed(3)},${east.toStringAsFixed(3)},${north.toStringAsFixed(3)}',
+    'bboxSR': '3857',
+    'imageSR': '3857',
+    'size': '$tileSize,$tileSize',
+    'format': 'png32',
+    'transparent': 'true',
+    'f': 'image',
+    if (src.imageServer) 'renderingRule': '{"rasterFunction":"${src.service}"}',
+  };
   return Uri.https(
     'gis.bnpb.go.id',
-    '/server/rest/services/inarisk/$service/ImageServer/exportImage',
-    {
-      'bbox': '${west.toStringAsFixed(3)},${south.toStringAsFixed(3)},${east.toStringAsFixed(3)},${north.toStringAsFixed(3)}',
-      'bboxSR': '3857',
-      'imageSR': '3857',
-      'size': '$tileSize,$tileSize',
-      'format': 'png32',
-      'transparent': 'true',
-      'f': 'image',
-      'renderingRule': kInaRiskRenderingRule,
-    },
+    '/server/rest/services/inarisk/${src.service}/${src.imageServer ? 'ImageServer/exportImage' : 'MapServer/export'}',
+    query,
   ).toString();
 }
 
