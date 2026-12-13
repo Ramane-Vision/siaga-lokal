@@ -12,6 +12,10 @@ import { envelope } from "./meta.js";
 
 const NEARBY_KM = 100;
 const MAX_VOLCANOES = 5;
+// Keduanya tidak boleh melebihi STALE_AFTER (bawaan 30 menit): kalau lebih lama, data sehat tampil
+// sebagai "data lama" dan perubahan level gunung terlambat sampai ke lingkaran.
+export const LIST_TTL_MS = 15 * 60_000;
+export const VAR_TTL_MS = 30 * 60_000;
 
 const locationQuery = z.object({
   lat: z.coerce.number().min(-11.5).max(6.5),
@@ -89,7 +93,7 @@ export function registerGeofenceRoutes(
     const q = locationQuery.safeParse(req.query);
     if (!q.success) return reply.code(400).send({ error: "lat/lng tidak valid (wilayah Indonesia)" });
     try {
-      const list = await cache.get("volcano:list", 86_400_000, () =>
+      const list = await cache.get("volcano:list", LIST_TTL_MS, () =>
         spaced(() => magma.getJson<unknown>("/api/v2/volcano/list")),
       );
       const zona = [];
@@ -97,7 +101,7 @@ export function registerGeofenceRoutes(
       let stale = list.stale;
       for (const v of nearbyVolcanoes(list.value, q.data.lat, q.data.lng)) {
         try {
-          const r = await cache.get(`var:${v.kode}`, 3_600_000, () =>
+          const r = await cache.get(`var:${v.kode}`, VAR_TTL_MS, () =>
             spaced(async () => projectReport(await magma.getJson<unknown>(`/api/v2/volcano/var/${v.kode}`))),
           );
           oldest = Math.min(oldest, r.fetchedAt);

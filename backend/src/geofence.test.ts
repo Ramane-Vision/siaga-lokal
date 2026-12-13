@@ -43,4 +43,27 @@ describe("geofence", () => {
     const gagal = (await app.inject("/api/geofence?lat=3.6&lng=125.4")).json();
     expect(gagal.data.zona[0]).toMatchObject({ kode: "AWU", radius_km: null });
   });
+
+  it("data sehat tidak berlabel lama dan level diperbarui setelah batas stale", async () => {
+    let now = 0;
+    let level = 2;
+    const app = Fastify();
+    registerGeofenceRoutes(app, {
+      cache: new TtlCache(1_800_000, () => now),
+      gapMs: 0,
+      magma: {
+        getJson: (async (p: string) =>
+          p.endsWith("/list")
+            ? [{ ga_code: "MER", ga_nama_gapi: "Merapi", ga_status: level, ga_lat_gapi: -7.542, ga_lon_gapi: 110.442 }]
+            : { data: [{ laporan_terakhir: { rekomendasi: "Radius 7 km", tanggal: "2026-12-13" } }] }) as never,
+      },
+    });
+    const url = "/api/geofence?lat=-7.48&lng=110.22";
+    expect((await app.inject(url)).json().data.zona[0].level).toBe(2);
+    level = 3;
+    now = 1_860_000;
+    const sesudah = (await app.inject(url)).json();
+    expect(sesudah.meta.stale).toBe(false);
+    expect(sesudah.data.zona[0].level).toBe(3);
+  });
 });
