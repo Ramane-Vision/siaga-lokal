@@ -119,6 +119,7 @@ class _MarkPainter extends CustomPainter {
       ..lineTo(w * 0.74, h * 0.66)
       ..close();
     canvas.drawPath(peak, Paint()..color = Colors.white);
+    canvas.drawCircle(Offset(w / 2, h * 0.155), w * 0.075, Paint()..color = const Color(0xFF3B8BEB));
   }
 
   @override
