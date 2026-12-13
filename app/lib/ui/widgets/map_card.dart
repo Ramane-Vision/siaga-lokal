@@ -92,9 +92,20 @@ class _ProbeTileProvider extends NetworkTileProvider {
   String getTileUrl(TileCoordinates coordinates, TileLayer options) {
     final service = options.additionalOptions['inariskService'];
     if (service != null) {
-      return inaRiskTileUrl(service, coordinates.z, coordinates.x, coordinates.y, tileSize: options.tileDimension);
+      return inaRiskProxyTileUrl(service, coordinates.z, coordinates.x, coordinates.y) ??
+          inaRiskTileUrl(service, coordinates.z, coordinates.x, coordinates.y, tileSize: options.tileDimension);
     }
     return super.getTileUrl(coordinates, options);
+  }
+
+  /// Bila cache backend tidak menjawab, coba langsung ke BNPB.
+  @override
+  String? getTileFallbackUrl(TileCoordinates coordinates, TileLayer options) {
+    final service = options.additionalOptions['inariskService'];
+    if (service != null && inaRiskProxyTileUrl(service, coordinates.z, coordinates.x, coordinates.y) != null) {
+      return inaRiskTileUrl(service, coordinates.z, coordinates.x, coordinates.y, tileSize: options.tileDimension);
+    }
+    return super.getTileFallbackUrl(coordinates, options);
   }
 }
 
@@ -191,7 +202,7 @@ class _MapCardState extends State<MapCard> {
                         ),
                         if (layer != null)
                           Opacity(
-                            opacity: layer.isInaRisk ? 0.48 : 0.75,
+                            opacity: layer.isInaRisk ? 0.65 : 0.75,
                             child: layer.isInaRisk
                                 ? TileLayer(
                                     key: ValueKey(layer.id),
@@ -446,7 +457,34 @@ class _MapCardState extends State<MapCard> {
                 ]),
               if (!_legendHidden) ...[
                 if (layer.isInaRisk)
-                  Text('Raster indeks bahaya InaRISK BNPB; bukan zona operasional atau peringatan real-time.', style: small)
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Container(
+                        width: 18,
+                        height: 70,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(4),
+                          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [for (final c in kInaRiskRamp) Color(c)]),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: SizedBox(
+                          height: 70,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Indeks tinggi (1)', style: small),
+                              Text('Indeks rendah (0)', style: small),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text('Gradasi warna dan skala 0 sampai 1 mengikuti legenda resmi layanan BNPB. Area tanpa warna berarti tidak ada nilai indeks. Bukan klasifikasi MAGMA, zona operasional, atau peringatan real-time.', style: small),
+                  ])
                 else if (!_tileLoaded)
                   Text(_layerFailed ? 'Legenda disembunyikan karena lapisan belum tampil di peta.' : 'Menunggu lapisan tampil di peta…', style: small)
                 else

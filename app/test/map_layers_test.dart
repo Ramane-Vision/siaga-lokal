@@ -33,7 +33,10 @@ void main() {
     expect(kInaRiskLayers.map((l) => l.inariskService), containsAll(kInaRiskServices));
     final uri = Uri.parse(inaRiskTileUrl('INDEKS_BAHAYA_GUNUNGAPI', 11, 1652, 1067));
     expect(uri.host, 'gis.bnpb.go.id');
-    expect(uri.path, endsWith('/INDEKS_BAHAYA_GUNUNGAPI/ImageServer/exportImage'));
+    expect(uri.path, endsWith('/layer_bahaya_letusan_gunungapi/MapServer/export'));
+    final quake = Uri.parse(inaRiskTileUrl('INDEKS_BAHAYA_GEMPABUMI', 11, 1652, 1067));
+    expect(quake.path, endsWith('/layer_bahaya_gempabumi/ImageServer/exportImage'));
+    expect(quake.queryParameters['renderingRule'], '{"rasterFunction":"layer_bahaya_gempabumi"}');
     expect(uri.queryParameters['bboxSR'], '3857');
     expect(uri.queryParameters['imageSR'], '3857');
     expect(uri.queryParameters['f'], 'image');
@@ -44,5 +47,9 @@ void main() {
   test('peta risiko gempa/tsunami tidak bersaing dengan kejadian gempa BMKG', () {
     expect(kInaRiskLayers.map((l) => l.inariskService), isNot(contains('INDEKS_BAHAYA_GEMPABUMI')));
     expect(kInaRiskLayers.map((l) => l.inariskService), isNot(contains('INDEKS_BAHAYA_TSUNAMI')));
+  });
+
+  test('tanpa API_BASE ubin InaRISK tidak memakai cache backend', () {
+    expect(inaRiskProxyTileUrl('INDEKS_BAHAYA_GUNUNGAPI', 9, 100, 200), isNull); // tanpa API_BASE (tes)
   });
 }

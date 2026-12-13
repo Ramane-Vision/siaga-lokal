@@ -76,14 +76,14 @@ const List<MapLayerDef> kStaticLayers = [
 const List<MapLayerDef> kInaRiskLayers = [
   MapLayerDef(
     id: 'inarisk_gunungapi',
-    label: 'InaRISK BNPB · Bahaya gunung api',
+    label: 'InaRISK · Bahaya gunung api',
     source: MapLayerSource.inarisk,
     inariskService: 'INDEKS_BAHAYA_GUNUNGAPI',
     about: 'Indeks bahaya dasar InaRISK BNPB; bukan KRB rinci, status gunung, atau rekomendasi evakuasi MAGMA.',
   ),
   MapLayerDef(
     id: 'inarisk_longsor',
-    label: 'InaRISK BNPB · Bahaya tanah longsor',
+    label: 'InaRISK · Bahaya tanah longsor',
     source: MapLayerSource.inarisk,
     inariskService: 'INDEKS_BAHAYA_TANAHLONGSOR',
     about: 'Indeks bahaya dasar InaRISK BNPB; bukan prakiraan gerakan tanah bulanan.',
@@ -92,12 +92,34 @@ const List<MapLayerDef> kInaRiskLayers = [
 
 const Set<String> kInaRiskServices = {
   'INDEKS_BAHAYA_GUNUNGAPI',
+  'INDEKS_BAHAYA_GEMPABUMI',
+  'INDEKS_BAHAYA_TSUNAMI',
   'INDEKS_BAHAYA_TANAHLONGSOR',
 };
 
-/// URL image export per ubin ArcGIS ImageServer dalam Web Mercator.
+/// Layanan resmi BNPB yang sudah memakai simbologi InaRISK sendiri (gradasi indeks 0 sampai 1),
+/// jadi warna di peta sama dengan legenda dari BNPB dan tidak dibuat ulang di sini.
+/// Gunung api, tsunami, dan longsor memakai MapServer; gempa bumi memakai fungsi render bernama di ImageServer
+/// karena MapServer-nya sering tidak menjawab.
+class _InaRiskSource {
+  const _InaRiskSource(this.service, {required this.imageServer});
+  final String service;
+  final bool imageServer;
+}
+
+const Map<String, _InaRiskSource> _kInaRiskSources = {
+  'INDEKS_BAHAYA_GUNUNGAPI': _InaRiskSource('layer_bahaya_letusan_gunungapi', imageServer: false),
+  'INDEKS_BAHAYA_GEMPABUMI': _InaRiskSource('layer_bahaya_gempabumi', imageServer: true),
+  'INDEKS_BAHAYA_TSUNAMI': _InaRiskSource('layer_bahaya_tsunami_30', imageServer: false),
+  'INDEKS_BAHAYA_TANAHLONGSOR': _InaRiskSource('layer_bahaya_tanah_longsor_30', imageServer: false),
+};
+
+/// Warna gradasi legenda resmi BNPB, dari indeks tinggi (atas) ke rendah (bawah). Diambil dari gambar legenda layanan.
+const List<int> kInaRiskRamp = [0xFFFD4A1B, 0xFFFFAE19, 0xFFEFFC2A, 0xFF78B514, 0xFF197819];
+
 String inaRiskTileUrl(String service, int z, int x, int y, {int tileSize = 256}) {
-  if (!kInaRiskServices.contains(service) || z < 0 || z > 22 || tileSize < 1 || tileSize > 512) {
+  final src = _kInaRiskSources[service];
+  if (src == null || !kInaRiskServices.contains(service) || z < 0 || z > 22 || tileSize < 1 || tileSize > 512) {
     throw ArgumentError('InaRISK tile parameter is not allowed');
   }
   const world = 20037508.342789244;
@@ -106,19 +128,36 @@ String inaRiskTileUrl(String service, int z, int x, int y, {int tileSize = 256})
   final east = west + span;
   final north = world - y * span;
   final south = north - span;
+  final query = {
+    'bbox': '${west.toStringAsFixed(3)},${south.toStringAsFixed(3)},${east.toStringAsFixed(3)},${north.toStringAsFixed(3)}',
+    'bboxSR': '3857',
+    'imageSR': '3857',
+    'size': '$tileSize,$tileSize',
+    'format': 'png32',
+    'transparent': 'true',
+    'f': 'image',
+    if (src.imageServer) 'renderingRule': '{"rasterFunction":"${src.service}"}',
+  };
   return Uri.https(
     'gis.bnpb.go.id',
-    '/server/rest/services/inarisk/$service/ImageServer/exportImage',
-    {
-      'bbox': '${west.toStringAsFixed(3)},${south.toStringAsFixed(3)},${east.toStringAsFixed(3)},${north.toStringAsFixed(3)}',
-      'bboxSR': '3857',
-      'imageSR': '3857',
-      'size': '$tileSize,$tileSize',
-      'format': 'png32',
-      'transparent': 'true',
-      'f': 'image',
-    },
+    '/server/rest/services/inarisk/${src.service}/${src.imageServer ? 'ImageServer/exportImage' : 'MapServer/export'}',
+    query,
   ).toString();
+}
+
+/// Ubin InaRISK lewat cache backend kita. BNPB lambat dan kadang tidak menjawab; backend menyimpan ubin
+/// yang pernah dimuat sehingga tetap tersedia. Tanpa backend (mode contoh) pemanggil memakai [inaRiskTileUrl].
+String? inaRiskProxyTileUrl(String service, int z, int x, int y) {
+  if (kApiBase.isEmpty) return null;
+  if (!kInaRiskServices.contains(service) || z < 0 || z > 19 || x < 0 || y < 0) {
+    throw ArgumentError('InaRISK tile parameter is not allowed');
+  }
+  return Uri.parse('${kApiBase.replaceFirst(RegExp(r'/$'), '')}/api/inarisk/tile').replace(queryParameters: {
+    'layer': service,
+    'z': '$z',
+    'x': '$x',
+    'y': '$y',
+  }).toString();
 }
 
 /// Prakiraan gerakan tanah bulanan: peta ZKGT PVMBG ditumpuk curah hujan BMKG (kata panitia).
