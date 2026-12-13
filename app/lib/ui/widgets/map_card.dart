@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../data/map_layers.dart';
+import '../../data/repository.dart';
 import '../../models/geofence.dart';
 import '../../util/time_format.dart';
 import '../motion/motion.dart';
@@ -26,6 +27,7 @@ class MapCard extends StatefulWidget {
     this.left = false,
     this.tall = false,
     this.zones = const [],
+    this.otherPeaks = const [],
     this.fill = false,
     this.showLayers = kShowMagmaLayers,
     this.controller,
@@ -56,6 +58,9 @@ class MapCard extends StatefulWidget {
 
   /// Lingkaran bahaya gunung api di sekitar titik.
   final List<VolcanoZone> zones;
+
+  /// Gunung lain dalam 100 km (mis. level Normal) yang hanya diberi garis jarak, tanpa lingkaran bahaya.
+  final List<VolcanoDistance> otherPeaks;
 
   /// Tinggi lebih besar untuk tab Peta, tempat peta adalah isi utama.
   final bool tall;
@@ -184,6 +189,18 @@ class _MapCardState extends State<MapCard> {
                           ),
                         // Digambar sendiri: CircleLayer flutter_map 8.3 melempar 'Infinite loop' saat dilukis di web.
                         _ZoneCircles(zones: widget.zones),
+                        if (widget.otherPeaks.isNotEmpty) ...[
+                          PolylineLayer(polylines: [
+                            for (final d in widget.otherPeaks)
+                              Polyline(
+                                points: [point, LatLng(d.lat!, d.lng!)],
+                                strokeWidth: 1.3,
+                                color: kMuted.withAlpha(0x99),
+                                pattern: StrokePattern.dashed(segments: const [5, 6]),
+                              ),
+                          ]),
+                          MarkerLayer(markers: [for (final d in widget.otherPeaks) _peakTag(d)]),
+                        ],
                         if (widget.zones.isNotEmpty) ...[
                           PolylineLayer(polylines: [
                             for (final z in widget.zones)
@@ -287,6 +304,27 @@ class _MapCardState extends State<MapCard> {
             customBorder: const CircleBorder(),
             onTap: onTap,
             child: SizedBox(width: 44, height: 44, child: Icon(icon, size: 20, color: kInk)),
+          ),
+        ),
+      );
+
+  Marker _peakTag(VolcanoDistance d) => Marker(
+        point: LatLng(d.lat!, d.lng!),
+        width: 190,
+        height: 28,
+        child: IgnorePointer(
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: Colors.white.withAlpha(0xE6), borderRadius: BorderRadius.circular(99), border: Border.all(color: kLine)),
+              child: Text(
+                '${d.nama} · ${decimalId((d.km * 10).round() / 10)} km',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textScaler: TextScaler.noScaling,
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: kMuted),
+              ),
+            ),
           ),
         ),
       );

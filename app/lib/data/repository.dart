@@ -28,9 +28,15 @@ abstract class VolcanoDistanceSource {
 
 /// Jarak garis lurus ke puncak (km) dan arah mata angin dari titik pengguna.
 class VolcanoDistance {
-  const VolcanoDistance(this.km, this.arah);
+  const VolcanoDistance(this.km, this.arah, {this.nama, this.level, this.lat, this.lng});
   final double km;
   final String arah;
+
+  /// Diisi bila server mengirim koordinat puncak; dipakai untuk menggambar garis jarak di peta.
+  final String? nama;
+  final int? level;
+  final double? lat;
+  final double? lng;
 }
 
 class HttpRiskRepository implements RiskRepository, VolcanoReportSource, VolcanoDistanceSource {
@@ -101,7 +107,14 @@ class HttpRiskRepository implements RiskRepository, VolcanoReportSource, Volcano
       data: {
         for (final r in rows)
           if ((r as Map)['nama'] is String && r['jarak_km'] is num)
-            (r['nama'] as String).toLowerCase(): VolcanoDistance((r['jarak_km'] as num).toDouble(), r['arah'] is String ? r['arah'] as String : ''),
+            (r['nama'] as String).toLowerCase(): VolcanoDistance(
+              (r['jarak_km'] as num).toDouble(),
+              r['arah'] is String ? r['arah'] as String : '',
+              nama: r['nama'] as String,
+              level: r['level'] is num ? (r['level'] as num).toInt() : null,
+              lat: r['lat'] is num ? (r['lat'] as num).toDouble() : null,
+              lng: r['lng'] is num ? (r['lng'] as num).toDouble() : null,
+            ),
       },
       meta: Meta.fromJson(Map<String, dynamic>.from(json['meta'] as Map)),
     );
