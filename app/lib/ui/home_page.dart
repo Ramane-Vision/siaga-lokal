@@ -664,14 +664,8 @@ class _HomePageState extends State<HomePage> {
         padding: EdgeInsets.only(left: g, right: g - 8),
         child: Row(
           children: [
-            // Logo tidak diubah; alas putih supaya tetap terlihat di latar gelap.
-            Container(
-              width: 34,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-              child: const LogoMark(),
-            ),
+            // Sama dengan ikon di ponsel dan ikon web.
+            const LogoTile(size: 34),
             const SizedBox(width: 10),
             Expanded(
               child: Align(
