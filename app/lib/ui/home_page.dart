@@ -273,7 +273,7 @@ class _HomePageState extends State<HomePage> {
         () {
           final status = <Widget>[
             if (notificationsSupported) const Cell(padding: EdgeInsets.symmetric(vertical: 4), child: NotificationTile()),
-            VolcanoStatusSection(repository: c.repository, store: widget.store),
+            VolcanoStatusSection(repository: c.repository, store: widget.store, place: c.place),
           ];
           final quakes = <Widget>[if (widget.external != null) BmkgSection(repository: widget.external!, now: now)];
           final feed = <Widget>[if (widget.latest != null) _latest(now)];

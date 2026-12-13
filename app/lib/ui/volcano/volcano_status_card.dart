@@ -18,10 +18,14 @@ import '../widgets/source_stamp.dart';
 /// Ringkasan jumlah gunung api per level dan daftar namanya. Angka dan teks status dari MAGMA
 /// ditampilkan apa adanya; aplikasi tidak menilai atau mengurutkan ulang berdasarkan risiko.
 class VolcanoStatusCard extends StatelessWidget {
-  const VolcanoStatusCard({super.key, required this.envelope, required this.now, this.usingCache = false, this.reports});
+  const VolcanoStatusCard({super.key, required this.envelope, required this.now, this.usingCache = false, this.reports, this.distances, this.placeName});
 
   /// Bila ada, nama gunung bisa diketuk untuk membuka laporan hariannya.
   final VolcanoReportSource? reports;
+
+  /// Jarak dan arah dari lokasi pengguna ke tiap gunung (kunci: nama huruf kecil); null bila belum ada.
+  final Map<String, VolcanoDistance>? distances;
+  final String? placeName;
 
   final VolcanoStatusEnvelope envelope;
   final DateTime now;
@@ -70,12 +74,19 @@ class VolcanoStatusCard extends StatelessWidget {
                     childrenPadding: const EdgeInsets.only(bottom: 8),
                     initiallyExpanded: l.level >= 3,
                     title: Text('${l.status}, ${l.jumlah} gunung api', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                    children: [for (final g in l.gunung) _Row(entry: g, level: l.level, onTap: reports == null ? null : () => _showReport(context, reports!, g.name, now))],
+                    children: [for (final g in l.gunung) _Row(entry: g, level: l.level, distance: distances?[g.name.toLowerCase()], onTap: reports == null ? null : () => _showReport(context, reports!, g.name, now))],
                   ),
             ],
           ),
         ),
         const SizedBox(height: 12),
+        if (distances != null && distances!.isNotEmpty) ...[
+          Text(
+            'Jarak garis lurus ke puncak dari ${placeName ?? 'lokasi Anda'}, dihitung aplikasi dari koordinat MAGMA. Bukan jalur atau perintah evakuasi.',
+            style: t.bodySmall?.copyWith(color: kMuted),
+          ),
+          const SizedBox(height: 10),
+        ],
         SourceStamp(meta: envelope.meta, now: now),
       ],
     );
@@ -127,8 +138,9 @@ class _Tile extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.entry, required this.level, this.onTap});
+  const _Row({required this.entry, required this.level, this.distance, this.onTap});
   final VoidCallback? onTap;
+  final VolcanoDistance? distance;
   final VolcanoEntry entry;
   final int level;
 
@@ -154,6 +166,11 @@ class _Row extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(entry.name, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                if (distance != null)
+                  Text(
+                    '${decimalId(distance!.km)} km${distance!.arah.isEmpty ? '' : ' ke arah ${distance!.arah}'}',
+                    style: t.bodySmall?.copyWith(color: kTeal, fontWeight: FontWeight.w700),
+                  ),
                 if (entry.date != null) Text(dateIdFromIso(entry.date), style: t.bodySmall?.copyWith(color: kMuted)),
               ],
             ),

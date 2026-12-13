@@ -1,13 +1,15 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:siaga_lokal/data/local_store.dart';
 import 'package:siaga_lokal/data/mock_repository.dart';
+import 'package:siaga_lokal/data/repository.dart' show VolcanoDistance;
 import 'package:siaga_lokal/main.dart';
 import 'package:siaga_lokal/models/volcano_status.dart';
 import 'package:siaga_lokal/services/location_service.dart';
 import 'package:siaga_lokal/state/risk_controller.dart';
 import 'package:siaga_lokal/ui/volcano/volcano_controller.dart';
+import 'package:siaga_lokal/ui/volcano/volcano_status_card.dart';
 import 'package:siaga_lokal/util/time_format.dart';
 
 class _FakeLocation implements LocationService {
@@ -105,5 +107,24 @@ void main() {
     expect(find.text('Level III (contoh)'), findsWidgets);
     expect(find.text('Gunung contoh A'), findsOneWidget); // level III terbuka secara bawaan
     expect(find.text('Gunung contoh D'), findsNothing); // level I tertutup
+  });
+
+  testWidgets('daftar gunung menampilkan jarak dan arah dari lokasi pengguna', (tester) async {
+    final env = (await tester.runAsync(() => MockRiskRepository(delay: Duration.zero).fetchVolcanoStatus()))!;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: VolcanoStatusCard(
+            envelope: env,
+            now: DateTime.now(),
+            distances: const {'gunung contoh a': VolcanoDistance(34.9, 'timur laut')},
+            placeName: 'Malang',
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('34,9 km ke arah timur laut'), findsOneWidget);
+    expect(find.textContaining('Jarak garis lurus ke puncak dari Malang'), findsOneWidget);
   });
 }
