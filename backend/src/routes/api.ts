@@ -120,6 +120,10 @@ export function registerApiRoutes(
       if (err.retryAfterSec) reply.header("retry-after", String(err.retryAfterSec));
       return reply.code(err.status === 429 ? 429 : 502).send({ error: "Layanan MAGMA tidak tersedia" });
     }
+    // Batas laju: tanpa ini penolakan 429 terkirim sebagai 500 dan tercatat sebagai galat server.
+    if ((err as { statusCode?: number }).statusCode === 429) {
+      return reply.code(429).send({ error: "Terlalu banyak permintaan, coba lagi sebentar" });
+    }
     // Pesan galat internal tidak dikirim ke klien.
     const e = err instanceof Error ? err : new Error("unknown");
     app.log.error({ err: { name: e.name, message: e.message } }, "unhandled");
