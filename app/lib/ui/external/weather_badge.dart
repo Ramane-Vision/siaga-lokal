@@ -103,7 +103,12 @@ class _WeatherBadgeState extends State<WeatherBadge> {
         builder: (context, snap) {
           final hours = snap.data?.data.jam;
           if (widget.compact) {
-            if (hours == null || hours.isEmpty) return const SizedBox.shrink();
+            if (snap.connectionState != ConnectionState.done) {
+              return _chip('Memuat cuaca…', Icons.cloud_outlined, () {});
+            }
+            if (hours == null || hours.isEmpty) {
+              return _chip('Cuaca belum tersedia · ketuk', Icons.cloud_off, () => setState(_load));
+            }
             final now = hours.first;
             final sky = skyFrom(now.kodeCuaca, day: now.siang, rain: now.hujanMm);
             final rainy = (now.hujanMm ?? 0) > 0;
