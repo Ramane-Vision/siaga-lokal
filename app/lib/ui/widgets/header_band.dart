@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
+/// Lebar isi maksimum di layar lebar (tablet, laptop). Pita latar tetap selebar layar.
+const double kContentMax = 760;
+
 /// Kepala teal gelap dengan garis kontur dan siluet gunung. Semua hiasan, tanpa arti data.
 class HeaderBand extends StatelessWidget {
   const HeaderBand({super.key, required this.child});
@@ -19,7 +22,14 @@ class HeaderBand extends StatelessWidget {
             stops: [0, 0.58, 1],
           ),
         ),
-        child: CustomPaint(painter: const _Ridges(), child: child),
+        child: CustomPaint(
+          painter: const _Ridges(),
+          child: Align(
+            alignment: Alignment.topCenter,
+            heightFactor: 1,
+            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: kContentMax), child: child),
+          ),
+        ),
       );
 }
 
@@ -28,7 +38,7 @@ class _Ridges extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height, k = w / 390;
+    final w = size.width, h = size.height, k = math.min(w / 390, 1.8);
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2

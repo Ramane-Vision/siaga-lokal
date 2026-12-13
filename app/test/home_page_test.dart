@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:siaga_lokal/data/external_repository.dart';
@@ -132,6 +133,49 @@ void main() {
       expect(find.textContaining('Bukan kanal peringatan resmi PVMBG'), findsWidgets);
     });
   }
+
+  group('menu mengikuti ukuran dan arah layar', () {
+    Future<void> at(WidgetTester tester, Size size) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pump(tester, const LocationResult.ok(-7.54, 110.45));
+      expect(tester.takeException(), isNull);
+    }
+
+    testWidgets('HP potret: menu bawah, tanpa menu samping', (tester) async {
+      await at(tester, const Size(390, 844));
+      expect(find.byTooltip('Peta (2)'), findsNothing);
+      expect(find.text('Peta'), findsOneWidget);
+    });
+
+    testWidgets('laptop dan tablet landscape: menu samping', (tester) async {
+      for (final size in const [Size(1280, 800), Size(1024, 768)]) {
+        await at(tester, size);
+        expect(find.byTooltip('Peta (2)'), findsOneWidget, reason: '$size');
+      }
+    });
+
+    testWidgets('HP landscape: menu samping dan tanpa overflow', (tester) async {
+      await at(tester, const Size(800, 380));
+      expect(find.byTooltip('Kejadian (3)'), findsOneWidget);
+    });
+
+    testWidgets('tablet potret: menu bawah, isi dibatasi lebarnya', (tester) async {
+      await at(tester, const Size(768, 1024));
+      expect(find.byTooltip('Peta (2)'), findsNothing);
+    });
+
+    testWidgets('angka 1 sampai 4 berpindah tab (pintasan laptop)', (tester) async {
+      await at(tester, const Size(1280, 800));
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
+      await tester.pumpAndSettle();
+      expect(find.text('Kejadian geologi'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
+      await tester.pumpAndSettle();
+      expect(find.text('ZONA DI LOKASI ANDA'), findsOneWidget);
+    });
+  });
 
   testWidgets('tanpa overflow dengan teks 160% dan peta aktif di layar lebar', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
