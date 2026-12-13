@@ -10,6 +10,7 @@ import '../../models/safe_point.dart';
 import '../../state/risk_controller.dart' show LoadStatus;
 import '../../state/safe_points_controller.dart';
 import '../../util/time_format.dart';
+import '../motion/motion.dart';
 import '../theme.dart';
 import '../widgets/source_stamp.dart';
 import '../widgets/ui_kit.dart';
@@ -479,28 +480,78 @@ class _NumberPin extends StatelessWidget {
 }
 
 /// Garis rute di atas peta. Memakai kamera peta, jadi ikut bergeser dan zoom.
-class _RouteLayer extends StatelessWidget {
+/// Garis tergambar dari lokasi pengguna ke titik kumpul, lalu sebuah titik berjalan di atasnya tiga kali.
+/// Animasi berhenti sendiri dan dimatikan bila pengguna meminta gerak dikurangi.
+class _RouteLayer extends StatefulWidget {
   const _RouteLayer({required this.points, required this.dashed});
 
   final List<LatLng> points;
   final bool dashed;
 
   @override
+  State<_RouteLayer> createState() => _RouteLayerState();
+}
+
+class _RouteLayerState extends State<_RouteLayer> with SingleTickerProviderStateMixin {
+  static const _drawSec = 1.4;
+  static const _passSec = 2.4;
+  static const _passes = 3;
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: ((_drawSec + _passSec * _passes) * 1000).round()));
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (reduceMotion(context)) {
+      _c.value = 1;
+    } else {
+      _c.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(_RouteLayer old) {
+    super.didUpdateWidget(old);
+    if (!listEquals(old.points, widget.points) && !reduceMotion(context)) _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final camera = MapCamera.of(context);
+    final offsets = [for (final p in widget.points) camera.latLngToScreenOffset(p)];
     return IgnorePointer(
       child: SizedBox.expand(
-        child: CustomPaint(painter: _RoutePainter([for (final p in points) camera.latLngToScreenOffset(p)], dashed)),
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final total = _drawSec + _passSec * _passes;
+            final t = _c.value * total;
+            final draw = (t / _drawSec).clamp(0.0, 1.0);
+            final done = _c.isCompleted;
+            final pass = t <= _drawSec || done ? null : ((t - _drawSec) % _passSec) / _passSec;
+            return CustomPaint(painter: _RoutePainter(offsets, widget.dashed, draw: Curves.easeInOut.transform(draw), dot: pass == null ? null : Curves.easeInOut.transform(pass)));
+          },
+        ),
       ),
     );
   }
 }
 
 class _RoutePainter extends CustomPainter {
-  _RoutePainter(this.offsets, this.dashed);
+  _RoutePainter(this.offsets, this.dashed, {this.draw = 1, this.dot});
 
   final List<Offset> offsets;
   final bool dashed;
+  final double draw;
+  final double? dot;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -516,19 +567,45 @@ class _RoutePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
+    final metrics = path.computeMetrics().toList();
+    final total = metrics.fold<double>(0, (a, m) => a + m.length);
+    if (total == 0) return;
+    var budget = total * draw;
     if (!dashed) {
-      canvas.drawPath(path, stroke(Colors.white, 9)); // tepi putih agar terbaca di atas peta ramai
-      canvas.drawPath(path, stroke(kBlue, 5));
-      return;
+      final shown = ui.Path();
+      for (final m in metrics) {
+        if (budget <= 0) break;
+        shown.addPath(m.extractPath(0, budget.clamp(0.0, m.length).toDouble()), Offset.zero);
+        budget -= m.length;
+      }
+      canvas.drawPath(shown, stroke(Colors.white, 9)); // tepi putih agar terbaca di atas peta ramai
+      canvas.drawPath(shown, stroke(kBlue, 5));
+    } else {
+      final paint = stroke(kMuted, 3)..strokeCap = StrokeCap.butt;
+      for (final m in metrics) {
+        final end = budget.clamp(0.0, m.length).toDouble();
+        for (double d = 0; d < end; d += 16) {
+          canvas.drawPath(m.extractPath(d, (d + 8).clamp(0.0, end).toDouble()), paint);
+        }
+        budget -= m.length;
+      }
     }
-    final paint = stroke(kMuted, 3)..strokeCap = StrokeCap.butt;
-    for (final m in path.computeMetrics()) {
-      for (double d = 0; d < m.length; d += 16) {
-        canvas.drawPath(m.extractPath(d, (d + 8).clamp(0, m.length)), paint);
+    if (dot != null) {
+      var at = total * dot!;
+      for (final m in metrics) {
+        if (at <= m.length) {
+          final pos = m.getTangentForOffset(at)?.position;
+          if (pos != null) {
+            canvas.drawCircle(pos, 11, Paint()..color = Colors.white);
+            canvas.drawCircle(pos, 7, Paint()..color = dashed ? kMuted : kBlue);
+          }
+          break;
+        }
+        at -= m.length;
       }
     }
   }
 
   @override
-  bool shouldRepaint(_RoutePainter old) => old.dashed != dashed || !listEquals(old.offsets, offsets);
+  bool shouldRepaint(_RoutePainter old) => old.dashed != dashed || old.draw != draw || old.dot != dot || !listEquals(old.offsets, offsets);
 }
