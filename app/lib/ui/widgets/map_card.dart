@@ -16,7 +16,7 @@ import 'civic_components.dart';
 import 'ui_kit.dart';
 
 /// Peta dasar OpenStreetMap (diizinkan panitia sebagai basemap; atribusi OSM wajib, ODbL)
-/// dengan lapisan resmi MAGMA (WMS publik) yang bisa dinyalakan satu per satu.
+/// dengan pilihan lapisan MAGMA dan baseline InaRISK BNPB yang sumbernya dibedakan jelas.
 class MapCard extends StatefulWidget {
   const MapCard({
     super.key,
@@ -80,6 +80,15 @@ class _ProbeTileProvider extends NetworkTileProvider {
     final image = super.getImageWithCancelLoadingSupport(coordinates, options, cancelLoading);
     image.resolve(ImageConfiguration.empty).addListener(ImageStreamListener((_, _) => onLoaded(), onError: (_, _) {}));
     return image;
+  }
+
+  @override
+  String getTileUrl(TileCoordinates coordinates, TileLayer options) {
+    final service = options.additionalOptions['inariskService'];
+    if (service != null) {
+      return inaRiskTileUrl(service, coordinates.z, coordinates.x, coordinates.y, tileSize: options.tileDimension);
+    }
+    return super.getTileUrl(coordinates, options);
   }
 }
 
@@ -175,17 +184,27 @@ class _MapCardState extends State<MapCard> {
                         ),
                         if (layer != null)
                           Opacity(
-                            opacity: 0.75,
-                            child: TileLayer(
-                              key: ValueKey(layer.wmsName),
-                              tileProvider: _probe,
-                              wmsOptions: WMSTileLayerOptions(baseUrl: '$kWmsDirectUrl?', layers: [layer.wmsName]),
-                              userAgentPackageName: 'id.siagalokal.siaga_lokal',
-                              // Satu permintaan per ubin; hindari ubin cadangan agar tidak menambah beban ke server MAGMA.
-                              keepBuffer: 0,
-                              panBuffer: 0,
-                              errorTileCallback: (_, _, _) => _tileFailed(),
-                            ),
+                            opacity: layer.isInaRisk ? 0.48 : 0.75,
+                            child: layer.isInaRisk
+                                ? TileLayer(
+                                    key: ValueKey(layer.id),
+                                    tileProvider: _probe,
+                                    urlTemplate: 'https://gis.bnpb.go.id/server/rest/services/inarisk/{service}/ImageServer/exportImage',
+                                    additionalOptions: {'inariskService': layer.inariskService!},
+                                    userAgentPackageName: 'id.siagalokal.siaga_lokal',
+                                    keepBuffer: 0,
+                                    panBuffer: 0,
+                                    errorTileCallback: (_, _, _) => _tileFailed(),
+                                  )
+                                : TileLayer(
+                                    key: ValueKey(layer.wmsName),
+                                    tileProvider: _probe,
+                                    wmsOptions: WMSTileLayerOptions(baseUrl: '$kWmsDirectUrl?', layers: [layer.wmsName]),
+                                    userAgentPackageName: 'id.siagalokal.siaga_lokal',
+                                    keepBuffer: 0,
+                                    panBuffer: 0,
+                                    errorTileCallback: (_, _, _) => _tileFailed(),
+                                  ),
                           ),
                         // Digambar sendiri: CircleLayer flutter_map 8.3 melempar 'Infinite loop' saat dilukis di web.
                         _ZoneCircles(zones: widget.zones),
@@ -402,9 +421,12 @@ class _MapCardState extends State<MapCard> {
                 icon: Icon(_legendHidden ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 18),
                 label: Text(_legendHidden ? 'Tampilkan legenda' : 'Sembunyikan legenda'),
               ),
-              if (_layerFailed) Text('Lapisan belum dapat dimuat dari server MAGMA. Peta dasar tetap tampil. Coba lagi nanti atau dari jaringan lain.', style: small?.copyWith(color: kAlert)),
+              if (_layerFailed) Text('Lapisan belum dapat dimuat dari server ${layer.isInaRisk ? 'InaRISK BNPB' : 'MAGMA'}. Peta dasar tetap tampil.', style: small?.copyWith(color: kAlert)),
               if (!_legendHidden) ...[
-                Image.network(
+                if (layer.isInaRisk)
+                  Text('Raster indeks bahaya InaRISK BNPB; bukan zona operasional atau peringatan real-time.', style: small)
+                else
+                  Image.network(
                     layer.legendUrl,
                     errorBuilder: (context, error, stack) => Text('Legenda tidak dapat dimuat saat ini.', style: small),
                     loadingBuilder: (_, child, p) => p == null
@@ -417,7 +439,12 @@ class _MapCardState extends State<MapCard> {
                   ),
                 const SizedBox(height: 6),
               ],
-              Text('Sumber: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.', style: small),
+              Text(
+                layer.isInaRisk
+                    ? 'Sumber: InaRISK, BNPB. Indeks bahaya dasar; bukan data operasional atau peringatan real-time.'
+                    : 'Sumber: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.',
+                style: small,
+              ),
             ],
           ),
         ),
@@ -525,13 +552,28 @@ class _MapCardState extends State<MapCard> {
                       const Eyebrow('Lapisan peta', color: kTeal),
                       const SizedBox(height: 6),
                       Text(
-                        'Lapisan resmi MAGMA Indonesia, PVMBG.',
+                        'Pilih lapisan MAGMA atau baseline risiko InaRISK BNPB.',
                         style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: kMuted),
                       ),
                     ],
                   ),
                 ),
                 option(null, 'Tanpa lapisan', 'Hanya peta dasar OpenStreetMap.'),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(g, 18, g, 8),
+                  child: Text(
+                    'Alternatif InaRISK BNPB · indeks bahaya dasar, bukan peringatan langsung.',
+                    style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: kTeal, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                for (final l in kInaRiskLayers) option(l, l.label, l.about),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(g, 18, g, 8),
+                  child: Text(
+                    'Lapisan operasional MAGMA Indonesia, PVMBG.',
+                    style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: kTeal, fontWeight: FontWeight.w700),
+                  ),
+                ),
                 for (final l in _layers) option(l, l.label, l.about),
               ],
             ),
@@ -556,23 +598,25 @@ class _MapCardState extends State<MapCard> {
           Text(layer.about, style: small),
           const SizedBox(height: 8),
           Text(
-            'Sumber: MAGMA Indonesia, PVMBG'
-            '${loaded == null ? '' : ' (${absoluteTime(loaded)})'}.\n'
-            'Bukan kanal peringatan resmi PVMBG.',
+            layer.isInaRisk
+                ? 'Sumber: InaRISK, BNPB${loaded == null ? '' : ' (${absoluteTime(loaded)})'}. Indeks bahaya dasar, bukan peringatan real-time.'
+                : 'Sumber: MAGMA Indonesia, PVMBG${loaded == null ? '' : ' (${absoluteTime(loaded)})'}. Bukan kanal peringatan resmi PVMBG.',
             style: small,
           ),
           const SizedBox(height: 4),
-          TextButton.icon(
-            onPressed: () => setState(() => _showLegend = !_showLegend),
-            icon: Icon(_showLegend ? LucideIcons.chevronUp : LucideIcons.chevronDown),
-            label: Text(_showLegend ? 'Sembunyikan legenda' : 'Lihat legenda'),
-          ),
-          if (_showLegend)
-            Image.network(
-              layer.legendUrl,
-              errorBuilder: (context, error, stack) => Text('Legenda tidak dapat dimuat saat ini.', style: small),
-              loadingBuilder: (_, child, p) => p == null ? child : const LinearProgressIndicator(),
+          if (!layer.isInaRisk) ...[
+            TextButton.icon(
+              onPressed: () => setState(() => _showLegend = !_showLegend),
+              icon: Icon(_showLegend ? LucideIcons.chevronUp : LucideIcons.chevronDown),
+              label: Text(_showLegend ? 'Sembunyikan legenda' : 'Lihat legenda'),
             ),
+            if (_showLegend)
+              Image.network(
+                layer.legendUrl,
+                errorBuilder: (context, error, stack) => Text('Legenda tidak dapat dimuat saat ini.', style: small),
+                loadingBuilder: (_, child, p) => p == null ? child : const LinearProgressIndicator(),
+              ),
+          ],
         ],
       ),
     );

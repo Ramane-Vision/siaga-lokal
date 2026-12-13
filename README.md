@@ -19,7 +19,7 @@ Live instance: https://siagalokal.dev (web build, HTTPS). The earlier address ht
 ## What it does
 
 - **Hazard zones at a point.** From GPS, up to three saved places, or a manual pick. MAGMA's zone text and level are shown as returned, without reinterpretation. A hazard type is marked "recorded" only when MAGMA returns a zone of that type for the point. A point with no zone says plainly that this is not a guarantee of safety.
-- **Map.** Topographic base map, your position, volcanoes at level II and above, and a danger circle per volcano. The circle radius is the farthest distance named in MAGMA's recommendation text, so it is a simplification: real hazards can follow rivers and sectors, and being outside the circle does not mean being safe.
+- **Map.** Topographic base map, your position, volcanoes at level II and above, and a danger circle per volcano. The circle radius is the farthest distance named in MAGMA's recommendation text, so it is a simplification: real hazards can follow rivers and sectors, and being outside the circle does not mean being safe. Optional InaRISK BNPB hazard-index rasters are labeled separately as baseline data, not live warnings or MAGMA zones.
 - **Assembly points with walking routes.** Points come from OpenStreetMap, routes from OSRM, and each point is checked against MAGMA's zones. Coverage of OpenStreetMap in Indonesia is uneven and some points are ordinary shelters, so this list is not an evacuation recommendation.
 - **Latest events.** Newest eruption (with photo), VONA, earthquake and ground movement reports from MAGMA, a daily activity report per volcano, and earthquakes from BMKG. Every item carries its source and the age of the data. Volcano status is shown per level.
 - **Weather.** Rain and wind at the location from Open-Meteo, labelled as a model forecast, not a warning.
@@ -157,7 +157,7 @@ scripts/    build-web.sh
 - The danger circle is a simplification of the recommendation text, not an official zone.
 - Assembly points from OpenStreetMap can be missing or unnamed, and are not an evacuation recommendation.
 - The region name from MAGMA can differ from the city you picked. The screen states where each name comes from.
-- Official MAGMA map layers (WMS) are requested through `/api/map-layer/wms` so web and Android use the same path and browser CORS does not block direct requests. The backend only forwards known layer names and caches successful PNGs. If MAGMA blocks or times out requests from the server, the layer is unavailable until the upstream service responds.
+- Official MAGMA map layers (WMS) are requested through `/api/map-layer/wms` so web and Android use the same path and browser CORS does not block direct requests. The backend only forwards known layer names and caches successful PNGs. If MAGMA blocks or times out requests from the server, choose the separately labeled InaRISK BNPB baseline layers; these are hazard indices, not operational zones or warnings.
 - Notifications do not replace official alerts. The danger circle alert only works while the app is open.
 - The MAGMA credential issued to the team expires around 13 to 14 Dec 2026. After that, data from the server may be cached and labelled "old data".
 - Not built: per-region offline maps, and danger circle alerts while the app is closed (they need "always" location permission).
@@ -169,6 +169,7 @@ Where to find the documentation, component list, vulnerability scan results, AI 
 ## Data sources and attribution
 
 - Hazard data: MAGMA Indonesia, PVMBG.
+- Optional baseline hazard-index rasters: InaRISK BNPB ArcGIS ImageServer. These are not current alerts or MAGMA evacuation recommendations.
 - Extra earthquakes: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika).
 - Rain and wind forecasts: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0, free for non-commercial use).
 - Map and assembly points: © OpenStreetMap contributors (ODbL). Topographic map: OpenTopoMap (CC-BY-SA), SRTM data. Walking routes: OSRM.

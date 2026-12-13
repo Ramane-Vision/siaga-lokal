@@ -97,3 +97,8 @@ jobs:
             echo "$p -> $code"
             [ "$code" = 200 ] || { echo "::error::Gagal memeriksa $p. Cadangan ada di server (~/cadangan-siaga-*.tar.gz)."; exit 1; }
           done
+          map_code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "$APP_URL/api/map-layer/wms" || true)
+          echo "/api/map-layer/wms route -> $map_code (400 expected without WMS parameters)"
+          [ "$map_code" = 400 ] || { echo "::error::Route proxy lapisan peta tidak aktif setelah deploy."; exit 1; }
+          curl -fsS -m 30 -o /tmp/siaga-main.dart.js "$APP_URL/main.dart.js"
+          grep -q 'INDEKS_BAHAYA_GUNUNGAPI' /tmp/siaga-main.dart.js || { echo "::error::Bundel web tidak berisi lapisan InaRISK terbaru."; exit 1; }
