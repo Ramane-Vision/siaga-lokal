@@ -1,3 +1,4 @@
+import 'widgets/glossary_panel.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -264,6 +265,7 @@ class _HomePageState extends State<HomePage> {
           WeatherSection(repository: widget.external!, lat: p.lat, lng: p.lng, now: now),
         if (ready && p != null && widget.external != null)
           GeofenceSection(repository: widget.external!, lat: p.lat, lng: p.lng, followGps: p.name == 'Lokasi saya', now: now),
+        const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: GlossaryPanel()),
       ],
       // Peta
       [
