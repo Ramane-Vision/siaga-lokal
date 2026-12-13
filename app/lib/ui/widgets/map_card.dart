@@ -438,7 +438,22 @@ class _MapCardState extends State<MapCard> {
                 ]),
               if (!_legendHidden) ...[
                 if (layer.isInaRisk)
-                  Text('Raster indeks bahaya InaRISK BNPB; bukan zona operasional atau peringatan real-time.', style: small)
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final e in const [
+                      (Color(0xFF00AA00), 'Indeks rendah (0 sampai 0,33)'),
+                      (Color(0xFFFFD700), 'Indeks sedang (0,33 sampai 0,67)'),
+                      (Color(0xFFD70000), 'Indeks tinggi (0,67 sampai 1)'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(children: [
+                          Container(width: 16, height: 16, color: e.$1),
+                          const SizedBox(width: 8),
+                          Flexible(child: Text(e.$2, style: small)),
+                        ]),
+                      ),
+                    Text('Warna dibuat Siaga Lokal dengan membagi indeks mentah BNPB menjadi tiga bagian sama rata. Bukan klasifikasi resmi, zona operasional, atau peringatan real-time.', style: small),
+                  ])
                 else if (!_tileLoaded)
                   Text(_layerFailed ? 'Legenda disembunyikan karena lapisan belum tampil di peta.' : 'Menunggu lapisan tampil di peta…', style: small)
                 else
