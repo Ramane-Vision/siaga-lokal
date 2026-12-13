@@ -28,6 +28,7 @@ class MapLayerDef {
     this.wmsName = '',
     this.source = MapLayerSource.magma,
     this.inariskService,
+    this.legendNote,
   });
 
   final String id;
@@ -38,6 +39,9 @@ class MapLayerDef {
   final String about;
   final MapLayerSource source;
   final String? inariskService;
+
+  /// Penjelasan kami untuk legenda MAGMA yang kodenya sulit dibaca. Legenda aslinya tidak diubah.
+  final String? legendNote;
 
   bool get isInaRisk => source == MapLayerSource.inarisk;
 
@@ -57,12 +61,14 @@ const List<MapLayerDef> kStaticLayers = [
     label: 'Rawan gunung api',
     wmsName: 'pmbgi:KRB_GA_2023_KSP',
     about: 'Area di sekitar gunung api yang berpotensi terdampak letusan. Dibagi tiga tingkat kawasan.',
+    legendNote: 'Kode pada legenda (0601 sampai 0603, 0701 sampai 0703) adalah kelas dari data MAGMA, ditampilkan apa adanya.',
   ),
   MapLayerDef(
     id: 'zona_rekomendasi',
     label: 'Zona rekomendasi gunung api',
     wmsName: 'pmbgi:ga_rek',
     about: 'Zona rekomendasi dari MAGMA di sekitar gunung api, berupa wilayah yang diminta dikosongkan atau dijauhi.',
+    legendNote: 'Legenda dari server MAGMA berupa simbol umum. Di peta, zona rekomendasi tampak sebagai area abu-abu di sekitar gunung.',
   ),
   MapLayerDef(
     id: 'krb_gempa',

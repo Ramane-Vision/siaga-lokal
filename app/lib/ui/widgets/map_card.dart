@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../config.dart';
 import '../../data/map_layers.dart';
 import '../../data/repository.dart';
 import '../../models/geofence.dart';
@@ -98,6 +99,10 @@ class _ProbeTileProvider extends NetworkTileProvider {
     final service = options.additionalOptions['inariskService'];
     if (service != null && inaRiskProxyTileUrl(service, coordinates.z, coordinates.x, coordinates.y) != null) {
       return inaRiskTileUrl(service, coordinates.z, coordinates.x, coordinates.y, tileSize: options.tileDimension);
+    }
+    final wms = options.wmsOptions;
+    if (!kIsWeb && wms != null && kApiBase.isNotEmpty) {
+      return WMSTileLayerOptions(baseUrl: '$kWmsDirectUrl?', layers: wms.layers).getUrl(coordinates, options.tileDimension, options.resolvedRetinaMode != RetinaMode.disabled);
     }
     return super.getTileFallbackUrl(coordinates, options);
   }
@@ -213,7 +218,7 @@ class _MapCardState extends State<MapCard> {
                                     tileProvider: _probe,
                                     // MAGMA's WMS rejects browser-origin requests. On web, fetch through
                                     // our same-origin backend proxy; native apps can reach MAGMA directly.
-                                    wmsOptions: WMSTileLayerOptions(baseUrl: '${kIsWeb ? kWmsBaseUrl : kWmsDirectUrl}?', layers: [layer.wmsName]),
+                                    wmsOptions: WMSTileLayerOptions(baseUrl: '${kApiBase.isEmpty ? kWmsDirectUrl : kWmsBaseUrl}?', layers: [layer.wmsName]),
                                     userAgentPackageName: 'id.siagalokal.siaga_lokal',
                                     keepBuffer: 0,
                                     panBuffer: 0,
@@ -494,6 +499,10 @@ class _MapCardState extends State<MapCard> {
                           ]),
                   ),
                 const SizedBox(height: 6),
+              ],
+              if (!layer.isInaRisk && _tileLoaded) ...[
+                if (layer.legendNote != null) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(layer.legendNote!, style: small)),
+                Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('Bila peta tidak berwarna di lokasi ini, berarti tidak ada data zona di area tersebut.', style: small)),
               ],
               Text(
                 layer.isInaRisk
