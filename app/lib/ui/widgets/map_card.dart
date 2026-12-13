@@ -366,11 +366,20 @@ class _MapCardState extends State<MapCard> {
               ),
               if (_layerFailed) Text('Lapisan belum dapat dimuat dari server MAGMA. Peta dasar tetap tampil. Coba lagi nanti atau dari jaringan lain.', style: small?.copyWith(color: kAlert)),
               if (!_legendHidden) ...[
-                Image.network(
-                  layer.legendUrl,
-                  errorBuilder: (context, error, stack) => Text('Legenda tidak dapat dimuat saat ini.', style: small),
-                  loadingBuilder: (_, child, p) => p == null ? child : const LinearProgressIndicator(),
-                ),
+                if (_layerFailed)
+                  Text('Legenda ikut belum dapat dimuat karena server MAGMA tidak menjawab.', style: small)
+                else
+                  Image.network(
+                    layer.legendUrl,
+                    errorBuilder: (context, error, stack) => Text('Legenda tidak dapat dimuat saat ini.', style: small),
+                    loadingBuilder: (_, child, p) => p == null
+                        ? child
+                        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('Memuat legenda dari MAGMA…', style: small),
+                            const SizedBox(height: 6),
+                            const LinearProgressIndicator(),
+                          ]),
+                  ),
                 const SizedBox(height: 6),
               ],
               Text('Sumber: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG.', style: small),
