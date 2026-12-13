@@ -161,16 +161,17 @@ void main() {
       expect(find.byTooltip('Kejadian (3)'), findsOneWidget);
     });
 
-    testWidgets('layar sangat lebar: dua kolom di Beranda dan Kejadian tanpa overflow', (tester) async {
-      for (final size in const [Size(1440, 900), Size(1920, 1080), Size(1180, 800), Size(1179, 800)]) {
+    for (final size in const [Size(1440, 900), Size(1920, 1080), Size(1180, 800), Size(1179, 800)]) {
+      testWidgets('layar $size: Beranda dan Kejadian tanpa overflow', (tester) async {
         await at(tester, size);
-        expect(find.text('ZONA DI LOKASI ANDA'), findsOneWidget, reason: '$size');
+        expect(find.text('ZONA DI LOKASI ANDA'), findsOneWidget);
         await tester.tap(find.byTooltip('Kejadian (3)'));
         await tester.pump(const Duration(seconds: 1));
-        expect(tester.takeException(), isNull, reason: '$size');
-        expect(find.text('Kejadian geologi'), findsOneWidget, reason: '$size');
-      }
-    });
+        await tester.pump(const Duration(seconds: 1)); // timer tiruan repositori selesai
+        expect(tester.takeException(), isNull);
+        expect(find.text('Kejadian geologi'), findsOneWidget);
+      });
+    }
 
     testWidgets('tablet potret: menu bawah, isi dibatasi lebarnya', (tester) async {
       await at(tester, const Size(768, 1024));
