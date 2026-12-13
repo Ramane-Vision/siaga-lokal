@@ -176,6 +176,18 @@ Where to find the documentation, component list, vulnerability scan results, AI 
 - Fonts Inter and Plus Jakarta Sans: SIL Open Font License 1.1, licenses in `app/assets/fonts/`.
 - Third-party components and their licenses: [`docs/komponen.md`](docs/komponen.md).
 
+## Team
+
+Team "ceo antropic", three computer engineering students.
+
+| Member | GitHub | Main areas |
+|---|---|---|
+| Muchammad Noor Arifin | [arilix](https://github.com/arilix) | CI/CD, safe-points service (C#), backend extras |
+| Mohammad Khirz El Jausyan | [jausyan](https://github.com/jausyan) | App theme, home page, map layers, UI kit |
+| Achmad Naufal Fatkhi | [Ramane-Vision](https://github.com/Ramane-Vision) | MAGMA backend, app features, deployment, documentation |
+
+AI tooling used is listed in `docs/penggunaan-ai.md`.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
