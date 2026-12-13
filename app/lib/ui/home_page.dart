@@ -314,9 +314,11 @@ class _HomePageState extends State<HomePage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _topBar(false, full: true),
+            _topBar(useRail, full: true),
             Expanded(
-              child: MapScreen(
+              child: _MapEdge(
+                show: useRail,
+                child: MapScreen(
                 lat: p.lat,
                 lng: p.lng,
                 placeName: p.name,
@@ -326,6 +328,7 @@ class _HomePageState extends State<HomePage> {
                 store: widget.store,
                 clock: widget.clock,
                 onOpenSiaga: () => setState(() => _tab = 3),
+              ),
               ),
             ),
           ],
@@ -656,6 +659,25 @@ class _HomePageState extends State<HomePage> {
         ),
       );
 
+  /// Kepala tab Peta di layar lebar: nama aplikasi, lalu judul halaman, supaya pitanya tidak kosong.
+  Widget _mapTitle() => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: Text(kAppName, maxLines: 1, overflow: TextOverflow.ellipsis, style: headlineStyle(22, color: Colors.white))),
+          Container(width: 1, height: 28, margin: const EdgeInsets.symmetric(horizontal: 18), color: Colors.white.withValues(alpha: 0.28)),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Peta bahaya', maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle(16, color: Colors.white, weight: FontWeight.w700)),
+                Text('Gempa, gunung api, dan gerakan tanah', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.82))),
+              ],
+            ),
+          ),
+        ],
+      );
+
   Widget _topBar(bool wide, {String? title, bool band = true, bool full = false}) {
     final g = gutterFor(MediaQuery.sizeOf(context).width);
     final place = c.place;
@@ -686,7 +708,7 @@ class _HomePageState extends State<HomePage> {
                 alignment: Alignment.centerLeft,
                 child: Semantics(
                   header: true,
-                  child: Text(
+                  child: wide && full && MediaQuery.sizeOf(context).width >= 1000 ? _mapTitle() : Text(
                     kAppName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1061,4 +1083,34 @@ class _SideRail extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Bayangan halus di tepi atas peta supaya kepala halaman menyatu dengan peta, bukan terpotong garis keras.
+class _MapEdge extends StatelessWidget {
+  const _MapEdge({required this.show, required this.child});
+
+  final bool show;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => !show
+      ? child
+      : Stack(
+          children: [
+            Positioned.fill(child: child),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 18,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kDeep.withValues(alpha: 0.34), kDeep.withValues(alpha: 0)]),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
 }

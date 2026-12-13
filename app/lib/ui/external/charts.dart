@@ -158,6 +158,7 @@ class _GeserMendatarState extends State<GeserMendatar> {
           thickness: 5,
           radius: const Radius.circular(99),
           thumbColor: kTeal.withAlpha(0x99),
+          padding: EdgeInsets.zero, // bawaannya ikut tinggi menu bawah sehingga batang menimpa lingkaran
           child: SingleChildScrollView(
             controller: _scroll,
             scrollDirection: Axis.horizontal,
