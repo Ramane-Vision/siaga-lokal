@@ -76,6 +76,12 @@ The app bundles a snapshot of real server responses (`app/assets/snapshot/snapsh
 - Map tiles (OpenStreetMap, MAGMA, InaRISK) are not archived.
 - Refresh it with `node scripts/capture-snapshot.mjs [base-url]` (Node 20+), then commit the changed JSON.
 
+### Saved MAGMA map tiles
+
+The backend also keeps every MAGMA map tile it fetches on disk (`backend/.cache/magma-tiles`, the same volume as the token cache). A tile younger than one hour is served without contacting MAGMA. If MAGMA stops answering, the saved tile is still served, with `x-cache: stale` and `x-siaga-fetched-at`, and the map legend says "Lapisan tersimpan, diambil ..." with the capture time, so a saved layer is never presented as current. After one failed request the server is not asked again for 30 seconds.
+
+To prepare a demo while MAGMA still answers, run `node scripts/warm-map-tiles.mjs` once (about 120 tiles around Merapi, Malang and Magelang, at least 3 seconds apart, and it stops at the first failure). Do not run it repeatedly or while MAGMA is rejecting requests.
+
 ## Architecture
 
 ```
