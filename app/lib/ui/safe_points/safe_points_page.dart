@@ -12,6 +12,7 @@ import '../../state/safe_points_controller.dart';
 import '../../util/time_format.dart';
 import '../motion/motion.dart';
 import '../theme.dart';
+import '../widgets/expandable_text.dart';
 import '../widgets/source_stamp.dart';
 import '../widgets/ui_kit.dart';
 import 'safe_points_format.dart';
@@ -172,13 +173,23 @@ class _SafePointsPageState extends State<SafePointsPage> {
       if (c.usingCache) _offlineNote(context, g, stamp.meta.fetchedAt),
       if (c.refreshing) _message(g, 'Memperbarui titik kumpul…'),
       if (wide)
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (widget.showMap) Expanded(flex: 6, child: SizedBox(height: 640, child: map)),
-            Expanded(flex: 5, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: list)),
-          ],
-        )
+        // Peta besar dan daftar sama tinggi; daftar bergulir sendiri agar peta tetap terlihat bersamanya.
+        Builder(builder: (context) {
+          final h = (MediaQuery.sizeOf(context).height - 120).clamp(640.0, 1000.0);
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (widget.showMap) Expanded(flex: 7, child: SizedBox(height: h, child: map)),
+              Expanded(
+                flex: 5,
+                child: SizedBox(
+                  height: h,
+                  child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: list)),
+                ),
+              ),
+            ],
+          );
+        })
       else ...[
         if (widget.showMap) SizedBox(height: 340, child: map),
         ...list,
@@ -387,7 +398,7 @@ class _SafePointsPageState extends State<SafePointsPage> {
                 Container(
                   decoration: BoxDecoration(border: Border(left: BorderSide(color: hasZone ? kAlert : kLine, width: 3))),
                   padding: const EdgeInsets.only(left: 14),
-                  child: Text(zoneNote, style: body),
+                  child: ExpandableText(zoneNote, style: body, maxLines: 2),
                 ),
                 const SizedBox(height: 6),
                 ArrowLink('Buka navigasi', onTap: () => widget.opener(directionsUri(origin.latitude, origin.longitude, p))),
