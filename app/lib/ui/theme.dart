@@ -34,9 +34,9 @@ TextStyle headlineStyle(double size, {Color color = kInk}) {
   return TextStyle(
     fontFamily: kDisplayFont,
     fontSize: s,
-    fontWeight: FontWeight.w600,
-    fontVariations: const [FontVariation('wght', 600)],
-    letterSpacing: -s * 0.02,
+    fontWeight: FontWeight.w700,
+    fontVariations: const [FontVariation('wght', 760)],
+    letterSpacing: -s * 0.03,
     height: 1.15,
     color: color,
   );

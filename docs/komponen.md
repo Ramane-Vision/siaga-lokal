@@ -45,7 +45,7 @@ Lisensi dibaca dari berkas LICENSE tiap paket di cache pub, 13 Des 2026. Daftar 
 
 | Paket | Versi | Lisensi | Dipakai untuk |
 |---|---|---|---|
-| qr_flutter | 4.1.0 | BSD-3-Clause | Kode QR `geo:` di Kartu Siaga Desa |
+| qr_flutter | 4.1.0 | BSD-3-Clause | Kode QR `geo:` di Kartu Siaga Warga |
 | share_plus | 13.3.1 | BSD-3-Clause (teks LICENSE paket) | Bagikan ringkasan kartu |
 | printing | 5.14.3 | Apache-2.0 | Cetak atau simpan PDF kartu |
 | pdf | 3.12.0 | Apache-2.0 | Membuat PDF kartu |
