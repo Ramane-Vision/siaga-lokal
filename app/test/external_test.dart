@@ -31,4 +31,19 @@ void main() {
     expect(w.jam.single.anginKmh, isNull);
     expect(BmkgQuakes.fromJson({'terbaru': null, 'dirasakan': []}).terbaru, isNull);
   });
+
+  test('peta memakai titik koordinat BMKG, membuang duplikat, dan hanya menandai potensi tsunami yang dinyatakan', () {
+    final quakes = BmkgQuakes.fromJson({
+      'terbaru': {'waktu': '2026-12-12T10:00:00Z', 'lat': -7.5, 'lng': 112.3, 'magnitude': '5.1', 'potensi': 'Tidak berpotensi tsunami'},
+      'signifikan': [
+        {'waktu': '2026-12-12T10:00:00Z', 'lat': -7.5, 'lng': 112.3, 'magnitude': '5.1', 'potensi': 'Tidak berpotensi tsunami'},
+        {'waktu': '2026-12-11T10:00:00Z', 'lat': -6.0, 'lng': 130.0, 'magnitude': '6.2', 'potensi': 'Berpotensi tsunami'},
+        {'waktu': '2026-12-10T10:00:00Z', 'lat': 52.5, 'lng': 160.0, 'magnitude': '8.7', 'potensi': 'Berpotensi tsunami'},
+      ],
+      'dirasakan': [],
+    });
+    expect(quakes.mapEvents, hasLength(2));
+    expect(quakes.mapEvents.first.hasTsunamiPotential, isFalse);
+    expect(quakes.mapEvents.last.hasTsunamiPotential, isTrue);
+  });
 }

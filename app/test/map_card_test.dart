@@ -55,7 +55,7 @@ void main() {
     await _pump(tester);
     await _openSheet(tester);
     expect(find.text('LAPISAN PETA'), findsOneWidget);
-    expect(find.textContaining('Pilih lapisan MAGMA atau baseline risiko InaRISK BNPB'), findsOneWidget);
+    expect(find.textContaining('Gempa BMKG tampil sebagai penanda'), findsOneWidget);
     expect(find.textContaining('Lapisan operasional MAGMA Indonesia, PVMBG'), findsOneWidget);
     for (final l in kStaticLayers) {
       expect(find.text(l.label), findsOneWidget, reason: l.id);
@@ -71,8 +71,8 @@ void main() {
   testWidgets('memilih lapisan menampilkan sumber, waktu muat, bukan kanal resmi, dan legenda', (tester) async {
     await _pump(tester);
     await _openSheet(tester);
-    await _tapSheetOption(tester, find.text('Rawan gempa bumi').last);
-    expect(find.text('Rawan gempa bumi'), findsWidgets);
+    await _tapSheetOption(tester, find.text('Rawan gunung api').last);
+    expect(find.text('Rawan gunung api'), findsWidgets);
     expect(find.textContaining('Sumber: MAGMA Indonesia, PVMBG'), findsOneWidget);
     expect(find.textContaining('Bukan kanal peringatan resmi PVMBG'), findsWidgets);
     expect(find.text('Lihat legenda'), findsOneWidget);
@@ -110,7 +110,7 @@ void main() {
   testWidgets('memilih Tanpa lapisan menghapus lapisan dan keterangannya', (tester) async {
     await _pump(tester);
     await _openSheet(tester);
-    await _tapSheetOption(tester, find.text('Rawan tsunami').last);
+    await _tapSheetOption(tester, find.text('Zona rekomendasi gunung api').last);
     expect(find.textContaining('Sumber: MAGMA Indonesia, PVMBG'), findsOneWidget);
 
     await _openSheet(tester);
@@ -122,7 +122,7 @@ void main() {
   testWidgets('menutup lembar tanpa memilih tidak mengubah lapisan', (tester) async {
     await _pump(tester);
     await _openSheet(tester);
-    await _tapSheetOption(tester, find.text('Rawan tsunami').last);
+    await _tapSheetOption(tester, find.text('Zona rekomendasi gunung api').last);
     await _openSheet(tester);
     await tester.tapAt(const Offset(200, 40)); // area gelap di luar lembar
     await tester.pumpAndSettle();

@@ -32,6 +32,8 @@ class MapCard extends StatefulWidget {
     this.fill = false,
     this.showLayers = kShowMagmaLayers,
     this.controller,
+    this.initialCenter,
+    this.initialZoom = 11,
     this.markers = const [],
     this.onZoneTap,
   });
@@ -44,6 +46,10 @@ class MapCard extends StatefulWidget {
 
   /// Untuk menggerakkan peta dari luar.
   final MapController? controller;
+
+  /// Pusat kamera awal, misalnya tampilan nasional untuk marker kejadian.
+  final LatLng? initialCenter;
+  final double initialZoom;
 
   /// Penanda tambahan, mis. titik kumpul.
   final List<Marker> markers;
@@ -195,8 +201,8 @@ class _MapCardState extends State<MapCard> {
                       key: ValueKey('${widget.lat},${widget.lng}'),
                       mapController: _mapController,
                       options: MapOptions(
-                        initialCenter: point,
-                        initialZoom: 11,
+                        initialCenter: widget.initialCenter ?? point,
+                        initialZoom: widget.initialZoom,
                         // Warna netral bila ubin belum termuat atau sedang offline.
                         backgroundColor: const Color(0xFFEFECE6),
                         interactionOptions: InteractionOptions(
@@ -634,7 +640,7 @@ class _MapCardState extends State<MapCard> {
                       const Eyebrow('Lapisan peta', color: kTeal),
                       const SizedBox(height: 6),
                       Text(
-                        'Pilih lapisan MAGMA atau baseline risiko InaRISK BNPB.',
+                        'Gempa BMKG tampil sebagai penanda. Pilih lapisan referensi gunung api atau gerakan tanah.',
                         style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: kMuted),
                       ),
                     ],
