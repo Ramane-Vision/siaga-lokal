@@ -35,20 +35,26 @@ class BmkgSection extends StatelessWidget {
         ),
       );
 
+  /// Judul satu baris selalu terlihat; rincian dilipat dan tampil utuh saat dibuka.
   Widget _quake(BuildContext context, String kind, BmkgQuake q) {
     final t = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('$kind · M ${q.magnitude ?? '-'} · kedalaman ${q.kedalaman ?? '-'}',
-              style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-          if (q.wilayah != null) Text(q.wilayah!, style: t.bodyMedium),
-          Text('${q.tanggal ?? ''} ${q.jam ?? ''}'.trim(), style: t.bodySmall?.copyWith(color: kMuted)),
-          if (q.potensi != null) Text(q.potensi!, style: t.bodySmall),
-          if (q.dirasakan != null) Text('Dirasakan: ${q.dirasakan}', style: t.bodySmall),
-        ],
+    final detail = [
+      if (q.wilayah != null) Text(q.wilayah!, style: t.bodyMedium),
+      if (q.potensi != null) Text(q.potensi!, style: t.bodySmall),
+      if (q.dirasakan != null) Text('Dirasakan: ${q.dirasakan}', style: t.bodySmall),
+    ];
+    final when = '${q.tanggal ?? ''} ${q.jam ?? ''}'.trim();
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: kLine),
+      child: ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(bottom: 10),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        initiallyExpanded: kind == 'Terbaru',
+        title: Text('$kind · M ${q.magnitude ?? '-'} · kedalaman ${q.kedalaman ?? '-'}',
+            style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+        subtitle: when.isEmpty ? null : Text(when, style: t.bodySmall?.copyWith(color: kMuted)),
+        children: [for (final d in detail) Padding(padding: const EdgeInsets.only(bottom: 4), child: d)],
       ),
     );
   }

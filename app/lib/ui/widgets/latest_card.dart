@@ -240,11 +240,22 @@ class _StoryCard extends StatelessWidget {
                 ],
                 if (story.facts.isNotEmpty)
                   Text(story.facts.join('. '), style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                if (story.overview.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(story.overview.first, maxLines: 3, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
-                ],
-                const SizedBox(height: 10),
+                if (story.overview.isNotEmpty)
+                  // Teks resmi dilipat agar kartu ringkas; isinya tampil utuh saat dibuka.
+                  Theme(
+                    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      tilePadding: EdgeInsets.zero,
+                      childrenPadding: const EdgeInsets.only(bottom: 8),
+                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                      title: Text('Lihat ringkasan', style: t.labelLarge?.copyWith(color: kBlue, fontWeight: FontWeight.w700)),
+                      children: [
+                        for (final line in story.overview)
+                          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(line, style: t.bodyMedium)),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 6),
                 Row(
                   children: [
                     Expanded(
