@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../motion/motion.dart';
 import '../theme.dart';
 
 /// Judul bagian dengan ikon berlatar gradien dan satu kalimat pengantar buatan kami sendiri.
@@ -77,7 +78,7 @@ class SoftPanel extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Pressable(scale: 0.985, child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           gradient: LinearGradient(
@@ -113,5 +114,5 @@ class SoftPanel extends StatelessWidget {
             ],
           ),
         ),
-      );
+      ));
 }

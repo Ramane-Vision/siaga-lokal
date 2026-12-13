@@ -610,13 +610,13 @@ class _HomePageState extends State<HomePage> {
           for (final k in _kinds)
             SizedBox(
               width: w,
-              child: _HazardTile(
+              child: Pressable(child: _HazardTile(
                 icon: k.$3,
                 label: k.$2,
                 state: env == null ? (loading ? 'Memuat' : '') : (present.contains(k.$1) ? 'Tercatat' : 'Tidak tercatat'),
                 on: env != null && present.contains(k.$1),
                 onTap: env != null && present.contains(k.$1) ? () => _showHazard(k.$2, env, k.$1) : null,
-              ),
+              )),
             ),
         ],
       );

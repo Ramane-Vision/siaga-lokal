@@ -122,7 +122,7 @@ class _Item extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Container(
+        child: Pressable(scale: 0.98, child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
@@ -146,6 +146,6 @@ class _Item extends StatelessWidget {
               Expanded(child: Padding(padding: const EdgeInsets.only(top: 6), child: ExpandableText(text, style: Theme.of(context).textTheme.bodyMedium, maxLines: 6))),
             ],
           ),
-        ),
+        )),
       );
 }

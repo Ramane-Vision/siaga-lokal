@@ -266,7 +266,7 @@ class _StoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final age = story.happened == null ? null : relativeAge(now, story.happened!);
-    return InkWell(
+    return Pressable(scale: 0.985, child: InkWell(
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _ArticlePage(story: story, now: now))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -317,7 +317,7 @@ class _StoryCard extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 

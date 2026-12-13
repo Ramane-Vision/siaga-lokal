@@ -106,7 +106,7 @@ class _Tile extends StatelessWidget {
     // Aksen hanya mengikuti nomor level resmi; level tanpa gunung api tidak disorot.
     final urgent = level.level >= 3 && level.jumlah > 0;
     final accent = kLevelColors[(level.level - 1).clamp(0, 3)];
-    return Semantics(
+    return Pressable(child: Semantics(
       container: true,
       label: '${level.status}: ${level.jumlah} gunung api',
       child: ExcludeSemantics(
@@ -133,7 +133,7 @@ class _Tile extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -148,7 +148,7 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final urgent = level >= 3;
-    return InkWell(
+    return Pressable(scale: 0.98, child: InkWell(
       onTap: onTap,
       child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -179,7 +179,7 @@ class _Row extends StatelessWidget {
         ],
       ),
       ),
-    );
+    ));
   }
 }
 

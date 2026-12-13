@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Semua gerakan mengikuti pengaturan "kurangi animasi" di perangkat.
 bool reduceMotion(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -155,12 +156,14 @@ Route<T> softRoute<T>(WidgetBuilder builder) => PageRouteBuilder<T>(
       },
     );
 
-/// Kartu mengecil sedikit saat ditekan, sebagai tanda bisa diketuk.
+/// Kotak mengecil saat disentuh lalu memantul kembali, sebagai tanda aplikasi merespons sentuhan.
+/// Tanpa `onTap`, kotak tetap bereaksi (hanya animasi); dengan `onTap`, ketukan juga memberi getar ringan.
 class Pressable extends StatefulWidget {
-  const Pressable({super.key, required this.child, this.onTap});
+  const Pressable({super.key, required this.child, this.onTap, this.scale = 0.95});
 
   final Widget child;
   final VoidCallback? onTap;
+  final double scale;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -170,21 +173,32 @@ class _PressableState extends State<Pressable> {
   bool _down = false;
 
   void _set(bool v) {
-    if (mounted && widget.onTap != null) setState(() => _down = v);
+    if (mounted && _down != v) setState(() => _down = v);
   }
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        onTapDown: (_) => _set(true),
-        onTapUp: (_) => _set(false),
-        onTapCancel: () => _set(false),
+  Widget build(BuildContext context) {
+    final still = reduceMotion(context);
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: widget.onTap == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                widget.onTap!();
+              },
         child: AnimatedScale(
-          scale: _down && !reduceMotion(context) ? 0.95 : 1,
-          duration: const Duration(milliseconds: 110),
-          curve: Curves.easeOut,
+          scale: _down && !still ? widget.scale : 1,
+          duration: Duration(milliseconds: still ? 0 : (_down ? 90 : 320)),
+          curve: _down ? Curves.easeOut : Curves.easeOutBack,
           child: widget.child,
         ),
-      );
+      ),
+    );
+  }
 }
