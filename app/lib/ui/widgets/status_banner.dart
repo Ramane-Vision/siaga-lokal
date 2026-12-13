@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../models/envelope.dart';
 import '../../util/time_format.dart';
@@ -43,9 +44,9 @@ class StatusBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, icon) = switch (kind) {
-      BannerKind.mock => (kInk, Colors.white, Icons.science_outlined),
-      BannerKind.offline => (kSoft, kInk, Icons.cloud_off_outlined),
-      BannerKind.stale => (const Color(0xFFFFF1EA), const Color(0xFF8A2D08), Icons.history_toggle_off),
+      BannerKind.mock => (kInk, Colors.white, LucideIcons.flaskConical),
+      BannerKind.offline => (kSoft, kInk, LucideIcons.cloudOff),
+      BannerKind.stale => (const Color(0xFFFFF1EA), const Color(0xFF8A2D08), LucideIcons.clock),
     };
     final g = gutterFor(MediaQuery.sizeOf(context).width);
     return Semantics(

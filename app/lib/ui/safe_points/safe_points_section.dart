@@ -6,7 +6,7 @@ import '../../models/envelope.dart' show Meta;
 import '../../state/risk_controller.dart' show LoadStatus;
 import '../../state/safe_points_controller.dart';
 import '../../util/time_format.dart';
-import '../motion/motion.dart';
+import '../motion/flow.dart';
 import '../theme.dart';
 import '../widgets/ui_kit.dart';
 import 'safe_points_format.dart';
@@ -168,20 +168,7 @@ class _SafePointsSectionState extends State<SafePointsSection> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        const CircleAvatar(radius: 5, backgroundColor: kInk),
-                        Expanded(
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween(begin: reduceMotion(context) ? 1 : 0, end: 1),
-                            duration: const Duration(milliseconds: 900),
-                            curve: Curves.easeInOutCubic,
-                            builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 2, color: kTeal, backgroundColor: kLine),
-                          ),
-                        ),
-                        const CircleAvatar(radius: 5, backgroundColor: kTeal),
-                      ],
-                    ),
+                    const FlowPath(),
                   ],
                 ),
               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/local_store.dart';
 import '../../models/risk.dart';
@@ -28,7 +29,7 @@ class CardEntry extends StatelessWidget {
             child: const Row(
               children: [
                 Expanded(child: Eyebrow('Kartu Siaga Desa', color: Colors.white)),
-                ExcludeSemantics(child: Icon(Icons.qr_code_2, color: Colors.white, size: 20)),
+                ExcludeSemantics(child: Icon(LucideIcons.qrCode, color: Colors.white, size: 20)),
               ],
             ),
           ),
@@ -50,7 +51,7 @@ class CardEntry extends StatelessWidget {
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(backgroundColor: kTeal),
                     onPressed: () => Navigator.of(context).push(softRoute<void>((_) => CardPage(place: place, envelope: envelope))),
-                    icon: const Icon(Icons.ios_share, size: 18),
+                    icon: const Icon(LucideIcons.share2, size: 18),
                     label: const Text('Buka kartu'),
                   ),
                 ),

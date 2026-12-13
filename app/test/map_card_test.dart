@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:siaga_lokal/data/map_layers.dart';
@@ -32,7 +33,7 @@ Future<void> _pump(WidgetTester tester, {Size size = const Size(390, 844), doubl
 }
 
 Future<void> _openSheet(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.layers_outlined));
+  await tester.tap(find.byIcon(LucideIcons.layers));
   await tester.pumpAndSettle();
 }
 
@@ -139,6 +140,6 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(CircleLayer), findsNothing);
-    expect(find.byIcon(Icons.terrain), findsOneWidget); // Tanpa jarak: di luar layar, tidak dilukis
+    expect(find.byIcon(LucideIcons.mountain), findsOneWidget); // Tanpa jarak: di luar layar, tidak dilukis
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/external_repository.dart';
 import '../../models/envelope.dart';
@@ -90,7 +91,7 @@ class _WeatherBadgeState extends State<WeatherBadge> {
           padding: const EdgeInsets.all(4),
           child: Column(
             children: [
-              const Icon(Icons.cloud_outlined, size: 40, color: kMuted),
+              const Icon(LucideIcons.cloud, size: 40, color: kMuted),
               Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: kMuted)),
             ],
           ),
@@ -104,15 +105,15 @@ class _WeatherBadgeState extends State<WeatherBadge> {
           final hours = snap.data?.data.jam;
           if (widget.compact) {
             if (snap.connectionState != ConnectionState.done) {
-              return _chip('Memuat cuaca…', Icons.cloud_outlined, () {});
+              return _chip('Memuat cuaca…', LucideIcons.cloud, () {});
             }
             if (hours == null || hours.isEmpty) {
-              return _chip('Cuaca belum tersedia · ketuk', Icons.cloud_off, () => setState(_load));
+              return _chip('Cuaca belum tersedia · ketuk', LucideIcons.cloudOff, () => setState(_load));
             }
             final now = hours.first;
             final sky = skyFrom(now.kodeCuaca, day: now.siang, rain: now.hujanMm);
             final rainy = (now.hujanMm ?? 0) > 0;
-            final icon = rainy ? Icons.water_drop : (now.siang == false ? Icons.nightlight_round : Icons.cloud);
+            final icon = rainy ? LucideIcons.droplet : (now.siang == false ? LucideIcons.moon : LucideIcons.cloud);
             return _chip(
               '${skyLabel(sky)}${now.peluangPersen == null ? '' : ' · ${now.peluangPersen}%'}',
               icon,
