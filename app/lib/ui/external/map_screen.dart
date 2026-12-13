@@ -291,7 +291,7 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                         if (zones.first.contains(widget.lat, widget.lng))
                           Text('Titik ini di dalam lingkaran', style: muted?.copyWith(color: kAlert, fontWeight: FontWeight.w700)),
-                        for (final z in zones.skip(1).take(2))
+                        for (final z in zones.skip(1).take(5))
                           InkWell(
                             onTap: () => _zoneSheet(z, env!.meta),
                             child: Padding(
