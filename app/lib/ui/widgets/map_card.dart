@@ -115,9 +115,10 @@ class _MapCardState extends State<MapCard> {
   List<MapLayerDef> get _layers => [...kStaticLayers, forecastLayer(widget.clock())];
 
   void _tileOk() {
+    final first = !_tileLoaded;
     _tileLoaded = true;
     _layerTimer?.cancel();
-    if (_layerFailed && mounted) setState(() => _layerFailed = false);
+    if ((_layerFailed || first) && mounted) setState(() => _layerFailed = false);
   }
 
   @override
@@ -422,9 +423,24 @@ class _MapCardState extends State<MapCard> {
                 label: Text(_legendHidden ? 'Tampilkan legenda' : 'Sembunyikan legenda'),
               ),
               if (_layerFailed) Text('Lapisan belum dapat dimuat dari server ${layer.isInaRisk ? 'InaRISK BNPB' : 'MAGMA'}. Peta dasar tetap tampil.', style: small?.copyWith(color: kAlert)),
+              if (_layerFailed)
+                Wrap(spacing: 4, children: [
+                  TextButton(
+                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 40)),
+                    onPressed: () => _select(layer),
+                    child: const Text('Coba lagi'),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 40)),
+                    onPressed: () => _select(layer.isInaRisk ? kStaticLayers.first : kInaRiskLayers.first),
+                    child: Text(layer.isInaRisk ? 'Coba lapisan MAGMA' : 'Coba cadangan InaRISK'),
+                  ),
+                ]),
               if (!_legendHidden) ...[
                 if (layer.isInaRisk)
                   Text('Raster indeks bahaya InaRISK BNPB; bukan zona operasional atau peringatan real-time.', style: small)
+                else if (!_tileLoaded)
+                  Text(_layerFailed ? 'Legenda disembunyikan karena lapisan belum tampil di peta.' : 'Menunggu lapisan tampil di peta…', style: small)
                 else
                   Image.network(
                     layer.legendUrl,
