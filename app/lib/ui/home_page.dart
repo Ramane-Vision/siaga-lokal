@@ -217,7 +217,9 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final now = widget.clock();
-    final wide = MediaQuery.sizeOf(context).width >= kWide;
+    final size = MediaQuery.sizeOf(context);
+    // Menu samping untuk layar lebar (tablet landscape, laptop) dan HP landscape, yang tingginya sempit.
+    final useRail = size.width >= 840 || (size.width > size.height && size.width >= 600 && size.height < 520);
     final ready = c.status == LoadStatus.ready && c.envelope != null;
     final p = c.place;
     Widget needLocation(String what) => Padding(
@@ -325,15 +327,18 @@ class _HomePageState extends State<HomePage> {
           physics: const AlwaysScrollableScrollPhysics(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [...items, const DisclaimerFooter(), const SizedBox(height: 12)],
+            children: [
+              // Pita header selebar layar (membatasi isinya sendiri); isi lain dibatasi lebarnya.
+              for (final w in items) w is HeaderBand ? w : _centered(w),
+              _centered(const DisclaimerFooter()),
+              const SizedBox(height: 12),
+            ],
           ),
         ),
       );
     }).toList();
 
-    final scaffold = Scaffold(
-      backgroundColor: kCanvas,
-      body: AnnotatedRegion<SystemUiOverlayStyle>(
+    final content = AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
         child: SafeArea(
           bottom: false,
@@ -362,29 +367,37 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
         ),
-      ),
-      bottomNavigationBar: _FloatingNav(
-        tabs: _tabs,
-        selected: _tab,
-        onSelected: (i) {
-          HapticFeedback.selectionClick();
-          setState(() => _tab = i);
-        },
-      ),
+    );
+    void select(int i) {
+      HapticFeedback.selectionClick();
+      setState(() => _tab = i);
+    }
+
+    final scaffold = Scaffold(
+      backgroundColor: kCanvas,
+      body: useRail
+          ? Row(children: [_SideRail(tabs: _tabs, selected: _tab, onSelected: select), Expanded(child: content)])
+          : content,
+      bottomNavigationBar: useRail ? null : _FloatingNav(tabs: _tabs, selected: _tab, onSelected: select),
     );
     final shell = GeofenceWatcher(
       repository: widget.external,
       gps: p != null && p.name == 'Lokasi saya' ? (lat: p.lat, lng: p.lng) : null,
       child: scaffold,
     );
-    if (!wide) return shell;
-    return ColoredBox(
-      color: kSoft,
-      child: Center(
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: ClipRect(child: shell)),
-      ),
+    // Pintasan keyboard untuk laptop: angka 1 sampai 4 berpindah antar tab.
+    const keys = [LogicalKeyboardKey.digit1, LogicalKeyboardKey.digit2, LogicalKeyboardKey.digit3, LogicalKeyboardKey.digit4];
+    return CallbackShortcuts(
+      bindings: {for (final (i, k) in keys.indexed) SingleActivator(k): () => select(i)},
+      child: Focus(autofocus: true, child: shell),
     );
   }
+
+  Widget _centered(Widget child) => Align(
+        alignment: Alignment.topCenter,
+        heightFactor: 1,
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: kContentMax), child: child),
+      );
 
   // ---------- Kartu status lokasi (ringkas, untuk ponsel) ----------
 
@@ -946,4 +959,73 @@ class _HazardTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Menu samping untuk layar lebar: ikon dan nama tab ditumpuk, tab terpilih berlatar gelap.
+class _SideRail extends StatelessWidget {
+  const _SideRail({required this.tabs, required this.selected, required this.onSelected});
+
+  final List<(IconData, IconData, String)> tabs;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        child: Container(
+          width: 96,
+          decoration: const BoxDecoration(border: Border(right: BorderSide(color: kLine))),
+          child: SafeArea(
+            right: false,
+            child: Column(
+              children: [
+                const SizedBox(height: 18),
+                for (final (i, tab) in tabs.indexed)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    child: Semantics(
+                      button: true,
+                      selected: i == selected,
+                      label: '${tab.$3}, tombol ${i + 1}',
+                      excludeSemantics: true,
+                      child: Tooltip(
+                        message: '${tab.$3} (${i + 1})',
+                        child: Material(
+                          color: i == selected ? kInk : Colors.transparent,
+                          borderRadius: BorderRadius.circular(18),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () => onSelected(i),
+                            child: SizedBox(
+                              height: 68,
+                              width: double.infinity,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(i == selected ? tab.$2 : tab.$1, size: 24, color: i == selected ? Colors.white : kMuted),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    tab.$3,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500,
+                                      color: i == selected ? Colors.white : kMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
 }
