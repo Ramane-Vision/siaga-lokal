@@ -5,7 +5,8 @@
 | | |
 |---|---|
 | Web app | https://siagalokal.dev (no login needed) |
-| Android APK and demo video | [Latest release](https://github.com/Ramane-Vision/siaga-lokal/releases/latest) |
+| Demo video (3:50, Indonesian) | https://youtu.be/iFwTQKyPy2A |
+| Android APK | [Latest release](https://github.com/Ramane-Vision/siaga-lokal/releases/latest) |
 | Submission guide for judges | [`docs/pengumpulan.md`](docs/pengumpulan.md) |
 | If live data does not appear | [`docs/kendala-akses-api.md`](docs/kendala-akses-api.md) |
 | Components and licenses | [`docs/komponen.md`](docs/komponen.md) |
