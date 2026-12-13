@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { TILE_RATE_LIMIT } from "./rate_limit.js";
 
 // Layanan BNPB lambat dan kadang tidak menjawab. Ubin disimpan di memori dan di disk agar tetap tersedia
 // saat BNPB macet. Data indeks bahaya jarang berubah, jadi ubin dianggap segar 24 jam dan dipakai
@@ -118,7 +119,7 @@ export function registerInariskTileRoutes(
     }
   }
 
-  app.get("/api/inarisk/tile", async (req, reply) => {
+  app.get("/api/inarisk/tile", { config: { rateLimit: TILE_RATE_LIMIT } }, async (req, reply) => {
     const parsed = querySchema.safeParse(req.query);
     if (!parsed.success) return reply.code(400).send({ error: "Parameter ubin tidak valid" });
     const { layer, z: zoom, x, y } = parsed.data;

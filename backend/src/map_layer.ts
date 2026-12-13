@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { TILE_RATE_LIMIT } from "./rate_limit.js";
 
 const MAGMA_WMS = "https://vsi.esdm.go.id/data/api/public/geohazard/map-layer/wms";
 const STATIC_LAYERS = new Set([
@@ -10,8 +11,10 @@ const STATIC_LAYERS = new Set([
   "pmbgi:peta_potensi_tsunami_indonesia",
   "pmbgi:zkgt_indonesia",
 ]);
-const MAX_CACHE_ENTRIES = 128;
-const MAX_CACHE_BYTES = 24 * 1024 * 1024;
+const MAX_CACHE_ENTRIES = 800;
+const MAX_CACHE_BYTES = 64 * 1024 * 1024;
+// Satu layar lebar meminta puluhan ubin sekaligus; diantrekan supaya server MAGMA tidak dibanjiri.
+const MAX_UPSTREAM = 4;
 // Ubin MAGMA diambil ulang paling cepat sekali per jam per ubin (lapisan peta jarang berubah).
 const CACHE_TTL_MS = 60 * 60_000;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -49,6 +52,21 @@ function remember(key: string, entry: ImageEntry): void {
   }
 }
 
+let upstreamActive = 0;
+const upstreamQueue: (() => void)[] = [];
+
+async function withUpstreamSlot<T>(work: () => Promise<T>): Promise<T> {
+  if (upstreamActive >= MAX_UPSTREAM) await new Promise<void>((resolve) => upstreamQueue.push(resolve));
+  else upstreamActive++;
+  try {
+    return await work();
+  } finally {
+    const next = upstreamQueue.shift();
+    if (next) next(); // slot diserahkan langsung ke antrean berikutnya
+    else upstreamActive--;
+  }
+}
+
 function isPng(body: Buffer): boolean {
   return body.length >= 8 && body.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
 }
@@ -69,7 +87,7 @@ const querySchema = z.object({
 }).passthrough();
 
 export function registerMapLayerRoutes(app: FastifyInstance, fetchImpl: typeof fetch = fetch): void {
-  app.get("/api/map-layer/wms", async (req, reply) => {
+  app.get("/api/map-layer/wms", { config: { rateLimit: TILE_RATE_LIMIT } }, async (req, reply) => {
     const parsed = querySchema.safeParse(req.query);
     if (!parsed.success) return reply.code(400).send({ error: "Parameter WMS tidak valid" });
     const q = parsed.data;
@@ -118,7 +136,7 @@ export function registerMapLayerRoutes(app: FastifyInstance, fetchImpl: typeof f
 
     let pending = inFlight.get(key);
     if (!pending) {
-      pending = (async () => {
+      pending = withUpstreamSlot(async () => {
         const response = await fetchImpl(key, {
           headers: { "user-agent": "SiagaLokal/1.0 (MAGMA WMS image proxy)" },
           signal: AbortSignal.timeout(12_000),
@@ -132,7 +150,7 @@ export function registerMapLayerRoutes(app: FastifyInstance, fetchImpl: typeof f
         const entry = { body, contentType: "image/png", expiresAt: Date.now() + CACHE_TTL_MS };
         remember(key, entry);
         return entry;
-      })().finally(() => inFlight.delete(key));
+      }).finally(() => inFlight.delete(key));
       inFlight.set(key, pending);
     }
 
