@@ -150,7 +150,18 @@ class _MapCardState extends State<MapCard> {
   final LayerDataProbe _data = LayerDataProbe();
   bool _layerEmpty = false;
   bool _tileLoaded = false;
-  late final _ProbeTileProvider _probe = _ProbeTileProvider(_tileOk);
+  late _ProbeTileProvider _probe = _newProbe();
+
+  /// Satu penyedia per lapisan: TileLayer menutup koneksi penyedianya saat dibuang, sehingga penyedia yang dipakai
+  /// bersama membuat lapisan kedua dan seterusnya tidak pernah mengambil ubin.
+  _ProbeTileProvider _newProbe() {
+    late final _ProbeTileProvider probe;
+    probe = _ProbeTileProvider((hasData) {
+      if (identical(probe, _probe)) _tileOk(hasData); // ubin lapisan sebelumnya yang datang terlambat diabaikan
+    });
+    return probe;
+  }
+
   MapLayerDef? _layer;
   DateTime? _layerLoadedAt;
   bool _showLegend = false;
@@ -192,6 +203,13 @@ class _MapCardState extends State<MapCard> {
   }
 
   @override
+  void didUpdateWidget(MapCard old) {
+    super.didUpdateWidget(old);
+    // Lokasi baru membangun ulang seluruh peta, jadi penyedia lama ikut ditutup.
+    if (old.lat != widget.lat || old.lng != widget.lng) _probe = _newProbe();
+  }
+
+  @override
   void dispose() {
     _layerTimer?.cancel();
     _emptyTimer?.cancel();
@@ -215,6 +233,7 @@ class _MapCardState extends State<MapCard> {
       });
     }
     setState(() {
+      _probe = _newProbe();
       _layer = l;
       _layerLoadedAt = l == null ? null : widget.clock();
       _showLegend = false;
@@ -271,7 +290,7 @@ class _MapCardState extends State<MapCard> {
                             opacity: layer.isInaRisk ? 0.65 : 0.75,
                             child: layer.isInaRisk
                                 ? TileLayer(
-                                    key: ValueKey(layer.id),
+                                    key: ObjectKey(_probe),
                                     tileProvider: _probe,
                                     urlTemplate: 'https://gis.bnpb.go.id/server/rest/services/inarisk/{service}/ImageServer/exportImage',
                                     additionalOptions: {'inariskService': layer.inariskService!},
@@ -281,7 +300,7 @@ class _MapCardState extends State<MapCard> {
                                     errorTileCallback: (_, _, _) => _tileFailed(),
                                   )
                                 : TileLayer(
-                                    key: ValueKey(layer.wmsName),
+                                    key: ObjectKey(_probe),
                                     tileProvider: _probe,
                                     // MAGMA's WMS rejects browser-origin requests. On web, fetch through
                                     // our same-origin backend proxy; native apps can reach MAGMA directly.

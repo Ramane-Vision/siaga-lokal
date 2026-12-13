@@ -107,6 +107,18 @@ void main() {
     expect(find.textContaining('Sumber: MAGMA Indonesia, PVMBG'), findsNothing);
   });
 
+  testWidgets('ganti lapisan memakai penyedia ubin baru, bukan yang koneksinya sudah ditutup', (tester) async {
+    await _pump(tester);
+    TileProvider aktif() => tester.widgetList<TileLayer>(find.byType(TileLayer)).last.tileProvider;
+    final terpakai = <TileProvider>[];
+    for (final label in [kStaticLayers.first.label, kStaticLayers.last.label, kInaRiskLayers.first.label]) {
+      await _openSheet(tester);
+      await _tapSheetOption(tester, find.text(label).last);
+      terpakai.add(aktif());
+    }
+    expect(terpakai.toSet(), hasLength(3));
+  });
+
   testWidgets('memilih Tanpa lapisan menghapus lapisan dan keterangannya', (tester) async {
     await _pump(tester);
     await _openSheet(tester);
