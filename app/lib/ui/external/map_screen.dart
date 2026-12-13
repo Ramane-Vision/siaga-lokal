@@ -109,9 +109,14 @@ class _MapScreenState extends State<MapScreen> {
     final zones = [...?env?.data]
       ..sort((a, b) => a.distanceKm(widget.lat, widget.lng).compareTo(b.distanceKm(widget.lat, widget.lng)));
     final points = _points?.points ?? const <SafePoint>[];
-    _collapsed = (250 / box.maxHeight).clamp(0.18, 0.45);
+    // Posisi tutup panel dibuat rendah (hanya pegangan dan judul) supaya peta hampir memenuhi layar;
+    // isinya ditarik ke atas. Sebelumnya 250 dp (sekitar 30% layar ponsel) dan peta terasa kekecilan.
+    final inset = MediaQuery.paddingOf(context).bottom; // tinggi menu bawah yang melayang + tepi layar
+    _collapsed = ((150 + inset) / box.maxHeight).clamp(0.12, 0.5);
     final point = LatLng(widget.lat, widget.lng);
-    _side = box.maxWidth >= kWide && box.maxHeight >= 480;
+    // Panel di samping peta: layar lebar, atau HP landscape (lebar jauh melebihi tinggi), supaya peta tidak tinggal sepotong.
+    final narrowMap = box.maxWidth < kWide; // HP landscape: peta hanya ~350 px lebarnya, label tombol dipendekkan
+    _side = (box.maxWidth >= kWide && box.maxHeight >= 480) || (box.maxWidth >= 560 && box.maxWidth > box.maxHeight * 1.3);
 
     final mapLayer = Stack(
             children: [
@@ -136,9 +141,9 @@ class _MapScreenState extends State<MapScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _pill(LucideIcons.locateFixed, widget.placeName, () => _focus(point, 13)),
+                    _pill(LucideIcons.locateFixed, widget.placeName, () => _focus(point, 13), maxLabel: _side && narrowMap ? 110 : double.infinity),
                     if (zones.isNotEmpty)
-                      _pill(LucideIcons.mountain, 'Puncak ${zones.first.nama}', () => _focus(zones.first.puncak, 12)),
+                      _pill(LucideIcons.mountain, 'Puncak ${zones.first.nama}', () => _focus(zones.first.puncak, 12), maxLabel: _side && narrowMap ? 110 : double.infinity),
                   ],
                 ),
               ),
@@ -153,7 +158,7 @@ class _MapScreenState extends State<MapScreen> {
           Material(
             color: Colors.white,
             child: Container(
-              width: 400,
+              width: box.maxWidth >= kWide ? 400 : 320,
               decoration: const BoxDecoration(border: Border(left: BorderSide(color: kLine))),
               child: SingleChildScrollView(padding: const EdgeInsets.only(top: 12), child: _panel(context, snap, env, zones, points)),
             ),
@@ -182,7 +187,7 @@ class _MapScreenState extends State<MapScreen> {
                 clipBehavior: Clip.antiAlias,
                 child: SingleChildScrollView(
                   controller: scroll,
-                  child: _panel(context, snap, env, zones, points),
+                  child: Padding(padding: EdgeInsets.only(bottom: inset), child: _panel(context, snap, env, zones, points)),
                 ),
               ),
             ),
@@ -192,7 +197,7 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Widget _pill(IconData icon, String label, VoidCallback onTap) => Material(
+  Widget _pill(IconData icon, String label, VoidCallback onTap, {double maxLabel = double.infinity}) => Material(
         color: Colors.white,
         shape: const StadiumBorder(side: BorderSide(color: kLine)),
         child: InkWell(
@@ -208,10 +213,10 @@ class _MapScreenState extends State<MapScreen> {
                   Icon(icon, size: 18, color: kInk),
                   const SizedBox(width: 8),
                   Flexible(
-                    child: Text(label,
+                    child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxLabel), child: Text(label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk)),
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk))),
                   ),
                 ],
               ),

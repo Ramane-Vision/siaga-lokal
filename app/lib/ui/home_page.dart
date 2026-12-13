@@ -338,7 +338,8 @@ class _HomePageState extends State<HomePage> {
               ] else
                 for (final w in items) w is HeaderBand ? w : _centered(w),
               _centered(const DisclaimerFooter()),
-              const SizedBox(height: 12),
+              // Ruang untuk menu bawah yang melayang (padding bawah sudah memuat tinggi menu).
+              SizedBox(height: 12 + MediaQuery.paddingOf(context).bottom),
             ],
           ),
         ),
@@ -382,6 +383,7 @@ class _HomePageState extends State<HomePage> {
 
     final scaffold = Scaffold(
       backgroundColor: kCanvas,
+      extendBody: true, // isi sampai ke bawah, menu bawah melayang di atasnya
       body: useRail
           ? Row(children: [_SideRail(tabs: _tabs, selected: _tab, onSelected: select), Expanded(child: content)])
           : content,
@@ -866,7 +868,8 @@ class _FloatingNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-        color: kCanvas,
+        // Transparan: isi halaman terlihat di sekitar pil menu (Scaffold.extendBody), bukan pita krem.
+        color: Colors.transparent,
         child: SafeArea(
           top: false,
           child: Padding(

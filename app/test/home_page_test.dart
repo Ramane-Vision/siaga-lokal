@@ -202,6 +202,21 @@ void main() {
     expect(find.byType(MapScreen), findsOneWidget);
   });
 
+  // Panel info Peta: lembar geser di HP potret; di samping peta di HP landscape dan layar lebar.
+  for (final (size, side) in const [(Size(390, 844), false), (Size(800, 380), true), (Size(1280, 900), true), (Size(768, 1024), false)]) {
+    testWidgets('peta ${size.width.toInt()}x${size.height.toInt()}: panel ${side ? 'di samping' : 'lembar geser'}, tanpa overflow', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pump(tester, const LocationResult.ok(-7.54, 110.45), showMap: true);
+      await tester.tap(find.text('Peta'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(MapScreen), findsOneWidget);
+      expect(find.byType(DraggableScrollableSheet), side ? findsNothing : findsOneWidget);
+    });
+  }
+
   testWidgets('jenis bahaya tercatat ditandai di diagram hero', (tester) async {
     await _pump(tester, const LocationResult.ok(-7.54, 110.45)); // Magelang: gunung api + gerakan tanah
     expect(find.text('Tercatat'), findsNWidgets(2));
