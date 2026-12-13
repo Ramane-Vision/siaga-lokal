@@ -44,4 +44,8 @@ void main() {
     expect(uri.queryParameters['bbox']!.split(','), hasLength(4));
     expect(() => inaRiskTileUrl('OTHER_SERVER', 11, 1652, 1067), throwsArgumentError);
   });
+
+  test('tanpa API_BASE ubin InaRISK tidak memakai cache backend', () {
+    expect(inaRiskProxyTileUrl('INDEKS_BAHAYA_GUNUNGAPI', 9, 100, 200), isNull); // tanpa API_BASE (tes)
+  });
 }

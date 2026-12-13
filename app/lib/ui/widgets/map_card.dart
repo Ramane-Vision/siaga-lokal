@@ -86,9 +86,20 @@ class _ProbeTileProvider extends NetworkTileProvider {
   String getTileUrl(TileCoordinates coordinates, TileLayer options) {
     final service = options.additionalOptions['inariskService'];
     if (service != null) {
-      return inaRiskTileUrl(service, coordinates.z, coordinates.x, coordinates.y, tileSize: options.tileDimension);
+      return inaRiskProxyTileUrl(service, coordinates.z, coordinates.x, coordinates.y) ??
+          inaRiskTileUrl(service, coordinates.z, coordinates.x, coordinates.y, tileSize: options.tileDimension);
     }
     return super.getTileUrl(coordinates, options);
+  }
+
+  /// Bila cache backend tidak menjawab, coba langsung ke BNPB.
+  @override
+  String? getTileFallbackUrl(TileCoordinates coordinates, TileLayer options) {
+    final service = options.additionalOptions['inariskService'];
+    if (service != null && inaRiskProxyTileUrl(service, coordinates.z, coordinates.x, coordinates.y) != null) {
+      return inaRiskTileUrl(service, coordinates.z, coordinates.x, coordinates.y, tileSize: options.tileDimension);
+    }
+    return super.getTileFallbackUrl(coordinates, options);
   }
 }
 
