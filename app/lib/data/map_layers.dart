@@ -94,28 +94,28 @@ const List<MapLayerDef> kStaticLayers = [
 const List<MapLayerDef> kInaRiskLayers = [
   MapLayerDef(
     id: 'inarisk_gunungapi',
-    label: 'InaRISK BNPB · Bahaya gunung api',
+    label: 'InaRISK · Bahaya gunung api',
     source: MapLayerSource.inarisk,
     inariskService: 'INDEKS_BAHAYA_GUNUNGAPI',
     about: 'Indeks bahaya dasar InaRISK BNPB; bukan KRB rinci, status gunung, atau rekomendasi evakuasi MAGMA.',
   ),
   MapLayerDef(
     id: 'inarisk_gempa',
-    label: 'InaRISK BNPB · Bahaya gempa bumi',
+    label: 'InaRISK · Bahaya gempa bumi',
     source: MapLayerSource.inarisk,
     inariskService: 'INDEKS_BAHAYA_GEMPABUMI',
     about: 'Indeks bahaya dasar InaRISK BNPB; bukan prediksi atau informasi gempa terkini.',
   ),
   MapLayerDef(
     id: 'inarisk_tsunami',
-    label: 'InaRISK BNPB · Bahaya tsunami',
+    label: 'InaRISK · Bahaya tsunami',
     source: MapLayerSource.inarisk,
     inariskService: 'INDEKS_BAHAYA_TSUNAMI',
     about: 'Indeks bahaya dasar InaRISK BNPB; bukan zona evakuasi atau peringatan tsunami aktif.',
   ),
   MapLayerDef(
     id: 'inarisk_longsor',
-    label: 'InaRISK BNPB · Bahaya tanah longsor',
+    label: 'InaRISK · Bahaya tanah longsor',
     source: MapLayerSource.inarisk,
     inariskService: 'INDEKS_BAHAYA_TANAHLONGSOR',
     about: 'Indeks bahaya dasar InaRISK BNPB; bukan prakiraan gerakan tanah bulanan.',
@@ -130,6 +130,13 @@ const Set<String> kInaRiskServices = {
 };
 
 /// URL image export per ubin ArcGIS ImageServer dalam Web Mercator.
+/// Raster InaRISK berupa indeks 0 sampai 1 (abu-abu mentah). Aturan ini hanya mewarnainya untuk tampilan:
+/// indeks dibagi tiga sama rata. Pembagian ini buatan Siaga Lokal, bukan klasifikasi resmi BNPB.
+const String kInaRiskRenderingRule =
+    '{"rasterFunction":"Colormap","rasterFunctionArguments":{"Colormap":[[1,0,170,0],[2,255,215,0],[3,215,0,0]],'
+    '"Raster":{"rasterFunction":"Remap","rasterFunctionArguments":{"InputRanges":[0.0001,0.3333,0.3333,0.6667,0.6667,1.0001],'
+    '"OutputValues":[1,2,3],"AllowUnmatched":false},"variableName":"Raster"}}}';
+
 String inaRiskTileUrl(String service, int z, int x, int y, {int tileSize = 256}) {
   if (!kInaRiskServices.contains(service) || z < 0 || z > 22 || tileSize < 1 || tileSize > 512) {
     throw ArgumentError('InaRISK tile parameter is not allowed');
@@ -151,6 +158,7 @@ String inaRiskTileUrl(String service, int z, int x, int y, {int tileSize = 256})
       'format': 'png32',
       'transparent': 'true',
       'f': 'image',
+      'renderingRule': kInaRiskRenderingRule,
     },
   ).toString();
 }
