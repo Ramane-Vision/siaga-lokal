@@ -510,7 +510,9 @@ class _HomePageState extends State<HomePage> {
   // ---------- Bilah atas ----------
 
   /// Naik sedikit menimpa kepala gelap.
-  Widget _lift(Widget child) => Transform.translate(offset: const Offset(0, -20), child: child);
+  /// Ponsel: kartu terangkat menimpa pita header. Layar lebar: blok datar tanpa latar, jadi tidak diangkat
+  /// (kalau diangkat, garis tepi dan batang aksennya menimpa gambar header).
+  Widget _lift(Widget child) => MediaQuery.sizeOf(context).width >= kWide ? child : Transform.translate(offset: const Offset(0, -20), child: child);
 
   /// Kepala Beranda: pita gelap dengan pilihan lokasi, lalu kartu jawaban yang menimpanya.
   List<Widget> _homeHead(DateTime now) {
