@@ -163,17 +163,18 @@ class _MapScreenState extends State<MapScreen> {
                 top: kShowMagmaLayers ? 64 : 8,
                 left: 12,
                 right: 64,
-                // Satu baris (label dipendekkan bila sempit) supaya tombol tidak menutup peta bertingkat-tingkat.
+                // Satu baris yang bisa digeser: label tetap utuh di layar sempit tanpa menutup peta bertingkat-tingkat.
                 child: Align(
                   alignment: Alignment.topLeft,
-                  child: Row(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Flexible(child: _pill(LucideIcons.locateFixed, widget.placeName, () => _focus(point, 13))),
+                      _pill(LucideIcons.locateFixed, widget.placeName.split(',').first, () => _focus(point, 13), maxLabel: 160),
                       if (widget.repository != null) ...[
                         const SizedBox(width: 8),
-                        Flexible(
-                          child: _pill(
+                        _pill(
                             tsunamiReports > 0 ? LucideIcons.waves : LucideIcons.activity,
                             quakeSnap.connectionState != ConnectionState.done
                                 ? 'BMKG · memuat'
@@ -183,13 +184,13 @@ class _MapScreenState extends State<MapScreen> {
                             () => _setSheet(0.7),
                             maxLabel: 160,
                           ),
-                        ),
                       ],
                       if (zones.isNotEmpty) ...[
                         const SizedBox(width: 8),
-                        Flexible(child: _pill(LucideIcons.mountain, 'Puncak ${zones.first.nama}', () => _focus(zones.first.puncak, 12))),
+                        _pill(LucideIcons.mountain, 'Puncak ${zones.first.nama}', () => _focus(zones.first.puncak, 12), maxLabel: 200),
                       ],
                     ],
+                  ),
                   ),
                 ),
               ),
