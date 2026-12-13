@@ -5,9 +5,9 @@
 /// lewat backend: semua ubin dari satu IP server berisiko ditolak firewall MAGMA.
 const String kWmsBaseUrl = 'https://vsi.esdm.go.id/data/api/public/geohazard/map-layer/wms';
 
-/// Pemilih lapisan disembunyikan: pada uji 13 Des 2026 WMS MAGMA tidak menjawab dan lapisan tidak
-/// tergambar. Nyalakan lagi dengan `--dart-define=ENABLE_WMS=true` bila sudah terbukti jalan.
-const bool kShowMagmaLayers = bool.fromEnvironment('ENABLE_WMS');
+/// Pemilih lapisan aktif secara bawaan. Pada uji 13 Des 2026 dari jaringan laptop, WMS MAGMA tidak
+/// menjawab dan lapisan tidak tergambar; matikan dengan `--dart-define=ENABLE_WMS=false` bila perlu.
+const bool kShowMagmaLayers = bool.fromEnvironment('ENABLE_WMS', defaultValue: true);
 
 class MapLayerDef {
   const MapLayerDef({required this.id, required this.label, required this.wmsName, required this.about});
@@ -34,37 +34,37 @@ const List<MapLayerDef> kStaticLayers = [
     id: 'krb_gunungapi',
     label: 'Rawan gunung api',
     wmsName: 'pmbgi:KRB_GA_2023_KSP',
-    about: 'Kawasan Rawan Bencana Gunung Api.',
+    about: 'Area di sekitar gunung api yang berpotensi terdampak letusan. Dibagi tiga tingkat kawasan.',
   ),
   MapLayerDef(
     id: 'zona_rekomendasi',
     label: 'Zona rekomendasi gunung api',
     wmsName: 'pmbgi:ga_rek',
-    about: 'Peta zona rekomendasi gunung api.',
+    about: 'Zona rekomendasi dari MAGMA di sekitar gunung api, berupa wilayah yang diminta dikosongkan atau dijauhi.',
   ),
   MapLayerDef(
     id: 'krb_gempa',
     label: 'Rawan gempa bumi',
     wmsName: 'pmbgi:krb_gempa_bumi_indonesia',
-    about: 'Kawasan Rawan Bencana Gempa Bumi.',
+    about: 'Tingkat kerawanan wilayah terhadap guncangan gempa bumi.',
   ),
   MapLayerDef(
     id: 'krb_tsunami',
     label: 'Rawan tsunami',
     wmsName: 'pmbgi:krb_tsunami_indonesia',
-    about: 'Kawasan Rawan Bencana Tsunami.',
+    about: 'Wilayah pesisir yang berpotensi terendam tsunami.',
   ),
   MapLayerDef(
     id: 'potensi_tsunami',
     label: 'Potensi tsunami',
     wmsName: 'pmbgi:peta_potensi_tsunami_indonesia',
-    about: 'Peta potensi tsunami.',
+    about: 'Potensi tinggi tsunami di pesisir. Berbeda dari rawan tsunami: ini soal tinggi gelombang, bukan area.',
   ),
   MapLayerDef(
     id: 'zkgt',
     label: 'Kerentanan gerakan tanah',
     wmsName: 'pmbgi:zkgt_indonesia',
-    about: 'Zona Kerentanan Gerakan Tanah.',
+    about: 'Kerentanan lereng terhadap longsor dan gerakan tanah, tanpa memperhitungkan hujan.',
   ),
 ];
 
