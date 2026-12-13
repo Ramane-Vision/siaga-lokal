@@ -185,8 +185,8 @@ class _Backdrop extends CustomPainter {
     // Garis hanya jelas di tepi; pita tengah (lebar isi) hampir kosong.
     final half = (math.min(w, 1120.0) / 2 + 40) / w;
     final fade = LinearGradient(
-      colors: const [Color(0xFF0F766E), Color(0x000F766E), Color(0x000F766E), Color(0xFF0F766E)],
-      stops: [0, (0.5 - half).clamp(0.05, 0.45), (0.5 + half).clamp(0.55, 0.95), 1],
+      colors: const [Color(0x000F766E), Color(0xFF0F766E), Color(0x000F766E), Color(0x000F766E), Color(0xFF0F766E), Color(0x000F766E)],
+      stops: [0, 0.07, (0.5 - half).clamp(0.14, 0.45), (0.5 + half).clamp(0.55, 0.86), 0.93, 1],
     ).createShader(rect);
     final contour = Paint()
       ..style = PaintingStyle.stroke

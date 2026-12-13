@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../state/latest_controller.dart';
 import '../../state/risk_controller.dart';
@@ -7,6 +8,7 @@ import '../motion/motion.dart';
 import '../theme.dart';
 import 'expandable_text.dart';
 import 'source_stamp.dart';
+import 'section_title.dart';
 import 'ui_kit.dart';
 
 /// Panduan tindakan. Satu-satunya isi adalah field `rekomendasi` pada laporan gempa bumi terbaru
@@ -37,8 +39,8 @@ class GuidanceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Eyebrow('Panduan tindakan', color: kTeal),
-          const SizedBox(height: 12),
+          const SectionTitle(icon: LucideIcons.shieldCheck, title: 'Panduan tindakan', subtitle: 'Langkah-langkah dari rekomendasi resmi MAGMA, dipecah per butir agar mudah dibaca.'),
+          const SizedBox(height: 14),
           _content(context, t),
         ],
       ),
@@ -118,22 +120,32 @@ class _Item extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine)),
-              child: Text('$number'.padLeft(2, '0'), style: titleStyle(13, weight: FontWeight.w700)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: ExpandableText(text, style: Theme.of(context).textTheme.bodyMedium, maxLines: 6)),
-          ],
-        ),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Pressable(scale: 0.98, child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x140F766E), Color(0x050F766E)]),
+            border: Border.all(color: const Color(0x260F766E)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kTeal, kDeepTeal]),
+                ),
+                child: Text('$number', style: titleStyle(15, color: Colors.white, weight: FontWeight.w700)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Padding(padding: const EdgeInsets.only(top: 6), child: ExpandableText(text, style: Theme.of(context).textTheme.bodyMedium, maxLines: 6))),
+            ],
+          ),
+        )),
       );
 }
