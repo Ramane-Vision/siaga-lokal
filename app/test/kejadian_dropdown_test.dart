@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:siaga_lokal/data/external_repository.dart';
@@ -6,6 +7,7 @@ import 'package:siaga_lokal/models/external.dart';
 import 'package:siaga_lokal/models/geofence.dart';
 import 'package:siaga_lokal/models/latest.dart';
 import 'package:siaga_lokal/ui/external/bmkg_section.dart';
+import 'package:siaga_lokal/ui/external/charts.dart';
 import 'package:siaga_lokal/ui/theme.dart';
 import 'package:siaga_lokal/ui/widgets/latest_card.dart';
 
@@ -70,5 +72,13 @@ void main() {
     await tester.tap(find.text('Wilayah dirasakan contoh'));
     await tester.pumpAndSettle();
     expect(find.text('Dirasakan: II Contoh'), findsOneWidget);
+  });
+
+  testWidgets('grafik magnitudo bisa digeser dengan mouse', (tester) async {
+    await _show(tester, SizedBox(width: 300, child: BubbleStrip(title: 'Uji', items: [for (var i = 0; i < 15; i++) ('$i Des', 3 + i / 10)])));
+    final awal = tester.getTopLeft(find.text('14 Des')).dx;
+    await tester.drag(find.text('1 Des'), const Offset(-200, 0), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('14 Des')).dx, lessThan(awal - 100));
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -168,7 +169,9 @@ class _MapScreenState extends State<MapScreen> {
                 // Satu baris yang bisa digeser: label tetap utuh di layar sempit tanpa menutup peta bertingkat-tingkat.
                 child: Align(
                   alignment: Alignment.topLeft,
-                  child: SingleChildScrollView(
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false, dragDevices: PointerDeviceKind.values.toSet()),
+                    child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -192,6 +195,7 @@ class _MapScreenState extends State<MapScreen> {
                         _pill(LucideIcons.mountain, 'Puncak ${zones.first.nama}', () => _focus(zones.first.puncak, 12), maxLabel: 200),
                       ],
                     ],
+                  ),
                   ),
                   ),
                 ),
