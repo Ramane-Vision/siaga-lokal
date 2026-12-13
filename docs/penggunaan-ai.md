@@ -12,6 +12,7 @@ Aplikasi sendiri tidak memanggil model AI apa pun saat dijalankan.
 | Antigravity CLI | brainstorming fitur dan perbaikan tampilan; keluarannya hanya jadi bahan diskusi | Nopal |
 | Gemini | saran gaya visual (palet, ikon, tipografi) dan analisis dokumen; kode disesuaikan dan diuji sendiri, tidak ditempel apa adanya | Nopal |
 | Google Stitch | membuat rancangan antarmuka (layar, tata letak, warna) yang kami jadikan acuan desain; rancangan diterapkan ulang dan disesuaikan di Flutter, bukan diekspor sebagai kode | Nopal |
+| edge-tts (Python) | membuat suara narasi bahasa Inggris untuk video demo; teks narasi dikirim ke layanan teks-ke-suara Microsoft Edge (layanan pihak ketiga, tidak ada di aplikasi), disetujui anggota tim sebelum dipakai | Nopal |
 | Claude Code (Anthropic) | membantu menulis kode dan tes untuk bagian backend, layanan titik aman, dan deploy (rincian di bawah) | Arifin |
 | (El: lengkapi) | | El |
 

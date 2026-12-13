@@ -234,3 +234,14 @@ Disusun 13 Des 2026. Paket alat uji (122 paket, vitest, typescript, tsx, dan tur
 | thread-stream | 4.2.1 | MIT |
 | toad-cache | 3.7.4 | MIT |
 | zod | 4.6.7 | MIT |
+
+## Alat pembuat video demo (di luar aplikasi dan di luar repo)
+
+Tidak ikut dikirim dalam aplikasi; dicatat agar pengungkapan komponen lengkap.
+
+| Alat | Versi | Lisensi | Keterangan |
+|---|---|---|---|
+| Remotion (remotion, @remotion/cli) | 4.0.549 | Lisensi Remotion (SEE LICENSE IN LICENSE.md), bukan OSI; gratis untuk individu dan organisasi berpenghasilan hingga 3 karyawan, tim kami 3 orang | menyusun video dari klip layar emulator |
+| edge-tts | 7.4.2 | LGPL-3.0 (dan MIT untuk srt.py) | suara narasi; layanan teks-ke-suara Microsoft Edge dipanggil lewat internet |
+| Google Chrome | terpasang di mesin | proprietary (Chrome), kode inti Chromium BSD-3-Clause | dipakai Remotion untuk merender bingkai |
+| FFmpeg | terpasang di mesin | LGPL/GPL tergantung build | memotong dan menggabung audio dan video |
