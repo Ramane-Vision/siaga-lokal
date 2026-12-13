@@ -9,6 +9,7 @@ import '../../data/local_store.dart';
 import '../../data/map_layers.dart';
 import '../../data/safe_points_repository.dart';
 import '../../models/envelope.dart';
+import '../../models/external.dart';
 import '../../models/geofence.dart';
 import '../../models/safe_point.dart';
 import '../../state/risk_controller.dart' show LoadStatus;
@@ -64,6 +65,7 @@ class _MapScreenState extends State<MapScreen> {
   final _map = MapController();
   final _sheet = DraggableScrollableController();
   late Future<Envelope<List<VolcanoZone>>>? _zones = widget.repository?.fetchZones(widget.lat, widget.lng);
+  late Future<Envelope<BmkgQuakes>>? _quakes = widget.repository?.fetchQuakes();
   late Future<Envelope<Map<String, VolcanoDistance>>>? _nearby = widget.volcanoDistances?.fetchVolcanoDistances(widget.lat, widget.lng);
   SafePointsController? _points;
   double _collapsed = 0.18;
@@ -101,22 +103,30 @@ class _MapScreenState extends State<MapScreen> {
   void _setSheet(double size) => _sheet.animateTo(size, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<Envelope<Map<String, VolcanoDistance>>>(
-        future: _nearby,
-        builder: (context, nearbySnap) => FutureBuilder<Envelope<List<VolcanoZone>>>(
-          future: _zones,
-          builder: (context, snap) => ListenableBuilder(
-            listenable: _points ?? const AlwaysStoppedAnimation<double>(0),
-            builder: (context, _) => LayoutBuilder(builder: (context, box) => _body(context, box, snap, nearbySnap.data?.data)),
+  Widget build(BuildContext context) => FutureBuilder<Envelope<BmkgQuakes>>(
+        future: _quakes,
+        builder: (context, quakeSnap) => FutureBuilder<Envelope<Map<String, VolcanoDistance>>>(
+          future: _nearby,
+          builder: (context, nearbySnap) => FutureBuilder<Envelope<List<VolcanoZone>>>(
+            future: _zones,
+            builder: (context, snap) => ListenableBuilder(
+              listenable: _points ?? const AlwaysStoppedAnimation<double>(0),
+              builder: (context, _) => LayoutBuilder(
+                builder: (context, box) => _body(context, box, snap, nearbySnap.data?.data, quakeSnap),
+              ),
+            ),
           ),
         ),
       );
 
-  Widget _body(BuildContext context, BoxConstraints box, AsyncSnapshot<Envelope<List<VolcanoZone>>> snap, Map<String, VolcanoDistance>? nearby) {
+  Widget _body(BuildContext context, BoxConstraints box, AsyncSnapshot<Envelope<List<VolcanoZone>>> snap,
+      Map<String, VolcanoDistance>? nearby, AsyncSnapshot<Envelope<BmkgQuakes>> quakeSnap) {
     final env = snap.connectionState == ConnectionState.done ? snap.data : null;
     final zones = [...?env?.data]
       ..sort((a, b) => a.distanceKm(widget.lat, widget.lng).compareTo(b.distanceKm(widget.lat, widget.lng)));
     final points = _points?.points ?? const <SafePoint>[];
+    final bmkgEvents = quakeSnap.data?.data.mapEvents ?? const <BmkgQuake>[];
+    final tsunamiReports = bmkgEvents.where((q) => q.hasTsunamiPotential).length;
     // Posisi tutup panel dibuat rendah (hanya pegangan dan judul) supaya peta hampir memenuhi layar;
     // isinya ditarik ke atas. Sebelumnya 250 dp (sekitar 30% layar ponsel) dan peta terasa kekecilan.
     final inset = MediaQuery.paddingOf(context).bottom; // tinggi menu bawah yang melayang + tepi layar
@@ -134,13 +144,18 @@ class _MapScreenState extends State<MapScreen> {
                   clock: widget.clock,
                   fill: true,
                   controller: _map,
+                  initialCenter: const LatLng(-2.5, 118),
+                  initialZoom: 3.5,
                   zones: zones,
                   otherPeaks: [
                     for (final d in nearby?.values ?? const <VolcanoDistance>[])
                       if (d.lat != null && d.lng != null && d.nama != null && d.km <= 100 && !zones.any((z) => z.nama.toLowerCase() == d.nama!.toLowerCase())) d,
                   ],
                   onZoneTap: (z) => _zoneSheet(z, env!.meta),
-                  markers: [for (final p in points) _pointMarker(p)],
+                  markers: [
+                    for (final q in bmkgEvents) _quakeMarker(q, quakeSnap.data!.meta),
+                    for (final p in points) _pointMarker(p),
+                  ],
                 ),
               ),
               // Lompat cepat: puncak sering puluhan kilometer dari titik pengguna.
@@ -155,6 +170,21 @@ class _MapScreenState extends State<MapScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(child: _pill(LucideIcons.locateFixed, widget.placeName, () => _focus(point, 13))),
+                      if (widget.repository != null) ...[
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: _pill(
+                            tsunamiReports > 0 ? LucideIcons.waves : LucideIcons.activity,
+                            quakeSnap.connectionState != ConnectionState.done
+                                ? 'BMKG · memuat'
+                                : quakeSnap.hasError
+                                    ? 'BMKG · tidak tersedia'
+                                    : 'BMKG · ${bmkgEvents.length} gempa',
+                            () => _setSheet(0.7),
+                            maxLabel: 160,
+                          ),
+                        ),
+                      ],
                       if (zones.isNotEmpty) ...[
                         const SizedBox(width: 8),
                         Flexible(child: _pill(LucideIcons.mountain, 'Puncak ${zones.first.nama}', () => _focus(zones.first.puncak, 12))),
@@ -176,7 +206,7 @@ class _MapScreenState extends State<MapScreen> {
             child: Container(
               width: box.maxWidth >= kWide ? 400 : 320,
               decoration: const BoxDecoration(border: Border(left: BorderSide(color: kLine))),
-              child: SingleChildScrollView(padding: const EdgeInsets.only(top: 12), child: _panel(context, snap, env, zones, points)),
+              child: SingleChildScrollView(padding: const EdgeInsets.only(top: 12), child: _panel(context, snap, env, zones, points, quakeSnap)),
             ),
           ),
         ],
@@ -206,7 +236,7 @@ class _MapScreenState extends State<MapScreen> {
                   children: [
                     SingleChildScrollView(
                       controller: scroll,
-                      child: Padding(padding: EdgeInsets.only(bottom: inset), child: _panel(context, snap, env, zones, points)),
+                      child: Padding(padding: EdgeInsets.only(bottom: inset), child: _panel(context, snap, env, zones, points, quakeSnap)),
                     ),
                     // Strip tetap di belakang menu bawah yang melayang: isi panel tidak mengintip di sisi pilnya.
                     if (inset > 0) Positioned(left: 0, right: 0, bottom: 0, height: inset, child: const IgnorePointer(child: ColoredBox(color: Colors.white))),
@@ -272,7 +302,7 @@ class _MapScreenState extends State<MapScreen> {
       );
 
   Widget _panel(BuildContext context, AsyncSnapshot<Envelope<List<VolcanoZone>>> snap, Envelope<List<VolcanoZone>>? env,
-      List<VolcanoZone> zones, List<SafePoint> points) {
+      List<VolcanoZone> zones, List<SafePoint> points, AsyncSnapshot<Envelope<BmkgQuakes>> quakeSnap) {
     final t = Theme.of(context).textTheme;
     final muted = t.bodySmall?.copyWith(color: kMuted);
     final now = widget.clock();
@@ -300,6 +330,29 @@ class _MapScreenState extends State<MapScreen> {
           ),
           Text('Di sekitar ${widget.placeName}', style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 14),
+          Text('Kejadian gempa Indonesia', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          if (widget.repository == null)
+            Text('Data kejadian BMKG tidak ditampilkan pada mode tiruan.', style: muted)
+          else if (quakeSnap.connectionState != ConnectionState.done)
+            Text('Memuat data gempa BMKG…', style: muted)
+          else if (quakeSnap.hasError || quakeSnap.data == null) ...[
+            Text('Data gempa BMKG belum tersedia saat ini.', style: muted),
+            TextButton(onPressed: () => setState(() => _quakes = widget.repository?.fetchQuakes()), child: const Text('Coba lagi')),
+          ] else ...[
+            Builder(builder: (context) {
+              final events = quakeSnap.data!.data.mapEvents;
+              final tsunamiCount = events.where((q) => q.hasTsunamiPotential).length;
+              return Text(
+                '${events.length} gempa bertitik pada peta${tsunamiCount == 0 ? '' : ' · $tsunamiCount laporan menyebut potensi tsunami'}. Ketuk penanda untuk rincian.',
+                style: muted,
+              );
+            }),
+            SourceStamp(meta: quakeSnap.data!.meta, now: now),
+          ],
+          const SizedBox(height: 14),
+          Text('Data lokal · gunung api dan titik kumpul', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
           if (loading)
             Text('Memuat gunung api…', style: muted)
           else if (widget.repository != null && env == null) ...[
@@ -382,6 +435,51 @@ class _MapScreenState extends State<MapScreen> {
       ),
     );
   }
+
+  Marker _quakeMarker(BmkgQuake quake, Meta meta) {
+    final point = LatLng(quake.lat!.toDouble(), quake.lng!.toDouble());
+    final tsunami = quake.hasTsunamiPotential;
+    return Marker(
+      point: point,
+      width: 38,
+      height: 38,
+      child: Tooltip(
+        message: '${tsunami ? 'Potensi tsunami · ' : ''}Gempa M ${quake.magnitude ?? '-'}',
+        child: Material(
+          color: tsunami ? kAlert : kBlue,
+          shape: const CircleBorder(side: BorderSide(color: Colors.white, width: 2)),
+          elevation: 3,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => _quakeSheet(quake, meta),
+            child: Icon(tsunami ? LucideIcons.waves : LucideIcons.activity, size: 18, color: Colors.white),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _quakeSheet(BmkgQuake quake, Meta meta) => _detail((sheet) {
+        final t = Theme.of(sheet).textTheme;
+        final when = '${quake.tanggal ?? ''} ${quake.jam ?? ''}'.trim();
+        return [
+          Text('Gempa M ${quake.magnitude ?? '-'}', style: titleStyle(26)),
+          if (when.isNotEmpty) ...[const SizedBox(height: 4), Text(when, style: t.bodySmall?.copyWith(color: kMuted))],
+          const SizedBox(height: 12),
+          if (quake.wilayah != null) Text(quake.wilayah!, style: t.bodyMedium),
+          if (quake.kedalaman != null) Text('Kedalaman ${quake.kedalaman}', style: t.bodyMedium),
+          if (quake.potensi != null) ...[
+            const SizedBox(height: 6),
+            Text('Potensi tsunami menurut BMKG: ${quake.potensi}. Ini mengikuti laporan gempa dan bukan konfirmasi status peringatan yang masih aktif.', style: t.bodyMedium),
+          ],
+          if (quake.dirasakan != null && quake.dirasakan!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text('Dirasakan: ${quake.dirasakan}', style: t.bodyMedium),
+          ],
+          const SizedBox(height: 14),
+          SourceStamp(meta: meta, now: widget.clock()),
+        ];
+      });
 
   Widget _summary(String label, String name, String distance, Color color, VoidCallback onTap) => Semantics(
         button: true,

@@ -10,10 +10,9 @@ void main() {
       'pmbgi:KRB_GA_2023_KSP',
       'pmbgi:ga_rek',
       'pmbgi:zkgt_indonesia',
-      'pmbgi:krb_gempa_bumi_indonesia',
-      'pmbgi:krb_tsunami_indonesia',
-      'pmbgi:peta_potensi_tsunami_indonesia',
     ]));
+    expect(kStaticLayers.map((l) => l.id), isNot(contains('krb_gempa')));
+    expect(kStaticLayers.map((l) => l.id), isNot(contains('krb_tsunami')));
   });
 
   test('prakiraan: bulan tanpa nol di depan (Januari = 1, Desember = 12)', () {
@@ -31,7 +30,10 @@ void main() {
   });
 
   test('alternatif InaRISK memakai layanan raster BNPB dan membentuk ubin ArcGIS', () {
-    expect(kInaRiskLayers.map((l) => l.inariskService), containsAll(kInaRiskServices));
+    expect(kInaRiskLayers.map((l) => l.inariskService), containsAll([
+      'INDEKS_BAHAYA_GUNUNGAPI',
+      'INDEKS_BAHAYA_TANAHLONGSOR',
+    ]));
     final uri = Uri.parse(inaRiskTileUrl('INDEKS_BAHAYA_GUNUNGAPI', 11, 1652, 1067));
     expect(uri.host, 'gis.bnpb.go.id');
     expect(uri.path, endsWith('/layer_bahaya_letusan_gunungapi/MapServer/export'));
@@ -47,5 +49,10 @@ void main() {
 
   test('tanpa API_BASE ubin InaRISK tidak memakai cache backend', () {
     expect(inaRiskProxyTileUrl('INDEKS_BAHAYA_GUNUNGAPI', 9, 100, 200), isNull); // tanpa API_BASE (tes)
+  });
+
+  test('peta risiko gempa/tsunami tidak bersaing dengan kejadian gempa BMKG', () {
+    expect(kInaRiskLayers.map((l) => l.inariskService), isNot(contains('INDEKS_BAHAYA_GEMPABUMI')));
+    expect(kInaRiskLayers.map((l) => l.inariskService), isNot(contains('INDEKS_BAHAYA_TSUNAMI')));
   });
 }
