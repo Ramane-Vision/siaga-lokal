@@ -275,12 +275,11 @@ class _HomePageState extends State<HomePage> {
             if (notificationsSupported) const Cell(padding: EdgeInsets.symmetric(vertical: 4), child: NotificationTile()),
             VolcanoStatusSection(repository: c.repository, store: widget.store),
           ];
-          final feed = <Widget>[
-            if (widget.latest != null) _latest(now),
-            if (widget.external != null) BmkgSection(repository: widget.external!, now: now),
-          ];
-          if (twoCol) return _lift(_twoColumns(status, feed));
-          return _lift(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...status, ...feed]));
+          final quakes = <Widget>[if (widget.external != null) BmkgSection(repository: widget.external!, now: now)];
+          final feed = <Widget>[if (widget.latest != null) _latest(now)];
+          // Dua kolom: umpan kejadian yang panjang di kanan; status dan gempa di kiri supaya tinggi kolom seimbang.
+          if (twoCol) return _lift(_twoColumns([...status, ...quakes], feed));
+          return _lift(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...status, ...feed, ...quakes]));
         }(),
       ],
       // Siaga
@@ -511,7 +510,9 @@ class _HomePageState extends State<HomePage> {
   // ---------- Bilah atas ----------
 
   /// Naik sedikit menimpa kepala gelap.
-  Widget _lift(Widget child) => Transform.translate(offset: const Offset(0, -20), child: child);
+  /// Ponsel: kartu terangkat menimpa pita header. Layar lebar: blok datar tanpa latar, jadi tidak diangkat
+  /// (kalau diangkat, garis tepi dan batang aksennya menimpa gambar header).
+  Widget _lift(Widget child) => MediaQuery.sizeOf(context).width >= kWide ? child : Transform.translate(offset: const Offset(0, -20), child: child);
 
   /// Kepala Beranda: pita gelap dengan pilihan lokasi, lalu kartu jawaban yang menimpanya.
   List<Widget> _homeHead(DateTime now) {

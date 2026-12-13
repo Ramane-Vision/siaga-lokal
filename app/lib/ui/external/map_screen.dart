@@ -63,6 +63,7 @@ class _MapScreenState extends State<MapScreen> {
   late Future<Envelope<List<VolcanoZone>>>? _zones = widget.repository?.fetchZones(widget.lat, widget.lng);
   SafePointsController? _points;
   double _collapsed = 0.18;
+  bool _side = false; // layar lebar: panel di samping peta, bukan lembar geser di bawah
 
   @override
   void initState() {
@@ -110,15 +111,9 @@ class _MapScreenState extends State<MapScreen> {
     final points = _points?.points ?? const <SafePoint>[];
     _collapsed = (250 / box.maxHeight).clamp(0.18, 0.45);
     final point = LatLng(widget.lat, widget.lng);
+    _side = box.maxWidth >= kWide && box.maxHeight >= 480;
 
-    return Stack(
-      children: [
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: box.maxHeight * _collapsed,
-          child: Stack(
+    final mapLayer = Stack(
             children: [
               Positioned.fill(
                 child: MapCard(
@@ -148,8 +143,28 @@ class _MapScreenState extends State<MapScreen> {
                 ),
               ),
             ],
+          );
+
+    if (_side) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: mapLayer),
+          Material(
+            color: Colors.white,
+            child: Container(
+              width: 400,
+              decoration: const BoxDecoration(border: Border(left: BorderSide(color: kLine))),
+              child: SingleChildScrollView(padding: const EdgeInsets.only(top: 12), child: _panel(context, snap, env, zones, points)),
+            ),
           ),
-        ),
+        ],
+      );
+    }
+
+    return Stack(
+      children: [
+        Positioned(top: 0, left: 0, right: 0, bottom: box.maxHeight * _collapsed, child: mapLayer),
         DraggableScrollableSheet(
           controller: _sheet,
           initialChildSize: _collapsed,
@@ -240,6 +255,7 @@ class _MapScreenState extends State<MapScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (!_side)
           Semantics(
             button: true,
             label: 'Buka atau tutup daftar di bawah peta',
