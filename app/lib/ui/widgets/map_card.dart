@@ -179,7 +179,7 @@ class _MapCardState extends State<MapCard> {
                             child: TileLayer(
                               key: ValueKey(layer.wmsName),
                               tileProvider: _probe,
-                              wmsOptions: WMSTileLayerOptions(baseUrl: '$kWmsBaseUrl?', layers: [layer.wmsName]),
+                              wmsOptions: WMSTileLayerOptions(baseUrl: '$kWmsDirectUrl?', layers: [layer.wmsName]),
                               userAgentPackageName: 'id.siagalokal.siaga_lokal',
                               // Satu permintaan per ubin; hindari ubin cadangan agar tidak menambah beban ke server MAGMA.
                               keepBuffer: 0,
@@ -404,10 +404,7 @@ class _MapCardState extends State<MapCard> {
               ),
               if (_layerFailed) Text('Lapisan belum dapat dimuat dari server MAGMA. Peta dasar tetap tampil. Coba lagi nanti atau dari jaringan lain.', style: small?.copyWith(color: kAlert)),
               if (!_legendHidden) ...[
-                if (_layerFailed)
-                  Text('Legenda ikut belum dapat dimuat karena server MAGMA tidak menjawab.', style: small)
-                else
-                  Image.network(
+                Image.network(
                     layer.legendUrl,
                     errorBuilder: (context, error, stack) => Text('Legenda tidak dapat dimuat saat ini.', style: small),
                     loadingBuilder: (_, child, p) => p == null
