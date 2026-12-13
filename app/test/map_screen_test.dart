@@ -18,7 +18,21 @@ class _Zones implements ExternalRepository {
       );
 
   @override
-  Future<Envelope<BmkgQuakes>> fetchQuakes() => Future.error('tidak dipakai');
+  Future<Envelope<BmkgQuakes>> fetchQuakes() async => Envelope(
+        data: const BmkgQuakes(
+          terbaru: BmkgQuake(
+            waktu: '2026-12-12T10:00:00Z',
+            tanggal: '12 Des 2026',
+            jam: '17:00 WIB',
+            lat: -7.5,
+            lng: 112.3,
+            magnitude: '5.4',
+            wilayah: 'Laut Jawa',
+            potensi: 'Berpotensi tsunami',
+          ),
+        ),
+        meta: Meta(source: 'BMKG', fetchedAt: DateTime(2026, 12, 13), stale: false, disclaimer: kDefaultDisclaimer),
+      );
 
   @override
   Future<Envelope<Weather>> fetchWeather(double lat, double lng) => Future.error('tidak dipakai');
@@ -70,6 +84,8 @@ void main() {
     expect(find.text('Merapi · Level III'), findsOneWidget);
     expect(find.text('Data OpenStreetMap, bukan rekomendasi evakuasi resmi.'), findsOneWidget);
     expect(find.text('CONTOH titik kumpul A'), findsOneWidget);
+    expect(find.textContaining('1 gempa bertitik pada peta · 1 laporan menyebut potensi tsunami'), findsOneWidget);
+    expect(find.byTooltip('Potensi tsunami · Gempa M 5.4'), findsOneWidget);
     // Daftar lengkap ada di tab Siaga, bukan di panel peta.
     expect(find.byType(Switch), findsNothing);
   });

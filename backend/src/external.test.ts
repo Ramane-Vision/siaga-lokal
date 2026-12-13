@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { TtlCache } from "./cache.js";
 import { projectBmkg, projectWeather, registerExternalRoutes } from "./external.js";
 
-const quake = { DateTime: "2026-12-12T10:00:00+00:00", Magnitude: "5.1", Wilayah: "Laut X", Potensi: "Tidak berpotensi tsunami" };
+const quake = {
+  DateTime: "2026-12-12T10:00:00+00:00",
+  Coordinates: "-7.50,112.30",
+  Magnitude: "5.1",
+  Wilayah: "Laut X",
+  Potensi: "Tidak berpotensi tsunami",
+};
 
 function app(fetcher: typeof fetch, env: NodeJS.ProcessEnv = {}) {
   const a = Fastify();
@@ -12,15 +18,22 @@ function app(fetcher: typeof fetch, env: NodeJS.ProcessEnv = {}) {
 }
 
 describe("sumber luar", () => {
-  it("memproyeksikan gempa BMKG apa adanya dan membatasi daftar dirasakan", () => {
-    const r = projectBmkg({ Infogempa: { gempa: quake } }, { Infogempa: { gempa: Array(15).fill(quake) } });
+  it("memproyeksikan koordinat BMKG dan 15 gempa signifikan serta dirasakan", () => {
+    const r = projectBmkg(
+      { Infogempa: { gempa: quake } },
+      { Infogempa: { gempa: Array(18).fill(quake) } },
+      { Infogempa: { gempa: Array(18).fill(quake) } },
+    );
     expect(r.terbaru?.wilayah).toBe("Laut X");
     expect(r.terbaru?.potensi).toBe("Tidak berpotensi tsunami");
-    expect(r.dirasakan).toHaveLength(5);
+    expect(r.terbaru).toMatchObject({ lat: -7.5, lng: 112.3 });
+    expect(r.signifikan).toHaveLength(15);
+    expect(r.signifikan[0]).toMatchObject({ lat: -7.5, lng: 112.3 });
+    expect(r.dirasakan).toHaveLength(15);
   });
 
   it("menolak respons BMKG kosong", () => {
-    expect(() => projectBmkg({}, {})).toThrow();
+    expect(() => projectBmkg({}, {}, {})).toThrow();
   });
 
   it("memilih jam mulai sekarang tiap 3 jam", () => {

@@ -65,24 +65,6 @@ const List<MapLayerDef> kStaticLayers = [
     about: 'Zona rekomendasi dari MAGMA di sekitar gunung api, berupa wilayah yang diminta dikosongkan atau dijauhi.',
   ),
   MapLayerDef(
-    id: 'krb_gempa',
-    label: 'Rawan gempa bumi',
-    wmsName: 'pmbgi:krb_gempa_bumi_indonesia',
-    about: 'Tingkat kerawanan wilayah terhadap guncangan gempa bumi.',
-  ),
-  MapLayerDef(
-    id: 'krb_tsunami',
-    label: 'Rawan tsunami',
-    wmsName: 'pmbgi:krb_tsunami_indonesia',
-    about: 'Wilayah pesisir yang berpotensi terendam tsunami.',
-  ),
-  MapLayerDef(
-    id: 'potensi_tsunami',
-    label: 'Potensi tsunami',
-    wmsName: 'pmbgi:peta_potensi_tsunami_indonesia',
-    about: 'Potensi tinggi tsunami di pesisir. Berbeda dari rawan tsunami: ini soal tinggi gelombang, bukan area.',
-  ),
-  MapLayerDef(
     id: 'zkgt',
     label: 'Kerentanan gerakan tanah',
     wmsName: 'pmbgi:zkgt_indonesia',
@@ -100,20 +82,6 @@ const List<MapLayerDef> kInaRiskLayers = [
     about: 'Indeks bahaya dasar InaRISK BNPB; bukan KRB rinci, status gunung, atau rekomendasi evakuasi MAGMA.',
   ),
   MapLayerDef(
-    id: 'inarisk_gempa',
-    label: 'InaRISK BNPB · Bahaya gempa bumi',
-    source: MapLayerSource.inarisk,
-    inariskService: 'INDEKS_BAHAYA_GEMPABUMI',
-    about: 'Indeks bahaya dasar InaRISK BNPB; bukan prediksi atau informasi gempa terkini.',
-  ),
-  MapLayerDef(
-    id: 'inarisk_tsunami',
-    label: 'InaRISK BNPB · Bahaya tsunami',
-    source: MapLayerSource.inarisk,
-    inariskService: 'INDEKS_BAHAYA_TSUNAMI',
-    about: 'Indeks bahaya dasar InaRISK BNPB; bukan zona evakuasi atau peringatan tsunami aktif.',
-  ),
-  MapLayerDef(
     id: 'inarisk_longsor',
     label: 'InaRISK BNPB · Bahaya tanah longsor',
     source: MapLayerSource.inarisk,
@@ -124,8 +92,6 @@ const List<MapLayerDef> kInaRiskLayers = [
 
 const Set<String> kInaRiskServices = {
   'INDEKS_BAHAYA_GUNUNGAPI',
-  'INDEKS_BAHAYA_GEMPABUMI',
-  'INDEKS_BAHAYA_TSUNAMI',
   'INDEKS_BAHAYA_TANAHLONGSOR',
 };
 

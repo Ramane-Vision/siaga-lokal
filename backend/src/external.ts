@@ -27,10 +27,15 @@ const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 export function projectQuake(raw: unknown) {
   const g = obj(raw);
+  const coordinates = str(g.Coordinates)?.split(",").map((part) => Number(part.trim()));
+  const lat = coordinates?.length === 2 && Number.isFinite(coordinates[0]) && Math.abs(coordinates[0]!) <= 90 ? coordinates[0]! : null;
+  const lng = coordinates?.length === 2 && Number.isFinite(coordinates[1]) && Math.abs(coordinates[1]!) <= 180 ? coordinates[1]! : null;
   return {
     waktu: str(g.DateTime),
     tanggal: str(g.Tanggal),
     jam: str(g.Jam),
+    lat,
+    lng,
     magnitude: str(g.Magnitude),
     kedalaman: str(g.Kedalaman),
     wilayah: str(g.Wilayah),
@@ -39,12 +44,13 @@ export function projectQuake(raw: unknown) {
   };
 }
 
-export function projectBmkg(latest: unknown, felt: unknown) {
+export function projectBmkg(latest: unknown, significant: unknown, felt: unknown) {
   const gempa = (body: unknown) => obj(obj(body).Infogempa).gempa;
   const first = projectQuake(gempa(latest));
-  const list = arr(gempa(felt)).slice(0, 5).map(projectQuake);
-  if (!first.wilayah && list.length === 0) throw new Error("Respons BMKG kosong");
-  return { terbaru: first.wilayah ? first : null, dirasakan: list };
+  const list = arr(gempa(significant)).slice(0, 15).map(projectQuake);
+  const feltList = arr(gempa(felt)).slice(0, 15).map(projectQuake);
+  if (!first.wilayah && list.length === 0 && feltList.length === 0) throw new Error("Respons BMKG kosong");
+  return { terbaru: first.wilayah ? first : null, signifikan: list, dirasakan: feltList };
 }
 
 /** Ambil titik waktu tiap 3 jam, maksimal 8 (24 jam ke depan), mulai dari jam sekarang. */
@@ -95,11 +101,12 @@ export function registerExternalRoutes(
     app.get("/api/bmkg/quakes", (_req, reply) =>
       answer(reply, BMKG_SOURCE, () =>
         cache.get("bmkg:quakes", 120_000, async () => {
-          const [latest, felt] = await Promise.all([
+          const [latest, significant, felt] = await Promise.all([
             getJson(`${BMKG_BASE}/autogempa.json`),
+            getJson(`${BMKG_BASE}/gempaterkini.json`),
             getJson(`${BMKG_BASE}/gempadirasakan.json`),
           ]);
-          return projectBmkg(latest, felt);
+          return projectBmkg(latest, significant, felt);
         }),
       ),
     );

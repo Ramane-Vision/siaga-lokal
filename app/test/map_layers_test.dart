@@ -10,10 +10,9 @@ void main() {
       'pmbgi:KRB_GA_2023_KSP',
       'pmbgi:ga_rek',
       'pmbgi:zkgt_indonesia',
-      'pmbgi:krb_gempa_bumi_indonesia',
-      'pmbgi:krb_tsunami_indonesia',
-      'pmbgi:peta_potensi_tsunami_indonesia',
     ]));
+    expect(kStaticLayers.map((l) => l.id), isNot(contains('krb_gempa')));
+    expect(kStaticLayers.map((l) => l.id), isNot(contains('krb_tsunami')));
   });
 
   test('prakiraan: bulan tanpa nol di depan (Januari = 1, Desember = 12)', () {
@@ -40,5 +39,10 @@ void main() {
     expect(uri.queryParameters['f'], 'image');
     expect(uri.queryParameters['bbox']!.split(','), hasLength(4));
     expect(() => inaRiskTileUrl('OTHER_SERVER', 11, 1652, 1067), throwsArgumentError);
+  });
+
+  test('peta risiko gempa/tsunami tidak bersaing dengan kejadian gempa BMKG', () {
+    expect(kInaRiskLayers.map((l) => l.inariskService), isNot(contains('INDEKS_BAHAYA_GEMPABUMI')));
+    expect(kInaRiskLayers.map((l) => l.inariskService), isNot(contains('INDEKS_BAHAYA_TSUNAMI')));
   });
 }
