@@ -117,6 +117,19 @@ class _ProbeTileProvider extends NetworkTileProvider {
 /// Batas tunggu sebelum lapisan dianggap belum dapat dimuat (server yang tidak menjawab tidak memicu galat).
 const Duration kLayerTimeout = Duration(seconds: 15);
 
+/// Di bawah zoom ini peta memperlihatkan satu pulau atau lebih, sehingga label per gunung saling menutupi.
+const double kZoomLabel = 8;
+
+class _ZoomSwitch extends StatelessWidget {
+  const _ZoomSwitch({required this.near, this.far});
+
+  final Widget near;
+  final Widget? far;
+
+  @override
+  Widget build(BuildContext context) => MapCamera.of(context).zoom >= kZoomLabel ? near : far ?? const SizedBox.shrink();
+}
+
 class _MapCardState extends State<MapCard> {
   Timer? _layerTimer;
   bool _tileLoaded = false;
@@ -259,7 +272,7 @@ class _MapCardState extends State<MapCard> {
                                 pattern: StrokePattern.dashed(segments: const [5, 6]),
                               ),
                           ]),
-                          MarkerLayer(markers: [for (final d in widget.otherPeaks) _peakTag(d)]),
+                          _ZoomSwitch(near: MarkerLayer(markers: [for (final d in widget.otherPeaks) _peakTag(d)])),
                         ],
                         if (widget.zones.isNotEmpty) ...[
                           PolylineLayer(polylines: [
@@ -278,9 +291,12 @@ class _MapCardState extends State<MapCard> {
                               Marker(point: z.puncak, width: 28, height: 28, child: const Icon(LucideIcons.mountain, size: 28, color: kInk)),
                           ...widget.markers,
                           Marker(point: point, width: 56, height: 56, child: const IgnorePointer(child: PulsingDot())),
-                          if (widget.onZoneTap != null)
-                            for (final z in widget.zones) _zonePill(z),
                         ]),
+                        if (widget.onZoneTap != null)
+                          _ZoomSwitch(
+                            near: MarkerLayer(markers: [for (final z in widget.zones) _zonePill(z)]),
+                            far: MarkerLayer(markers: [for (final z in widget.zones.reversed) _zoneDot(z)]),
+                          ),
                         // Atribusi OSM wajib (ODbL). Label sendiri agar tidak memuat awalan "flutter_map".
                         Align(
                           alignment: Alignment.bottomRight,
@@ -383,6 +399,30 @@ class _MapCardState extends State<MapCard> {
                 overflow: TextOverflow.ellipsis,
                 textScaler: TextScaler.noScaling,
                 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: kMuted),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  /// Tampilan jauh: pil nama akan bertumpuk, jadi cukup ikon gunung yang tetap bisa diketuk.
+  Marker _zoneDot(VolcanoZone z) => Marker(
+        point: z.puncak,
+        width: 40,
+        height: 40,
+        child: Semantics(
+          button: true,
+          label: 'Gunung ${z.nama}, level ${z.level}. Ketuk untuk rincian.',
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => widget.onZoneTap!(z),
+            child: Center(
+              child: Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: kAlert, width: 1.5)),
+                child: const Icon(LucideIcons.mountain, size: 14, color: kInk),
               ),
             ),
           ),

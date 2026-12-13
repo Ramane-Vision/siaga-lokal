@@ -15,8 +15,11 @@ double contentMaxFor(double width) => width >= kTwoColumnFrom ? kContentMaxWide 
 
 /// Kepala teal gelap dengan garis kontur dan siluet gunung. Semua hiasan, tanpa arti data.
 class HeaderBand extends StatelessWidget {
-  const HeaderBand({super.key, required this.child});
+  const HeaderBand({super.key, required this.child, this.full = false});
   final Widget child;
+
+  /// Isi selebar layar, untuk halaman yang isinya juga selebar layar (peta).
+  final bool full;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -35,7 +38,7 @@ class HeaderBand extends StatelessWidget {
             child: Align(
               alignment: Alignment.topCenter,
               heightFactor: 1,
-              child: ConstrainedBox(constraints: BoxConstraints(maxWidth: contentMaxFor(MediaQuery.sizeOf(context).width)), child: child),
+              child: ConstrainedBox(constraints: BoxConstraints(maxWidth: full ? double.infinity : contentMaxFor(MediaQuery.sizeOf(context).width)), child: child),
             ),
           ),
         ),
