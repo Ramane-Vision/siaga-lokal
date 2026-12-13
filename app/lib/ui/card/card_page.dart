@@ -15,7 +15,7 @@ import '../widgets/source_stamp.dart';
 import '../widgets/ui_kit.dart';
 import 'card_text.dart';
 
-/// Kartu Siaga Desa: ringkasan satu layar untuk dibagikan atau diperlihatkan tanpa menjelaskan panjang.
+/// Kartu Siaga Warga: ringkasan satu layar untuk dibagikan atau diperlihatkan tanpa menjelaskan panjang.
 /// Hanya memuat apa yang MAGMA catat untuk titik ini, ditambah sumber, umur data, dan QR lokasi.
 class CardPage extends StatefulWidget {
   const CardPage({super.key, required this.place, required this.envelope, this.clock = DateTime.now});
@@ -50,7 +50,7 @@ class _CardPageState extends State<CardPage> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
-        title: Text('Kartu Siaga Desa', style: titleStyle(18, weight: FontWeight.w600)),
+        title: Text('Kartu Siaga Warga', style: titleStyle(18, weight: FontWeight.w600)),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -65,7 +65,7 @@ class _CardPageState extends State<CardPage> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(12)),
-                      child: Text('KARTU SIAGA DESA · SIAP OFFLINE', style: eyebrowStyle(color: Colors.white, size: 11)),
+                      child: Text('KARTU SIAGA WARGA · SIAP OFFLINE', style: eyebrowStyle(color: Colors.white, size: 11)),
                     ),
                     const SizedBox(height: 20),
                     Eyebrow('Lokasi', color: kTeal, weight: FontWeight.w500),

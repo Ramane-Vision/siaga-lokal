@@ -8,7 +8,7 @@ import '../theme.dart';
 import '../widgets/ui_kit.dart';
 import 'card_page.dart';
 
-/// Pintu masuk ke Kartu Siaga Desa. `envelope` memuat hasil zona dan umur datanya untuk kartu.
+/// Pintu masuk ke Kartu Siaga Warga. `envelope` memuat hasil zona dan umur datanya untuk kartu.
 class CardEntry extends StatelessWidget {
   const CardEntry({super.key, required this.place, required this.envelope});
 
@@ -28,7 +28,7 @@ class CardEntry extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             child: const Row(
               children: [
-                Expanded(child: Eyebrow('Kartu Siaga Desa', color: Colors.white)),
+                Expanded(child: Eyebrow('Kartu Siaga Warga', color: Colors.white)),
                 ExcludeSemantics(child: Icon(LucideIcons.qrCode, color: Colors.white, size: 20)),
               ],
             ),
