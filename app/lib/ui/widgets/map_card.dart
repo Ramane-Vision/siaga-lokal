@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -200,7 +200,9 @@ class _MapCardState extends State<MapCard> {
                                 : TileLayer(
                                     key: ValueKey(layer.wmsName),
                                     tileProvider: _probe,
-                                    wmsOptions: WMSTileLayerOptions(baseUrl: '$kWmsDirectUrl?', layers: [layer.wmsName]),
+                                    // MAGMA's WMS rejects browser-origin requests. On web, fetch through
+                                    // our same-origin backend proxy; native apps can reach MAGMA directly.
+                                    wmsOptions: WMSTileLayerOptions(baseUrl: '${kIsWeb ? kWmsBaseUrl : kWmsDirectUrl}?', layers: [layer.wmsName]),
                                     userAgentPackageName: 'id.siagalokal.siaga_lokal',
                                     keepBuffer: 0,
                                     panBuffer: 0,
