@@ -136,7 +136,7 @@ class _HomePageState extends State<HomePage> {
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
           children: [
             ListTile(
-              leading: const Icon(Icons.my_location, color: kInk),
+              leading: const Icon(LucideIcons.locateFixed, color: kInk),
               title: const Text('Gunakan lokasi saya'),
               onTap: () {
                 Navigator.pop(sheetContext);
@@ -147,11 +147,11 @@ class _HomePageState extends State<HomePage> {
               _sheetHeading('TERSIMPAN'),
               for (var i = 0; i < _places.length; i++)
                 ListTile(
-                  leading: const Icon(Icons.bookmark_outline, color: kInk),
+                  leading: const Icon(LucideIcons.bookmark, color: kInk),
                   title: Text(_places[i].name),
                   trailing: IconButton(
                     tooltip: 'Hapus ${_places[i].name}',
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(LucideIcons.x),
                     onPressed: () async {
                       await widget.store.removePlace(i);
                       await _loadPlaces();
@@ -164,7 +164,7 @@ class _HomePageState extends State<HomePage> {
             _sheetHeading('CONTOH LOKASI'),
             for (final p in kPresetPlaces)
               ListTile(
-                leading: const Icon(Icons.place_outlined, color: kInk),
+                leading: const Icon(LucideIcons.mapPin, color: kInk),
                 title: Text(p.name),
                 onTap: () => Navigator.pop(sheetContext, p),
               ),
@@ -492,7 +492,7 @@ class _HomePageState extends State<HomePage> {
                 spacing: 12,
                 runSpacing: 12,
                 children: [
-                  FilledButton.icon(onPressed: _useGps, icon: const Icon(Icons.my_location, size: 18), label: const Text('Gunakan lokasi saya')),
+                  FilledButton.icon(onPressed: _useGps, icon: const Icon(LucideIcons.locateFixed, size: 18), label: const Text('Gunakan lokasi saya')),
                   OutlinedButton(onPressed: _pickManual, child: const Text('Pilih dari daftar')),
                 ],
               ),
@@ -688,7 +688,7 @@ class _HomePageState extends State<HomePage> {
               onPressed: place == null ? null : () => c.load(place),
               tooltip: 'Muat ulang data',
               style: iconStyle,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(LucideIcons.refreshCw),
             ),
             if (_canSave) const SizedBox(width: 6),
             if (_canSave)
@@ -696,7 +696,7 @@ class _HomePageState extends State<HomePage> {
                 onPressed: _savePlace,
                 tooltip: 'Simpan lokasi',
                 style: iconStyle,
-                icon: const Icon(Icons.bookmark_add_outlined),
+                icon: const Icon(LucideIcons.bookmarkPlus),
               ),
           ],
         ),
@@ -740,7 +740,7 @@ class _HomePageState extends State<HomePage> {
               children: [
                 _locating
                     ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
-                    : Icon(Icons.place_outlined, size: 20, color: fg),
+                    : Icon(LucideIcons.mapPin, size: 20, color: fg),
                 const SizedBox(width: 10),
                 // Saat melebar, teks mengambil seluruh sisa ruang (Spacer membagi dua dan memotong nama di layar sempit).
                 Flexible(
@@ -748,7 +748,7 @@ class _HomePageState extends State<HomePage> {
                   child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: fg)),
                 ),
                 if (!expand) const SizedBox(width: 8),
-                Icon(Icons.expand_more, size: 20, color: onDark ? Colors.white70 : kMuted),
+                Icon(LucideIcons.chevronDown, size: 20, color: onDark ? Colors.white70 : kMuted),
               ],
             ),
           ),

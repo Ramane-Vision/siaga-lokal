@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../config.dart';
 import '../../models/envelope.dart';
@@ -263,7 +264,7 @@ class _StoryCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Text('Baca berita', style: t.labelLarge?.copyWith(color: kTeal, fontWeight: FontWeight.w700)),
-                    const Icon(Icons.chevron_right, color: kTeal, size: 20),
+                    const Icon(LucideIcons.chevronRight, color: kTeal, size: 20),
                   ],
                 ),
                 const SizedBox(height: 12),

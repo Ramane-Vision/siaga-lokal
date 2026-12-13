@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../models/risk.dart';
 import '../theme.dart';
@@ -17,10 +18,10 @@ class HazardOrbit extends StatelessWidget {
   final bool loaded;
 
   static const _kinds = [
-    (HazardKind.volcano, 'Gunung api', Icons.volcano, Alignment(-0.92, -0.78)),
+    (HazardKind.volcano, 'Gunung api', LucideIcons.mountain, Alignment(-0.92, -0.78)),
     (HazardKind.groundMovement, 'Gerakan tanah', Icons.landslide, Alignment(0.92, -0.78)),
-    (HazardKind.earthquake, 'Gempa bumi', Icons.graphic_eq, Alignment(-0.92, 0.82)),
-    (HazardKind.tsunami, 'Tsunami', Icons.tsunami, Alignment(0.92, 0.82)),
+    (HazardKind.earthquake, 'Gempa bumi', LucideIcons.activity, Alignment(-0.92, 0.82)),
+    (HazardKind.tsunami, 'Tsunami', LucideIcons.waves, Alignment(0.92, 0.82)),
   ];
 
   @override

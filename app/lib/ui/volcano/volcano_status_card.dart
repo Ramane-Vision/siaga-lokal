@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/repository.dart';
 import '../../models/envelope.dart';
@@ -8,6 +9,7 @@ import '../../models/latest.dart';
 import '../../models/volcano_status.dart';
 import '../../util/time_format.dart';
 import '../external/charts.dart';
+import '../motion/flow.dart';
 import '../motion/motion.dart';
 import '../theme.dart';
 import '../widgets/ui_kit.dart';
@@ -29,6 +31,7 @@ class VolcanoStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // Level tertinggi di atas, sesuai urutan baca ancaman; hanya urutan tampilan.
     final levels = [...envelope.data.levels]..sort((a, b) => b.level.compareTo(a.level));
+    final totalVolcanoes = levels.fold<int>(0, (a, l) => a + l.jumlah);
     final t = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,7 +51,7 @@ class VolcanoStatusCard extends StatelessWidget {
           return Wrap(
             spacing: gap,
             runSpacing: gap,
-            children: [for (final l in levels) SizedBox(width: w, child: _Tile(level: l))],
+            children: [for (final l in levels) SizedBox(width: w, child: _Tile(level: l, share: totalVolcanoes == 0 ? 0 : l.jumlah / totalVolcanoes))],
           );
         }),
         const SizedBox(height: 18),
@@ -80,8 +83,11 @@ class VolcanoStatusCard extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.level});
+  const _Tile({required this.level, required this.share});
   final VolcanoLevel level;
+
+  /// Bagian level ini dari seluruh gunung api yang dilaporkan, untuk tinggi isian cair.
+  final double share;
 
   @override
   Widget build(BuildContext context) {
@@ -95,11 +101,11 @@ class _Tile extends StatelessWidget {
       child: ExcludeSemantics(
         child: Material(
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kLine)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kLine)),
           clipBehavior: Clip.antiAlias,
           child: Stack(
             children: [
-              Positioned(left: 0, top: 0, bottom: 0, width: 4, child: ColoredBox(color: accent)),
+              if (level.jumlah > 0) Positioned.fill(child: LiquidFill(fraction: (share * 0.9 + 0.12).clamp(0.0, 0.95), color: accent)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
                 child: Column(
@@ -140,7 +146,7 @@ class _Row extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: urgent ? const Color(0xFFFFEDE8) : kSoft, borderRadius: BorderRadius.circular(10)),
-            child: Icon(Icons.terrain, size: 18, color: urgent ? kAlert : kMuted),
+            child: Icon(LucideIcons.mountain, size: 18, color: urgent ? kAlert : kMuted),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -152,7 +158,7 @@ class _Row extends StatelessWidget {
               ],
             ),
           ),
-          if (onTap != null) const Icon(Icons.chevron_right, color: kMuted),
+          if (onTap != null) const Icon(LucideIcons.chevronRight, color: kMuted),
         ],
       ),
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_info.dart';
 import '../theme.dart';
+import '../widgets/header_band.dart';
 import '../widgets/ui_kit.dart';
 
 /// Animasi pembuka singkat di atas halaman utama. Dilewati bila animasi perangkat dimatikan.
@@ -14,7 +15,7 @@ class Intro extends StatefulWidget {
 }
 
 class _IntroState extends State<Intro> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2300))
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) setState(() {});
     })
@@ -38,24 +39,56 @@ class _IntroState extends State<Intro> with SingleTickerProviderStateMixin {
         if (!skip)
           AnimatedBuilder(
             animation: _c,
-            builder: (context, _) => Opacity(
-              opacity: 1 - _part(0.8, 1, Curves.easeIn),
-              child: ColoredBox(
-                color: kCanvas,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+            builder: (context, _) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _c.animateTo(1, duration: const Duration(milliseconds: 180)),
+              child: Opacity(
+                opacity: 1 - _part(0.86, 1, Curves.easeIn),
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
                     Opacity(
-                      opacity: _part(0, 0.25),
-                      child: Transform.scale(scale: 0.6 + 0.4 * _part(0, 0.45, Curves.easeOutBack), child: const LogoMark(size: 112)),
-                    ),
-                    const SizedBox(height: 20),
-                    Opacity(
-                      opacity: _part(0.3, 0.55),
+                      opacity: _part(0, 0.3),
                       child: Transform.translate(
-                        offset: Offset(0, 12 * (1 - _part(0.3, 0.6))),
-                        child: Text(kAppName, style: headlineStyle(32).copyWith(decoration: TextDecoration.none)),
+                        offset: Offset(0, 70 * (1 - _part(0, 0.55))),
+                        child: HeaderBand(child: SizedBox(width: double.infinity, height: MediaQuery.sizeOf(context).height + 80)),
                       ),
+                    ),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Opacity(
+                          opacity: _part(0.12, 0.32),
+                          child: Transform.scale(scale: 0.6 + 0.4 * _part(0.12, 0.5, Curves.easeOutBack), child: Container(
+                              width: 124,
+                              height: 124,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(32)),
+                              child: const LogoMark(size: 74),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        Opacity(
+                          opacity: _part(0.32, 0.55),
+                          child: Transform.translate(
+                            offset: Offset(0, 12 * (1 - _part(0.32, 0.6))),
+                            child: Text(kAppName, style: headlineStyle(34, color: Colors.white).copyWith(decoration: TextDecoration.none)),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Opacity(
+                          opacity: _part(0.55, 0.78),
+                          child: Transform.translate(
+                            offset: Offset(0, 8 * (1 - _part(0.55, 0.8))),
+                            child: const Text(
+                              'Data resmi MAGMA. Tetap berguna tanpa sinyal.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontFamily: 'Inter', color: Color(0xFFD7F3EE), fontSize: 15, fontWeight: FontWeight.w500, decoration: TextDecoration.none),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
