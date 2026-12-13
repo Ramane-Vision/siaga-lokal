@@ -45,7 +45,14 @@ describe("cache ubin InaRISK", () => {
   it("menolak lapisan, zoom, dan koordinat di luar daftar", async () => {
     const fetchImpl = vi.fn<typeof fetch>();
     const app = await makeApp(fetchImpl);
-    for (const u of [url("LAIN"), url("INDEKS_BAHAYA_GUNUNGAPI", 20), url("INDEKS_BAHAYA_GUNUNGAPI", 3, 9, 0), "/api/inarisk/tile?layer=../../x&z=1&x=0&y=0"]) {
+    for (const u of [
+      url("LAIN"),
+      url("constructor"),
+      url("__proto__"),
+      url("INDEKS_BAHAYA_GUNUNGAPI", 20),
+      url("INDEKS_BAHAYA_GUNUNGAPI", 3, 9, 0),
+      "/api/inarisk/tile?layer=../../x&z=1&x=0&y=0",
+    ]) {
       expect((await app.inject({ method: "GET", url: u })).statusCode).toBe(400);
     }
     expect(fetchImpl).not.toHaveBeenCalled();

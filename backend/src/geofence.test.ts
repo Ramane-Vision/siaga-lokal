@@ -65,12 +65,40 @@ describe("geofence", () => {
     expect(gagal.data.zona[0]).toMatchObject({ kode: "AWU", radius_km: null });
   });
 
+  it("dalam satu jam MAGMA tidak dipanggil ulang untuk permintaan yang sama", async () => {
+    let now = 0;
+    let calls = 0;
+    const app = Fastify();
+    registerGeofenceRoutes(app, {
+      cache: new TtlCache(7_200_000, () => now),
+      gapMs: 0,
+      magma: {
+        getJson: (async (p: string) => {
+          calls++;
+          return p.endsWith("/list")
+            ? [{ ga_code: "MER", ga_nama_gapi: "Merapi", ga_status: 2, ga_lat_gapi: -7.542, ga_lon_gapi: 110.442 }]
+            : { data: [{ laporan_terakhir: { rekomendasi: "Radius 7 km", tanggal: "2026-12-13" } }] };
+        }) as never,
+      },
+    });
+    const url = "/api/geofence?lat=-7.48&lng=110.22";
+    await app.inject(url);
+    const setelahPertama = calls;
+    now = 59 * 60_000;
+    const lagi = (await app.inject(url)).json();
+    expect(calls).toBe(setelahPertama);
+    expect(lagi.meta.stale).toBe(false);
+    now = 61 * 60_000;
+    await app.inject(url);
+    expect(calls).toBeGreaterThan(setelahPertama);
+  });
+
   it("data sehat tidak berlabel lama dan level diperbarui setelah batas stale", async () => {
     let now = 0;
     let level = 2;
     const app = Fastify();
     registerGeofenceRoutes(app, {
-      cache: new TtlCache(1_800_000, () => now),
+      cache: new TtlCache(7_200_000, () => now),
       gapMs: 0,
       magma: {
         getJson: (async (p: string) =>
@@ -82,7 +110,7 @@ describe("geofence", () => {
     const url = "/api/geofence?lat=-7.48&lng=110.22";
     expect((await app.inject(url)).json().data.zona[0].level).toBe(2);
     level = 3;
-    now = 1_860_000;
+    now = 3_660_000; // 61 menit: lewat TTL sekali-per-jam
     const sesudah = (await app.inject(url)).json();
     expect(sesudah.meta.stale).toBe(false);
     expect(sesudah.data.zona[0].level).toBe(3);

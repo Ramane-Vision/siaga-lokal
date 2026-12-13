@@ -12,7 +12,8 @@ const STATIC_LAYERS = new Set([
 ]);
 const MAX_CACHE_ENTRIES = 128;
 const MAX_CACHE_BYTES = 24 * 1024 * 1024;
-const CACHE_TTL_MS = 5 * 60_000;
+// Ubin MAGMA diambil ulang paling cepat sekali per jam per ubin (lapisan peta jarang berubah).
+const CACHE_TTL_MS = 60 * 60_000;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 type ImageEntry = { body: Buffer; contentType: string; expiresAt: number };
@@ -108,7 +109,7 @@ export function registerMapLayerRoutes(app: FastifyInstance, fetchImpl: typeof f
     if (cached && cached.expiresAt > Date.now()) {
       imageCache.delete(key);
       imageCache.set(key, cached);
-      return reply.type(cached.contentType).header("cache-control", "public, max-age=300").send(cached.body);
+      return reply.type(cached.contentType).header("cache-control", "public, max-age=3600").send(cached.body);
     }
     if (cached) {
       imageCacheBytes -= cached.body.length;
@@ -137,7 +138,7 @@ export function registerMapLayerRoutes(app: FastifyInstance, fetchImpl: typeof f
 
     try {
       const image = await pending;
-      return reply.type(image.contentType).header("cache-control", "public, max-age=300").send(image.body);
+      return reply.type(image.contentType).header("cache-control", "public, max-age=3600").send(image.body);
     } catch (err) {
       app.log.warn({ err }, "MAGMA WMS image request failed");
       return reply.code(502).header("cache-control", "no-store").send({ error: "Lapisan peta MAGMA belum tersedia" });

@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../config.dart';
 import '../../data/map_layers.dart';
 import '../../data/repository.dart';
 import '../../models/geofence.dart';
@@ -105,6 +106,10 @@ class _ProbeTileProvider extends NetworkTileProvider {
     if (service != null && inaRiskProxyTileUrl(service, coordinates.z, coordinates.x, coordinates.y) != null) {
       return inaRiskTileUrl(service, coordinates.z, coordinates.x, coordinates.y, tileSize: options.tileDimension);
     }
+    final wms = options.wmsOptions;
+    if (!kIsWeb && wms != null && kApiBase.isNotEmpty) {
+      return WMSTileLayerOptions(baseUrl: '$kWmsDirectUrl?', layers: wms.layers).getUrl(coordinates, options.tileDimension, options.resolvedRetinaMode != RetinaMode.disabled);
+    }
     return super.getTileFallbackUrl(coordinates, options);
   }
 }
@@ -121,6 +126,8 @@ class _MapCardState extends State<MapCard> {
   bool _showLegend = false;
   bool _topo = true;
   bool _layerFailed = false;
+  /// Lapisan MAGMA terakhir gagal dimuat dan belum ada ubin MAGMA yang berhasil sesudahnya.
+  bool _magmaDown = false;
   bool _legendHidden = false;
   late final MapController _mapController = widget.controller ?? MapController();
 
@@ -135,7 +142,12 @@ class _MapCardState extends State<MapCard> {
     final first = !_tileLoaded;
     _tileLoaded = true;
     _layerTimer?.cancel();
-    if ((_layerFailed || first) && mounted) setState(() => _layerFailed = false);
+    if ((_layerFailed || first || _magmaDown) && mounted) {
+      setState(() {
+        _layerFailed = false;
+        if (!(_layer?.isInaRisk ?? true)) _magmaDown = false;
+      });
+    }
   }
 
   @override
@@ -149,7 +161,12 @@ class _MapCardState extends State<MapCard> {
     _tileLoaded = false;
     if (l != null) {
       _layerTimer = Timer(kLayerTimeout, () {
-        if (mounted && !_tileLoaded) setState(() => _layerFailed = true);
+        if (mounted && !_tileLoaded) {
+          setState(() {
+            _layerFailed = true;
+            if (!l.isInaRisk) _magmaDown = true;
+          });
+        }
       });
     }
     setState(() {
@@ -164,7 +181,11 @@ class _MapCardState extends State<MapCard> {
   void _tileFailed() {
     if (_layerFailed) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _layerFailed = true);
+      if (!mounted) return;
+      setState(() {
+        _layerFailed = true;
+        if (!(_layer?.isInaRisk ?? true)) _magmaDown = true;
+      });
     });
   }
 
@@ -219,7 +240,7 @@ class _MapCardState extends State<MapCard> {
                                     tileProvider: _probe,
                                     // MAGMA's WMS rejects browser-origin requests. On web, fetch through
                                     // our same-origin backend proxy; native apps can reach MAGMA directly.
-                                    wmsOptions: WMSTileLayerOptions(baseUrl: '${kIsWeb ? kWmsBaseUrl : kWmsDirectUrl}?', layers: [layer.wmsName]),
+                                    wmsOptions: WMSTileLayerOptions(baseUrl: '${kApiBase.isEmpty ? kWmsDirectUrl : kWmsBaseUrl}?', layers: [layer.wmsName]),
                                     userAgentPackageName: 'id.siagalokal.siaga_lokal',
                                     keepBuffer: 0,
                                     panBuffer: 0,
@@ -501,6 +522,10 @@ class _MapCardState extends State<MapCard> {
                   ),
                 const SizedBox(height: 6),
               ],
+              if (!layer.isInaRisk && _tileLoaded) ...[
+                if (layer.legendNote != null) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(layer.legendNote!, style: small)),
+                Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('Bila peta tidak berwarna di lokasi ini, berarti tidak ada data zona di area tersebut.', style: small)),
+              ],
               Text(
                 layer.isInaRisk
                     ? 'Sumber: InaRISK, BNPB. Indeks bahaya dasar; bukan data operasional atau peringatan real-time.'
@@ -551,6 +576,7 @@ class _MapCardState extends State<MapCard> {
       );
 
   Future<void> _openSheet(BuildContext context, MapLayerDef? current) async {
+    final magmaDown = _magmaDown;
     final choice = await showModalBottomSheet<({MapLayerDef? layer})>(
       context: context,
       isScrollControlled: true,
@@ -636,6 +662,15 @@ class _MapCardState extends State<MapCard> {
                     style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: kTeal, fontWeight: FontWeight.w700),
                   ),
                 ),
+                if (magmaDown)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(g, 0, g, 10),
+                    child: Text(
+                      'Server MAGMA belum menjawab dari jaringan ini, jadi lapisan di bawah mungkin tidak tampil. Lapisan InaRISK di atas tetap bisa dipakai. Pilih lagi untuk mencoba ulang.',
+                      key: const ValueKey('catatan-magma-tak-menjawab'),
+                      style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: kMuted),
+                    ),
+                  ),
                 for (final l in _layers) option(l, l.label, l.about),
               ],
             ),

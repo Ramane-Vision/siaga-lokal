@@ -32,8 +32,10 @@ class VolcanoController extends ChangeNotifier {
 
     try {
       final fresh = await repository.fetchVolcanoStatus();
+      // Arsip bawaan hanya cadangan terakhir: jangan menimpa data tersimpan yang lebih baru.
+      if (fresh.meta.archive && cached != null) throw RepositoryException('arsip lebih lama dari data tersimpan');
       envelope = fresh;
-      await store.saveVolcanoStatus(fresh);
+      if (!fresh.meta.archive) await store.saveVolcanoStatus(fresh);
       status = LoadStatus.ready;
     } catch (_) {
       if (cached != null) {

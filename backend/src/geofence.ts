@@ -12,10 +12,11 @@ import { envelope } from "./meta.js";
 
 const NEARBY_KM = 100;
 const MAX_VOLCANOES = 5;
-// Keduanya tidak boleh melebihi STALE_AFTER (bawaan 30 menit): kalau lebih lama, data sehat tampil
-// sebagai "data lama" dan perubahan level gunung terlambat sampai ke lingkaran.
-export const LIST_TTL_MS = 15 * 60_000;
-export const VAR_TTL_MS = 30 * 60_000;
+// Permintaan ke MAGMA dibatasi sekali per jam (server MAGMA pernah memblokir IP kita karena dianggap mencurigakan).
+// Keduanya tidak boleh melebihi STALE_AFTER (bawaan 2 jam): kalau lebih lama, data sehat tampil
+// sebagai "data lama". Waktu ambil tetap ditampilkan di aplikasi, jadi umur data selalu terlihat.
+export const LIST_TTL_MS = 60 * 60_000;
+export const VAR_TTL_MS = 60 * 60_000;
 
 const locationQuery = z.object({
   lat: z.coerce.number().min(-11.5).max(6.5),

@@ -78,6 +78,25 @@ void main() {
     expect(find.text('Lihat legenda'), findsOneWidget);
   });
 
+  testWidgets('menu lapisan tanpa catatan MAGMA saat belum ada yang gagal', (tester) async {
+    await _pump(tester);
+    await _openSheet(tester);
+    expect(find.byKey(const ValueKey('catatan-magma-tak-menjawab')), findsNothing);
+  });
+
+  testWidgets('lapisan MAGMA tak termuat dalam batas waktu: menu memberi catatan dan InaRISK tetap bisa dipilih', (tester) async {
+    await _pump(tester);
+    await _openSheet(tester);
+    await _tapSheetOption(tester, find.text('Rawan gunung api').last);
+    await tester.pump(kLayerTimeout + const Duration(seconds: 1));
+    await _openSheet(tester);
+    expect(find.byKey(const ValueKey('catatan-magma-tak-menjawab')), findsOneWidget);
+    expect(find.textContaining('InaRISK di atas tetap bisa dipakai'), findsOneWidget);
+    for (final l in kInaRiskLayers) {
+      expect(find.text(l.label), findsOneWidget, reason: l.id);
+    }
+  });
+
   testWidgets('lapisan alternatif memberi atribusi BNPB dan menjelaskan bahwa data bukan real-time', (tester) async {
     await _pump(tester);
     await _openSheet(tester);

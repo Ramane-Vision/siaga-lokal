@@ -66,6 +66,16 @@ Rules we follow, taken from the hackathon regulations and the organisers' answer
 - Status is never changed, reinterpreted or predicted. No PVMBG, ESDM or Badan Geologi logos are used.
 - BMKG, Open-Meteo, OpenStreetMap and OSRM are supplementary sources. BMKG and Open-Meteo can be switched off with `ENABLE_BMKG=false` and `ENABLE_OPENMETEO=false`.
 
+## Archive snapshot (when the server cannot be reached)
+
+The app bundles a snapshot of real server responses (`app/assets/snapshot/snapshot.json`: latest events, volcano status, BMKG quakes, and for each of the six preset places the risk, weather, volcano circles, volcano distances and safe points, plus the activity report of nearby volcanoes). If the API cannot be reached (no network, timeout, 5xx or 429), the app shows that snapshot instead of an error, so the submitted app still runs without a connection.
+
+- The snapshot is never presented as current: every card carries a "DATA ARSIP (snapshot bawaan aplikasi, bukan data terkini)" label with the time it was captured, and the home screen shows an archive banner.
+- It is used only for the preset places (and locations within 30 km of one). Anywhere else the app shows the normal error rather than data of another place.
+- A server answer always wins. An archive never overwrites data saved on the device, is never saved as cache, and never triggers a notification.
+- Map tiles (OpenStreetMap, MAGMA, InaRISK) are not archived.
+- Refresh it with `node scripts/capture-snapshot.mjs [base-url]` (Node 20+), then commit the changed JSON.
+
 ## Architecture
 
 ```
@@ -158,6 +168,7 @@ scripts/    build-web.sh
 - Assembly points from OpenStreetMap can be missing or unnamed, and are not an evacuation recommendation.
 - The region name from MAGMA can differ from the city you picked. The screen states where each name comes from.
 - Official MAGMA map layers (WMS) are requested through `/api/map-layer/wms` so web and Android use the same path and browser CORS does not block direct requests. The backend only forwards known layer names and caches successful PNGs. If MAGMA blocks or times out requests from the server, choose the separately labeled InaRISK BNPB baseline layers; these are hazard indices, not operational zones or warnings.
+- If the API cannot be reached (MAGMA blocking our server's IP, the team's MAGMA credential expiring around 13 to 14 Dec 2026, or the server being down), the app shows a labelled archive snapshot. Explanation for judges: [docs/kendala-akses-api.md](docs/kendala-akses-api.md).
 - Notifications do not replace official alerts. The danger circle alert only works while the app is open.
 - The MAGMA credential issued to the team expires around 13 to 14 Dec 2026. After that, data from the server may be cached and labelled "old data".
 - Not built: per-region offline maps, and danger circle alerts while the app is closed (they need "always" location permission).
