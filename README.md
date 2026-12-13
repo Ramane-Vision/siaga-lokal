@@ -1,27 +1,53 @@
 # Siaga Lokal
 
-Siaga Lokal shows the geological hazards recorded at your location, using official data from MAGMA Indonesia (PVMBG), and keeps working when the signal drops. It was built for the MAGMA API Hackathon 2026.
+**Data bahaya geologi resmi, untuk tempat Anda berada.** Siaga Lokal shows the geological hazards recorded at your location, using official data from MAGMA Indonesia (PVMBG), and stays useful when the signal drops. Built by team "ceo antropic" for the MAGMA API Hackathon 2026.
 
-The app interface is in Indonesian. This README and the code are in English.
+| | |
+|---|---|
+| Web app | https://siagalokal.dev (no login needed) |
+| Android APK and demo video | [Latest release](https://github.com/Ramane-Vision/siaga-lokal/releases/latest) |
+| Submission guide for judges | [`docs/pengumpulan.md`](docs/pengumpulan.md) |
+| If live data does not appear | [`docs/kendala-akses-api.md`](docs/kendala-akses-api.md) |
+| Components and licenses | [`docs/komponen.md`](docs/komponen.md) |
+| AI usage | [`docs/penggunaan-ai.md`](docs/penggunaan-ai.md) |
 
-![Siaga Lokal on an Android phone: Home, Map, Assembly points, Events, Siaga](img/tampilan-hp.jpg)
+> Siaga Lokal is **not an official PVMBG warning channel**. For safety decisions, use magma.esdm.go.id and the guidance of your local disaster agency (BPBD).
 
-Screenshot of the Android app running against the live server with real data, taken on 13 Dec 2026 with the location set to Malang. Zone text, volcano levels and events come from MAGMA at that moment. Assembly points come from OpenStreetMap and weather from Open-Meteo.
+## Ringkasan untuk juri
 
-![Siaga Lokal web version on a laptop: Home in two columns, Map with a side panel, Events](img/tampilan-web.jpg)
+**Masalah.** Data bahaya geologi resmi sudah tersedia, tetapi warga sulit menjawab pertanyaan sederhana: apa artinya untuk tempat saya tinggal, dan apa yang harus saya lakukan?
 
-Screenshot of the web version at 1440 x 900 on https://siagalokal.dev, taken on 13 Dec 2026 with the location set to Malang and the same live data as above.
+**Solusi.** Siaga Lokal mencocokkan satu titik lokasi dengan data MAGMA, lalu menyajikannya dalam empat tab:
 
-Siaga Lokal is **not an official PVMBG warning channel**. For safety decisions, use magma.esdm.go.id and the guidance of your local disaster agency (BPBD).
+1. **Beranda:** zona gunung api, gerakan tanah, gempa bumi, dan tsunami di lokasi Anda, dengan penjelasan resmi dan arti istilah.
+2. **Peta:** enam lapisan bahaya berlegenda (empat dari MAGMA, dua dari InaRISK BNPB), gunung api terdekat, dan gempa BMKG.
+3. **Kejadian:** status gunung api per level, laporan harian, letusan, VONA, gempa bumi, dan gerakan tanah.
+4. **Siaga:** rekomendasi resmi sebagai langkah, titik kumpul dengan rute jalan kaki, Kartu Siaga Warga, dan nomor darurat.
 
-Live instance: https://siagalokal.dev (web build, HTTPS). The earlier address https://70-153-8-41.sslip.io still works.
+**Cara mencoba.** Buka https://siagalokal.dev, pilih "Malang, Jawa Timur" dari daftar lokasi, lalu buka tab satu per satu. Kode dan bagian teknis README ini berbahasa Inggris, antarmuka aplikasinya berbahasa Indonesia.
+
+## Screenshots
+
+Phone layout: Home, Map, Events, Siaga, and assembly points.
+
+![Siaga Lokal on a phone: Home, Map with the ground movement layer, Events, Siaga, and assembly points](img/tampilan-hp.jpg)
+
+Web layout at 1440 x 900.
+
+![Siaga Lokal on a laptop: Home, Map, Events, and Siaga](img/tampilan-web.jpg)
+
+The six map layers around Semeru. Top row: volcano hazard zones, recommendation zone, ground movement susceptibility (MAGMA). Bottom row: monthly ground movement forecast (MAGMA), volcano hazard index and landslide hazard index (InaRISK BNPB).
+
+![Six hazard layers around Semeru](img/lapisan-peta.jpg)
+
+All screenshots were taken on 13 Dec 2026 from the live service with the location set to Malang. The Map screen in the first image is the Android app; the others are the web build.
 
 ## What it does
 
 - **Hazard zones at a point.** From GPS, up to three saved places, or a manual pick. MAGMA's zone text and level are shown as returned, without reinterpretation. A hazard type is marked "recorded" only when MAGMA returns a zone of that type for the point. A point with no zone says plainly that this is not a guarantee of safety.
-- **Map.** Topographic base map, your position, volcanoes at level II and above, and a danger circle per volcano. BMKG earthquake reports appear as markers with their own source and time. The circle radius is the farthest distance named in MAGMA's recommendation text, so it is a simplification: real hazards can follow rivers and sectors, and being outside the circle does not mean being safe. Optional InaRISK BNPB hazard-index rasters are labeled separately as baseline data, not live warnings or MAGMA zones.
+- **Map.** Topographic base map, your position, volcanoes at level II and above, and a danger circle per volcano. BMKG earthquake reports appear as markers with their own source and time. The circle radius is the farthest distance named in MAGMA's recommendation text, so it is a simplification: real hazards can follow rivers and sectors, and being outside the circle does not mean being safe. Four official MAGMA layers can be switched on, each with its own legend: volcano hazard zones, recommendation zones, ground movement susceptibility, and the monthly ground movement forecast. Two optional InaRISK BNPB hazard-index layers are labeled separately as baseline data, not live warnings or MAGMA zones.
 - **Assembly points with walking routes.** Points come from OpenStreetMap, routes from OSRM, and each point is checked against MAGMA's zones. Coverage of OpenStreetMap in Indonesia is uneven and some points are ordinary shelters, so this list is not an evacuation recommendation.
-- **Latest events.** Newest eruption (with photo), VONA, earthquake and ground movement reports from MAGMA, a daily activity report per volcano, and earthquakes from BMKG. Every item carries its source and the age of the data. Volcano status is shown per level.
+- **Latest events.** Newest eruption (with photo), VONA, earthquake and ground movement reports from MAGMA, a daily activity report per volcano, and earthquakes from BMKG, including whether any of them is reported as having tsunami potential. Every item carries its source and the age of the data. Volcano status is shown per level.
 - **Weather.** Rain and wind at the location from Open-Meteo, labelled as a model forecast, not a warning.
 - **Community Safety Card (Kartu Siaga Warga).** One page with the recorded zones, the age of the data and a QR code for the location. It can be shared or saved as a PDF.
 - **Offline.** The last result is stored on the device and is labelled "old data" when it is older than 30 minutes or comes from cache.
@@ -55,7 +81,7 @@ All MAGMA calls go through our backend. The app never holds a credential.
 | `/api/geofence` | `/api/v2/volcano/list`, `/api/v2/volcano/var/{code}` |
 | `/api/latest` | `/api/v2/earthquake-tsunami/latest`, `/api/v2/ground-movement/latest`, `/api/v2/volcano/vona/latest`, `/api/v2/volcano/ven/latest` |
 | `/api/photo/eruption` | the eruption photo, only from `magma.vsi.esdm.go.id/img/` |
-| `/api/map-layer/wms` | Public MAGMA WMS `GetMap` and `GetLegendGraphic`; allowlisted layers only, PNG responses cached for five minutes |
+| `/api/map-layer/wms` | Public MAGMA WMS `GetMap` and `GetLegendGraphic`; allowlisted layers only, at most four upstream requests at a time, tiles kept for one hour |
 
 Rules we follow, taken from the hackathon regulations and the organisers' answers:
 
@@ -164,7 +190,7 @@ safepoints/ C# safe points service (SafePoints.Api, SafePoints.Tests)
 deploy/     Caddyfile
 docs/       Submission material, components and licenses, AI usage, demo
 img/        README screenshots, design mockups
-scripts/    build-web.sh
+scripts/    web build, archive snapshot, map tile warm-up
 ```
 
 ## Known limits

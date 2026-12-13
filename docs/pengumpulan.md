@@ -7,9 +7,9 @@ Tabel ini adalah petunjuknya. Kolom "Status" ditulis apa adanya: yang belum ada 
 |---|---|---|
 | Kode sumber lengkap | repositori ini | ada |
 | Contoh variabel lingkungan tanpa rahasia | [`.env.example`](../.env.example) | ada |
-| Dokumentasi singkat (nama, deskripsi, fitur, pemanfaatan API, teknologi, cara instalasi) | [`README.md`](../README.md) | ada, ditulis ulang dalam bahasa Inggris 13 Des 2026 (fitur terbaru, pemakaian API, lisensi MIT) |
+| Dokumentasi singkat (nama, deskripsi, fitur, pemanfaatan API, teknologi, cara instalasi) | [`README.md`](../README.md) | ada, dengan ringkasan untuk juri dalam bahasa Indonesia (diperbarui 13 Des 2026) |
 | Aplikasi yang bisa dijalankan | lihat "Alamat aplikasi" di bawah | https://siagalokal.dev (alamat sslip.io lama tetap hidup) |
-| Demonstrasi (video, dokumen, atau tutorial interaktif; aturan 6.4) | [`docs/demo.md`](demo.md) | dokumen bergambar ada (tangkapan layar data asli); video demo 91 detik sudah dirender (13 Des 2026, di luar repositori karena 48 MB), tinggal diunggah dan tautannya dicantumkan di formulir |
+| Demonstrasi (video, dokumen, atau tutorial interaktif; aturan 6.4) | [Rilis terbaru](https://github.com/Ramane-Vision/siaga-lokal/releases/latest) dan [`docs/demo.md`](demo.md) | video demo berbahasa Indonesia 3 menit 50 detik (13 Des 2026) dilampirkan di rilis, bersama APK Android arm64; dokumen bergambar ada di `docs/demo.md` |
 | Daftar komponen dan dependensi (nama, versi, sumber, lisensi) | [`docs/komponen.md`](komponen.md) | ada, lengkap: layanan C#, 94 paket Flutter (`pubspec.lock`), paket produksi backend Node, font, dan layanan luar. 13 paket Flutter ditandai lisensinya belum terverifikasi |
 | Pemindaian kerentanan dependensi | [`docs/audit/npm-audit-backend.txt`](audit/npm-audit-backend.txt) | ada: `npm audit` backend dan pemindaian OSV untuk paket Flutter dan Node ([`pemindaian-osv-flutter-dan-node.txt`](audit/pemindaian-osv-flutter-dan-node.txt)) |
 | Daftar asisten AI dan kegunaannya | [`docs/penggunaan-ai.md`](penggunaan-ai.md) | ada bagian Nopal (Claude Code, Claude, Antigravity, Gemini, Stitch) dan Arifin; bagian El belum diisi |
