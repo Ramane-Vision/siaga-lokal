@@ -140,7 +140,7 @@ export function registerMapLayerRoutes(app: FastifyInstance, fetchImpl: typeof f
       const image = await pending;
       return reply.type(image.contentType).header("cache-control", "public, max-age=3600").send(image.body);
     } catch (err) {
-      app.log.warn({ err }, "MAGMA WMS image request failed");
+      app.log.warn({ err, layer, request: q.request }, "MAGMA WMS image request failed");
       return reply.code(502).header("cache-control", "no-store").send({ error: "Lapisan peta MAGMA belum tersedia" });
     }
   });

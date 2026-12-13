@@ -10,6 +10,7 @@ import '../../config.dart';
 import '../../data/map_layers.dart';
 import '../../data/repository.dart';
 import '../../models/geofence.dart';
+import '../../util/tile_probe.dart';
 import '../../util/time_format.dart';
 import '../motion/motion.dart';
 import '../theme.dart';
@@ -78,14 +79,20 @@ class MapCard extends StatefulWidget {
 
 /// Penyedia ubin yang melapor saat satu ubin berhasil termuat, agar kita tahu lapisan benar-benar tergambar.
 class _ProbeTileProvider extends NetworkTileProvider {
-  _ProbeTileProvider(this.onLoaded);
+  _ProbeTileProvider(this.onTile);
 
-  final VoidCallback onLoaded;
+  /// Dipanggil tiap ubin termuat; [hasData] false bila ubinnya transparan penuh.
+  final void Function(bool hasData) onTile;
 
   @override
   ImageProvider getImageWithCancelLoadingSupport(TileCoordinates coordinates, TileLayer options, Future<void> cancelLoading) {
     final image = super.getImageWithCancelLoadingSupport(coordinates, options, cancelLoading);
-    image.resolve(ImageConfiguration.empty).addListener(ImageStreamListener((_, _) => onLoaded(), onError: (_, _) {}));
+    image.resolve(ImageConfiguration.empty).addListener(ImageStreamListener((info, _) {
+      info.image.toByteData().then(
+            (bytes) => onTile(bytes == null || rgbaHasVisiblePixels(bytes.buffer.asUint8List())),
+            onError: (_) => onTile(true),
+          );
+    }, onError: (_, _) {}));
     return image;
   }
 
@@ -114,11 +121,21 @@ class _ProbeTileProvider extends NetworkTileProvider {
   }
 }
 
+/// Pesan saat semua ubin lapisan yang termuat transparan: dibedakan dari lapisan yang gagal dimuat.
+String emptyLayerMessage(MapLayerDef layer) {
+  const volcano = {'inarisk_gunungapi', 'krb_gunungapi', 'zona_rekomendasi'};
+  return 'Tidak ada data lapisan ini di bagian peta yang terlihat. '
+      '${volcano.contains(layer.id) ? 'Lapisan ini hanya tampil di sekitar gunung api; geser atau perbesar ke sana.' : 'Coba geser atau perbesar peta.'}';
+}
+
 /// Batas tunggu sebelum lapisan dianggap belum dapat dimuat (server yang tidak menjawab tidak memicu galat).
 const Duration kLayerTimeout = Duration(seconds: 15);
 
 class _MapCardState extends State<MapCard> {
   Timer? _layerTimer;
+  Timer? _emptyTimer;
+  final LayerDataProbe _data = LayerDataProbe();
+  bool _layerEmpty = false;
   bool _tileLoaded = false;
   late final _ProbeTileProvider _probe = _ProbeTileProvider(_tileOk);
   MapLayerDef? _layer;
@@ -138,7 +155,18 @@ class _MapCardState extends State<MapCard> {
 
   List<MapLayerDef> get _layers => [...kStaticLayers, forecastLayer(widget.clock())];
 
-  void _tileOk() {
+  void _tileOk(bool hasData) {
+    if (!mounted) return;
+    _data.record(hasData);
+    if (hasData) {
+      if (_layerEmpty) setState(() => _layerEmpty = false);
+    } else {
+      // Ubin tiba satu per satu; tunggu sebentar sebelum menyimpulkan semuanya kosong.
+      _emptyTimer?.cancel();
+      _emptyTimer = Timer(const Duration(milliseconds: 1500), () {
+        if (mounted && _data.looksEmpty && !_layerEmpty) setState(() => _layerEmpty = true);
+      });
+    }
     final first = !_tileLoaded;
     _tileLoaded = true;
     _layerTimer?.cancel();
@@ -153,11 +181,15 @@ class _MapCardState extends State<MapCard> {
   @override
   void dispose() {
     _layerTimer?.cancel();
+    _emptyTimer?.cancel();
     super.dispose();
   }
 
   void _select(MapLayerDef? l) {
     _layerTimer?.cancel();
+    _emptyTimer?.cancel();
+    _data.reset();
+    _layerEmpty = false;
     _tileLoaded = false;
     if (l != null) {
       _layerTimer = Timer(kLayerTimeout, () {
@@ -462,6 +494,7 @@ class _MapCardState extends State<MapCard> {
                 icon: Icon(_legendHidden ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 18),
                 label: Text(_legendHidden ? 'Tampilkan legenda' : 'Sembunyikan legenda'),
               ),
+              if (_layerEmpty && !_layerFailed) Text(emptyLayerMessage(layer), style: small),
               if (_layerFailed) Text('Lapisan belum dapat dimuat dari server ${layer.isInaRisk ? 'InaRISK BNPB' : 'MAGMA'}. Peta dasar tetap tampil.', style: small?.copyWith(color: kAlert)),
               if (_layerFailed)
                 Wrap(spacing: 4, children: [
