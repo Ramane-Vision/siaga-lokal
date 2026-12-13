@@ -184,6 +184,17 @@ class _MapCardState extends State<MapCard> {
                           ),
                         // Digambar sendiri: CircleLayer flutter_map 8.3 melempar 'Infinite loop' saat dilukis di web.
                         _ZoneCircles(zones: widget.zones),
+                        if (widget.zones.isNotEmpty) ...[
+                          PolylineLayer(polylines: [
+                            for (final z in widget.zones)
+                              Polyline(
+                                points: [point, z.puncak],
+                                strokeWidth: 2.2,
+                                color: kInk.withAlpha(0xB0),
+                                pattern: StrokePattern.dashed(segments: const [9, 7]),
+                              ),
+                          ]),
+                        ],
                         MarkerLayer(markers: [
                           if (widget.onZoneTap == null)
                             for (final z in widget.zones)
@@ -282,7 +293,7 @@ class _MapCardState extends State<MapCard> {
 
   Marker _zonePill(VolcanoZone z) => Marker(
         point: z.puncak,
-        width: 150,
+        width: 215,
         height: 48,
         alignment: Alignment.topCenter,
         child: Center(
@@ -305,7 +316,7 @@ class _MapCardState extends State<MapCard> {
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          '${z.nama} · ${_roman[z.level.clamp(1, 4)]}',
+                          '${z.nama} · ${_roman[z.level.clamp(1, 4)]} · ${decimalId((z.distanceKm(widget.lat, widget.lng) * 10).round() / 10)} km',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textScaler: TextScaler.noScaling,
