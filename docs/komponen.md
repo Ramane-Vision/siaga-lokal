@@ -60,9 +60,9 @@ Lisensi dibaca dari berkas LICENSE tiap paket di cache pub, 13 Des 2026. Daftar 
 | Layanan | Lisensi data | Catatan pemakaian |
 |---|---|---|
 | OpenTopoMap | CC-BY-SA 3.0 (peta), data OSM ODbL dan SRTM | Atribusi tampil di peta. Server dikelola sukarelawan dengan batas pemakaian; cukup untuk demo, produksi perlu server ubin sendiri |
-| InaRISK BNPB (ImageServer publik) | Lisensi data belum diverifikasi; sumber dicantumkan di peta | Empat lapisan indeks bahaya dasar (gunung api, gempa, tsunami, longsor), memakai lapisan resmi BNPB (MapServer layer_bahaya_* dan ImageServer layer_bahaya_gempabumi) lengkap dengan simbologinya. Ubin lewat cache backend (memori dan disk, segar 24 jam, dilayani usang bila BNPB gagal) dengan cadangan langsung dari perangkat ke BNPB. Bukan data operasional MAGMA dan bukan peringatan. Perlu konfirmasi syarat pemakaian BNPB sebelum dipakai di luar demo |
+| InaRISK BNPB (ImageServer publik) | Lisensi data belum diverifikasi; sumber dicantumkan di peta | Dua lapisan indeks bahaya dasar di menu peta (gunung api dan tanah longsor), memakai lapisan resmi BNPB (MapServer layer_bahaya_*) lengkap dengan simbologinya. Ubin lewat cache backend (memori dan disk, segar 24 jam, dilayani usang bila BNPB gagal) dengan cadangan langsung dari perangkat ke BNPB. Bukan data operasional MAGMA dan bukan peringatan. Perlu konfirmasi syarat pemakaian BNPB sebelum dipakai di luar demo |
 
-| BMKG Data Terbuka | Sesuai ketentuan BMKG, wajib mencantumkan sumber | Gempa terbaru dan dirasakan, lewat backend Node (cache 2 menit). Matikan dengan `ENABLE_BMKG=false` |
+| BMKG Data Terbuka | Sesuai ketentuan BMKG, wajib mencantumkan sumber | Gempa terbaru, M 5,0+ dan dirasakan, di tab Kejadian dan sebagai penanda di peta, lewat backend Node (cache 2 menit). Matikan dengan `ENABLE_BMKG=false` |
 | Open-Meteo | Data CC BY 4.0, gratis untuk nonkomersial | Prakiraan hujan dan angin, lewat backend Node (cache 30 menit, koordinat dibulatkan ~1 km). Matikan dengan `ENABLE_OPENMETEO=false` |
 
 ## Paket aplikasi untuk notifikasi

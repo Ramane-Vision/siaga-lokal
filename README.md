@@ -19,7 +19,7 @@ Live instance: https://siagalokal.dev (web build, HTTPS). The earlier address ht
 ## What it does
 
 - **Hazard zones at a point.** From GPS, up to three saved places, or a manual pick. MAGMA's zone text and level are shown as returned, without reinterpretation. A hazard type is marked "recorded" only when MAGMA returns a zone of that type for the point. A point with no zone says plainly that this is not a guarantee of safety.
-- **Map.** Topographic base map, your position, volcanoes at level II and above, and a danger circle per volcano. The circle radius is the farthest distance named in MAGMA's recommendation text, so it is a simplification: real hazards can follow rivers and sectors, and being outside the circle does not mean being safe. Optional InaRISK BNPB hazard-index rasters are labeled separately as baseline data, not live warnings or MAGMA zones.
+- **Map.** Topographic base map, your position, volcanoes at level II and above, and a danger circle per volcano. BMKG earthquake reports appear as markers with their own source and time. The circle radius is the farthest distance named in MAGMA's recommendation text, so it is a simplification: real hazards can follow rivers and sectors, and being outside the circle does not mean being safe. Optional InaRISK BNPB hazard-index rasters are labeled separately as baseline data, not live warnings or MAGMA zones.
 - **Assembly points with walking routes.** Points come from OpenStreetMap, routes from OSRM, and each point is checked against MAGMA's zones. Coverage of OpenStreetMap in Indonesia is uneven and some points are ordinary shelters, so this list is not an evacuation recommendation.
 - **Latest events.** Newest eruption (with photo), VONA, earthquake and ground movement reports from MAGMA, a daily activity report per volcano, and earthquakes from BMKG. Every item carries its source and the age of the data. Volcano status is shown per level.
 - **Weather.** Rain and wind at the location from Open-Meteo, labelled as a model forecast, not a warning.
@@ -40,7 +40,7 @@ The same Flutter code also runs in a browser at https://siagalokal.dev, and the 
 
 - **Keyboard.** Keys 1 to 4 switch between Home, Map, Events and Siaga.
 - **Same data and rules.** The web build talks to the same backend as the Android app, with the same source labels and "old data" handling.
-- **What differs from Android.** The official MAGMA map layers do not load in a browser (see Known limits). Local notifications and the background check are Android only.
+- **What differs from Android.** Local notifications and the background check are Android only.
 - **Not tested.** We have not tested Safari or Firefox, a touch laptop, or text scaled to 160% on screens wider than 1180 px.
 
 ## How the MAGMA API is used
