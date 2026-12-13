@@ -101,11 +101,12 @@ export function registerExternalRoutes(
     app.get("/api/bmkg/quakes", (_req, reply) =>
       answer(reply, BMKG_SOURCE, () =>
         cache.get("bmkg:quakes", 120_000, async () => {
-          const [latest, significant, felt] = await Promise.all([
+          const results = await Promise.allSettled([
             getJson(`${BMKG_BASE}/autogempa.json`),
             getJson(`${BMKG_BASE}/gempaterkini.json`),
             getJson(`${BMKG_BASE}/gempadirasakan.json`),
           ]);
+          const [latest, significant, felt] = results.map((r) => r.status === "fulfilled" ? r.value : {});
           return projectBmkg(latest, significant, felt);
         }),
       ),
