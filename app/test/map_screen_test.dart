@@ -55,6 +55,9 @@ void main() {
 
     await tester.tap(find.text('Puncak Merapi'));
     await tester.pumpAndSettle();
+    // Panel bawah tertutup rendah (bar tarik ke atas); buka dulu lewat pegangannya.
+    await tester.tap(find.bySemanticsLabel('Buka atau tutup daftar di bawah peta'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Merapi · Level III'));
     await tester.pumpAndSettle();
 
