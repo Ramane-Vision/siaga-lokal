@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -62,7 +64,27 @@ class MapCard extends StatefulWidget {
   State<MapCard> createState() => _MapCardState();
 }
 
+/// Penyedia ubin yang melapor saat satu ubin berhasil termuat, agar kita tahu lapisan benar-benar tergambar.
+class _ProbeTileProvider extends NetworkTileProvider {
+  _ProbeTileProvider(this.onLoaded);
+
+  final VoidCallback onLoaded;
+
+  @override
+  ImageProvider getImageWithCancelLoadingSupport(TileCoordinates coordinates, TileLayer options, Future<void> cancelLoading) {
+    final image = super.getImageWithCancelLoadingSupport(coordinates, options, cancelLoading);
+    image.resolve(ImageConfiguration.empty).addListener(ImageStreamListener((_, _) => onLoaded(), onError: (_, _) {}));
+    return image;
+  }
+}
+
+/// Batas tunggu sebelum lapisan dianggap belum dapat dimuat (server yang tidak menjawab tidak memicu galat).
+const Duration kLayerTimeout = Duration(seconds: 15);
+
 class _MapCardState extends State<MapCard> {
+  Timer? _layerTimer;
+  bool _tileLoaded = false;
+  late final _ProbeTileProvider _probe = _ProbeTileProvider(_tileOk);
   MapLayerDef? _layer;
   DateTime? _layerLoadedAt;
   bool _showLegend = false;
@@ -78,7 +100,26 @@ class _MapCardState extends State<MapCard> {
 
   List<MapLayerDef> get _layers => [...kStaticLayers, forecastLayer(widget.clock())];
 
+  void _tileOk() {
+    _tileLoaded = true;
+    _layerTimer?.cancel();
+    if (_layerFailed && mounted) setState(() => _layerFailed = false);
+  }
+
+  @override
+  void dispose() {
+    _layerTimer?.cancel();
+    super.dispose();
+  }
+
   void _select(MapLayerDef? l) {
+    _layerTimer?.cancel();
+    _tileLoaded = false;
+    if (l != null) {
+      _layerTimer = Timer(kLayerTimeout, () {
+        if (mounted && !_tileLoaded) setState(() => _layerFailed = true);
+      });
+    }
     setState(() {
       _layer = l;
       _layerLoadedAt = l == null ? null : widget.clock();
@@ -132,6 +173,7 @@ class _MapCardState extends State<MapCard> {
                             opacity: 0.75,
                             child: TileLayer(
                               key: ValueKey(layer.wmsName),
+                              tileProvider: _probe,
                               wmsOptions: WMSTileLayerOptions(baseUrl: '$kWmsBaseUrl?', layers: [layer.wmsName]),
                               userAgentPackageName: 'id.siagalokal.siaga_lokal',
                               // Satu permintaan per ubin; hindari ubin cadangan agar tidak menambah beban ke server MAGMA.
@@ -311,7 +353,7 @@ class _MapCardState extends State<MapCard> {
                 icon: Icon(_legendHidden ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 18),
                 label: Text(_legendHidden ? 'Tampilkan legenda' : 'Sembunyikan legenda'),
               ),
-              if (_layerFailed) Text('Lapisan belum dapat dimuat.', style: small?.copyWith(color: kAlert)),
+              if (_layerFailed) Text('Lapisan belum dapat dimuat dari server MAGMA. Peta dasar tetap tampil. Coba lagi nanti atau dari jaringan lain.', style: small?.copyWith(color: kAlert)),
               if (!_legendHidden) ...[
                 Image.network(
                   layer.legendUrl,
