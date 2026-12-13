@@ -1,7 +1,7 @@
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import { TtlCache } from "./cache.js";
-import { nearbyVolcanoes, parseRadiusKm, registerGeofenceRoutes } from "./geofence.js";
+import { arahKe, nearbyVolcanoes, parseRadiusKm, registerGeofenceRoutes, volcanoDistances } from "./geofence.js";
 
 const list = [
   { ga_code: "MER", ga_nama_gapi: "Merapi", ga_status: 3, ga_lat_gapi: -7.542, ga_lon_gapi: 110.442 },
@@ -11,6 +11,27 @@ const list = [
 const report = { data: [{ laporan_terakhir: { tanggal: "2026-12-12", rekomendasi: "radius 3 km; Sungai Bebeng maksimal 7 km." } }] };
 
 describe("geofence", () => {
+  it("jarak ke semua gunung, termasuk level I, terdekat dulu dan dibulatkan 0,1 km", () => {
+    const d = volcanoDistances(list, -7.55, 110.45);
+    expect(d.map((x) => x.nama)).toEqual(["Merapi", "Normal", "Awu"]);
+    expect(d[0].jarak_km).toBeLessThan(3);
+    expect(d[1].jarak_km).toBeGreaterThan(5);
+    expect(Number.isInteger(d[2].jarak_km * 10)).toBe(true);
+  });
+
+  it("arah mata angin delapan penjuru", () => {
+    expect(arahKe(0, 100, 1, 100)).toBe("utara");
+    expect(arahKe(0, 100, 0, 101)).toBe("timur");
+    expect(arahKe(0, 100, -1, 100)).toBe("selatan");
+    expect(arahKe(0, 100, 0, 99)).toBe("barat");
+    expect(arahKe(0, 100, 1, 101)).toBe("timur laut");
+    expect(arahKe(0, 100, -1, 99)).toBe("barat daya");
+  });
+
+  it("jarak mengabaikan entri tanpa kode atau koordinat", () => {
+    expect(volcanoDistances([{ ga_code: "AB", ga_nama_gapi: "X", ga_lat_gapi: 1, ga_lon_gapi: 1 }, { ga_code: "ABC", ga_nama_gapi: "Y" }], 0, 100)).toEqual([]);
+  });
+
   it("mengambil jarak terjauh dan mengabaikan jarak tepi sungai dalam meter", () => {
     expect(parseRadiusKm("sejauh 13 km, 500 meter dari tepi sungai, hingga 17 km dari puncak")).toBe(17);
     expect(parseRadiusKm("dalam radius 4 kilometer dari kawah")).toBe(4);

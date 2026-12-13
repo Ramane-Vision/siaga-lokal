@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/external_repository.dart';
 import '../../models/external.dart';
@@ -76,7 +77,7 @@ class WeatherSection extends StatelessWidget {
 
           final tiles = [
             tile(
-              icon: Icons.water_drop_outlined,
+              icon: LucideIcons.droplet,
               label: 'Hujan',
               value: _n(rain?.hujanMm),
               unit: 'mm',
@@ -85,7 +86,7 @@ class WeatherSection extends StatelessWidget {
               color: kBlue,
             ),
             tile(
-              icon: Icons.air_outlined,
+              icon: LucideIcons.wind,
               label: 'Angin',
               value: _n(wind?.anginKmh),
               unit: 'km/j',

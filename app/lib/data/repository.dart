@@ -20,7 +20,20 @@ abstract class VolcanoReportSource {
   Future<Envelope<ActivityReport>> fetchVolcanoReport(String name);
 }
 
-class HttpRiskRepository implements RiskRepository, VolcanoReportSource {
+/// Jarak garis lurus dari satu titik ke puncak semua gunung api, dihitung backend dari koordinat MAGMA.
+/// Kunci peta: nama gunung huruf kecil.
+abstract class VolcanoDistanceSource {
+  Future<Envelope<Map<String, VolcanoDistance>>> fetchVolcanoDistances(double lat, double lng);
+}
+
+/// Jarak garis lurus ke puncak (km) dan arah mata angin dari titik pengguna.
+class VolcanoDistance {
+  const VolcanoDistance(this.km, this.arah);
+  final double km;
+  final String arah;
+}
+
+class HttpRiskRepository implements RiskRepository, VolcanoReportSource, VolcanoDistanceSource {
   HttpRiskRepository(this.baseUrl, {http.Client? client}) : _client = client ?? http.Client();
 
   final String baseUrl;
@@ -68,6 +81,28 @@ class HttpRiskRepository implements RiskRepository, VolcanoReportSource {
     final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     return Envelope(
       data: ActivityReport.fromJson(Map<String, dynamic>.from(json['data'] as Map)),
+      meta: Meta.fromJson(Map<String, dynamic>.from(json['meta'] as Map)),
+    );
+  }
+
+  @override
+  Future<Envelope<Map<String, VolcanoDistance>>> fetchVolcanoDistances(double lat, double lng) async {
+    final uri = Uri.parse('$baseUrl/api/volcano/distances').replace(queryParameters: {
+      'lat': lat.toStringAsFixed(5),
+      'lng': lng.toStringAsFixed(5),
+    });
+    final res = await _client.get(uri).timeout(const Duration(seconds: 20));
+    if (res.statusCode != 200) {
+      throw RepositoryException('Server menjawab ${res.statusCode}');
+    }
+    final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    final rows = (json['data'] as Map)['gunung'] as List;
+    return Envelope(
+      data: {
+        for (final r in rows)
+          if ((r as Map)['nama'] is String && r['jarak_km'] is num)
+            (r['nama'] as String).toLowerCase(): VolcanoDistance((r['jarak_km'] as num).toDouble(), r['arah'] is String ? r['arah'] as String : ''),
+      },
       meta: Meta.fromJson(Map<String, dynamic>.from(json['meta'] as Map)),
     );
   }

@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../motion/motion.dart';
 import '../theme.dart';
 
 /// Pita proporsi satu baris. Warnanya warna baku status gunung api Indonesia
@@ -31,22 +34,7 @@ class LevelRibbon extends StatelessWidget {
             children: [
               Text(title, style: t.bodySmall?.copyWith(color: kInk, fontWeight: FontWeight.w600)),
               const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: SizedBox(
-                  height: 14,
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < parts.length; i++)
-                        if (parts[i].$2 > 0)
-                          Expanded(
-                            flex: parts[i].$2,
-                            child: Container(margin: EdgeInsets.only(right: i == parts.length - 1 ? 0 : 2), color: color(i)),
-                          ),
-                    ],
-                  ),
-                ),
-              ),
+              _FlowBar(weights: [for (final p in parts) p.$2], colors: [for (var i = 0; i < parts.length; i++) color(i)]),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 16,
@@ -139,4 +127,107 @@ class BubbleStrip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Pita proporsi yang mengalir: warna level menyatu halus, dengan gelombang pelan di atasnya.
+/// Lebar tiap warna tetap sebanding dengan jumlahnya. Gelombang hanya hiasan dan berhenti sendiri.
+class _FlowBar extends StatefulWidget {
+  const _FlowBar({required this.weights, required this.colors});
+
+  final List<int> weights;
+  final List<Color> colors;
+
+  @override
+  State<_FlowBar> createState() => _FlowBarState();
+}
+
+class _FlowBarState extends State<_FlowBar> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 5200));
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (reduceMotion(context)) {
+      _c.value = 1;
+    } else {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (_, _) => SizedBox(
+          height: 26,
+          width: double.infinity,
+          child: CustomPaint(painter: _FlowPainter(widget.weights, widget.colors, _c.value)),
+        ),
+      );
+}
+
+class _FlowPainter extends CustomPainter {
+  _FlowPainter(this.weights, this.colors, this.t);
+
+  final List<int> weights;
+  final List<Color> colors;
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final total = weights.fold<int>(0, (a, b) => a + b);
+    if (total == 0) return;
+    final w = size.width, h = size.height;
+    final reveal = Curves.easeOutCubic.transform((t * 5200 / 1000).clamp(0.0, 1.0));
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, w * reveal, h), const Radius.circular(13)));
+    final pill = RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, w, h), const Radius.circular(13));
+    canvas.clipRRect(pill);
+
+    final cols = <Color>[], stops = <double>[];
+    var acc = 0.0;
+    final live = [for (var i = 0; i < weights.length; i++) if (weights[i] > 0) i];
+    for (var n = 0; n < live.length; n++) {
+      final i = live[n], share = weights[i] / total;
+      final b = (share / 3).clamp(0.0, 0.05);
+      final start = acc, end = acc + share;
+      cols.add(colors[i]);
+      stops.add(n == 0 ? 0 : start + b);
+      cols.add(colors[i]);
+      stops.add(n == live.length - 1 ? 1 : end - b);
+      acc = end;
+    }
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..shader = LinearGradient(colors: cols, stops: stops).createShader(Offset.zero & size));
+
+    final phase = t < 1 ? t * 2 * 3.14159 * 2 : 0.0;
+    for (final (amp, shift, alpha) in const [(3.5, 0.0, 0.34), (2.5, 2.1, 0.2)]) {
+      final path = Path()..moveTo(0, h);
+      for (var x = 0.0; x <= w; x += 3) {
+        final y = h * 0.52 + amp * math.sin(x / w * 2 * 3.14159 * 1.7 - phase + shift);
+        path.lineTo(x, y);
+      }
+      path
+        ..lineTo(w, h)
+        ..close();
+      canvas.drawPath(path, Paint()..color = Colors.white.withValues(alpha: alpha * 0.55));
+      final line = Path();
+      for (var x = 0.0; x <= w; x += 3) {
+        final y = h * 0.52 + amp * math.sin(x / w * 2 * 3.14159 * 1.7 - phase + shift);
+        x == 0 ? line.moveTo(x, y) : line.lineTo(x, y);
+      }
+      canvas.drawPath(line, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.6..color = Colors.white.withValues(alpha: alpha + 0.12));
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_FlowPainter old) => old.t != t || old.weights != weights;
 }

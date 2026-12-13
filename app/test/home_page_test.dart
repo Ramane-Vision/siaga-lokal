@@ -293,10 +293,10 @@ void main() {
     expect(find.textContaining('Wilayah menurut MAGMA'), findsNothing);
   });
 
-  testWidgets('lokasi GPS tetap memakai wilayah dari MAGMA sebagai judul', (tester) async {
+  testWidgets('lokasi GPS menampilkan wilayah MAGMA dengan label sumbernya, bukan sebagai judul', (tester) async {
     await _pump(tester, const LocationResult.ok(-7.54, 110.45));
-    expect(find.textContaining('Wilayah menurut MAGMA'), findsNothing);
-    expect(find.text('MAGELANG'), findsWidgets);
+    expect(find.textContaining('Wilayah menurut MAGMA: MAGELANG'), findsWidgets);
+    expect(find.text('MAGELANG'), findsNothing);
   });
 
   testWidgets('layar 320 px: nama lokasi di pil tidak terpotong', (tester) async {

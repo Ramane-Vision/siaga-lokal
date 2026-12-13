@@ -6,7 +6,7 @@ import 'repository.dart';
 
 /// Data TIRUAN untuk pengembangan antarmuka. Bukan data resmi MAGMA.
 /// Teks sengaja dibuat generik agar tidak menyerupai informasi resmi.
-class MockRiskRepository implements RiskRepository, VolcanoReportSource {
+class MockRiskRepository implements RiskRepository, VolcanoReportSource, VolcanoDistanceSource {
   MockRiskRepository({this.failing = false, this.delay = const Duration(milliseconds: 400)});
 
   /// Simulasi jaringan/API mati untuk menguji tampilan offline.
@@ -113,6 +113,16 @@ class MockRiskRepository implements RiskRepository, VolcanoReportSource {
         'meta': meta,
       },
     });
+  }
+
+  @override
+  Future<Envelope<Map<String, VolcanoDistance>>> fetchVolcanoDistances(double lat, double lng) async {
+    await Future<void>.delayed(delay);
+    if (failing) throw RepositoryException('Simulasi: tidak ada koneksi');
+    return Envelope(
+      data: const {'merapi': VolcanoDistance(12.3, 'utara'), 'merbabu': VolcanoDistance(31.8, 'barat laut')},
+      meta: Meta(source: 'DATA TIRUAN (bukan MAGMA)', fetchedAt: DateTime.now(), stale: false, disclaimer: kDefaultDisclaimer),
+    );
   }
 
   @override

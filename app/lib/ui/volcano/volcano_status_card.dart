@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/repository.dart';
 import '../../models/envelope.dart';
@@ -8,6 +9,7 @@ import '../../models/latest.dart';
 import '../../models/volcano_status.dart';
 import '../../util/time_format.dart';
 import '../external/charts.dart';
+import '../motion/flow.dart';
 import '../motion/motion.dart';
 import '../theme.dart';
 import '../widgets/ui_kit.dart';
@@ -16,10 +18,14 @@ import '../widgets/source_stamp.dart';
 /// Ringkasan jumlah gunung api per level dan daftar namanya. Angka dan teks status dari MAGMA
 /// ditampilkan apa adanya; aplikasi tidak menilai atau mengurutkan ulang berdasarkan risiko.
 class VolcanoStatusCard extends StatelessWidget {
-  const VolcanoStatusCard({super.key, required this.envelope, required this.now, this.usingCache = false, this.reports});
+  const VolcanoStatusCard({super.key, required this.envelope, required this.now, this.usingCache = false, this.reports, this.distances, this.placeName});
 
   /// Bila ada, nama gunung bisa diketuk untuk membuka laporan hariannya.
   final VolcanoReportSource? reports;
+
+  /// Jarak dan arah dari lokasi pengguna ke tiap gunung (kunci: nama huruf kecil); null bila belum ada.
+  final Map<String, VolcanoDistance>? distances;
+  final String? placeName;
 
   final VolcanoStatusEnvelope envelope;
   final DateTime now;
@@ -29,6 +35,7 @@ class VolcanoStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // Level tertinggi di atas, sesuai urutan baca ancaman; hanya urutan tampilan.
     final levels = [...envelope.data.levels]..sort((a, b) => b.level.compareTo(a.level));
+    final totalVolcanoes = levels.fold<int>(0, (a, l) => a + l.jumlah);
     final t = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,7 +55,7 @@ class VolcanoStatusCard extends StatelessWidget {
           return Wrap(
             spacing: gap,
             runSpacing: gap,
-            children: [for (final l in levels) SizedBox(width: w, child: _Tile(level: l))],
+            children: [for (final l in levels) SizedBox(width: w, child: _Tile(level: l, share: totalVolcanoes == 0 ? 0 : l.jumlah / totalVolcanoes))],
           );
         }),
         const SizedBox(height: 18),
@@ -67,12 +74,19 @@ class VolcanoStatusCard extends StatelessWidget {
                     childrenPadding: const EdgeInsets.only(bottom: 8),
                     initiallyExpanded: l.level >= 3,
                     title: Text('${l.status}, ${l.jumlah} gunung api', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                    children: [for (final g in l.gunung) _Row(entry: g, level: l.level, onTap: reports == null ? null : () => _showReport(context, reports!, g.name, now))],
+                    children: [for (final g in l.gunung) _Row(entry: g, level: l.level, distance: distances?[g.name.toLowerCase()], onTap: reports == null ? null : () => _showReport(context, reports!, g.name, now))],
                   ),
             ],
           ),
         ),
         const SizedBox(height: 12),
+        if (distances != null && distances!.isNotEmpty) ...[
+          Text(
+            'Jarak garis lurus ke puncak dari ${placeName ?? 'lokasi Anda'}, dihitung aplikasi dari koordinat MAGMA. Bukan jalur atau perintah evakuasi.',
+            style: t.bodySmall?.copyWith(color: kMuted),
+          ),
+          const SizedBox(height: 10),
+        ],
         SourceStamp(meta: envelope.meta, now: now),
       ],
     );
@@ -80,8 +94,11 @@ class VolcanoStatusCard extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.level});
+  const _Tile({required this.level, required this.share});
   final VolcanoLevel level;
+
+  /// Bagian level ini dari seluruh gunung api yang dilaporkan, untuk tinggi isian cair.
+  final double share;
 
   @override
   Widget build(BuildContext context) {
@@ -95,11 +112,11 @@ class _Tile extends StatelessWidget {
       child: ExcludeSemantics(
         child: Material(
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kLine)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kLine)),
           clipBehavior: Clip.antiAlias,
           child: Stack(
             children: [
-              Positioned(left: 0, top: 0, bottom: 0, width: 4, child: ColoredBox(color: accent)),
+              if (level.jumlah > 0) Positioned.fill(child: LiquidFill(fraction: (share * 0.9 + 0.12).clamp(0.0, 0.95), color: accent)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
                 child: Column(
@@ -121,8 +138,9 @@ class _Tile extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.entry, required this.level, this.onTap});
+  const _Row({required this.entry, required this.level, this.distance, this.onTap});
   final VoidCallback? onTap;
+  final VolcanoDistance? distance;
   final VolcanoEntry entry;
   final int level;
 
@@ -140,7 +158,7 @@ class _Row extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: urgent ? const Color(0xFFFFEDE8) : kSoft, borderRadius: BorderRadius.circular(10)),
-            child: Icon(Icons.terrain, size: 18, color: urgent ? kAlert : kMuted),
+            child: Icon(LucideIcons.mountain, size: 18, color: urgent ? kAlert : kMuted),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -148,11 +166,16 @@ class _Row extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(entry.name, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                if (distance != null)
+                  Text(
+                    '${decimalId(distance!.km)} km${distance!.arah.isEmpty ? '' : ' ke arah ${distance!.arah}'}',
+                    style: t.bodySmall?.copyWith(color: kTeal, fontWeight: FontWeight.w700),
+                  ),
                 if (entry.date != null) Text(dateIdFromIso(entry.date), style: t.bodySmall?.copyWith(color: kMuted)),
               ],
             ),
           ),
-          if (onTap != null) const Icon(Icons.chevron_right, color: kMuted),
+          if (onTap != null) const Icon(LucideIcons.chevronRight, color: kMuted),
         ],
       ),
       ),

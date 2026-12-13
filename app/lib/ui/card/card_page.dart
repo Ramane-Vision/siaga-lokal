@@ -72,7 +72,7 @@ class _CardPageState extends State<CardPage> {
                     const SizedBox(height: 8),
                     Semantics(header: true, child: Text(place.name, style: headlineStyle(30))),
                     const SizedBox(height: 4),
-                    Text('${d.kabKota}, ${d.provinsi}', style: titleStyle(16, color: kMuted)),
+                    Text('Wilayah menurut MAGMA: ${d.kabKota}, ${d.provinsi}', style: t.bodySmall?.copyWith(color: kMuted)),
                     const SizedBox(height: 4),
                     Text('${place.lat.toStringAsFixed(5)}, ${place.lng.toStringAsFixed(5)}', style: t.bodySmall?.copyWith(color: kMuted, fontFeatures: kTabular)),
                     const SizedBox(height: 24),

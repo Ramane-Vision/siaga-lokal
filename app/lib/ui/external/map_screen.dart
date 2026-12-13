@@ -231,7 +231,7 @@ class _MapScreenState extends State<MapScreen> {
         height: 48,
         child: Semantics(
           button: true,
-          label: '${p.name ?? 'Titik tanpa nama'}, ${distanceLabel(p.distanceM)}',
+          label: '${p.name ?? 'Titik kumpul (OpenStreetMap)'}, ${distanceLabel(p.distanceM)}',
           excludeSemantics: true,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -328,7 +328,7 @@ class _MapScreenState extends State<MapScreen> {
                   Expanded(
                     child: _summary(
                       'Titik kumpul OSM',
-                      points.first.name ?? 'Titik tanpa nama',
+                      points.first.name ?? 'Titik kumpul (OpenStreetMap)',
                       distanceLabel(points.first.distanceM),
                       kTeal,
                       () => _pointSheet(points.first),
@@ -432,7 +432,7 @@ class _MapScreenState extends State<MapScreen> {
   void _pointSheet(SafePoint p) => _detail((sheet) {
         final t = Theme.of(sheet).textTheme;
         return [
-          Text(p.name ?? 'Titik tanpa nama', style: titleStyle(24)),
+          Text(p.name ?? 'Titik kumpul (OpenStreetMap)', style: titleStyle(24)),
           const SizedBox(height: 6),
           Text('${kindLabel(p.kind)} · ${distanceLabel(p.distanceM)} garis lurus', style: t.bodyMedium),
           const SizedBox(height: 10),

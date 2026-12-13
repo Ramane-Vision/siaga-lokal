@@ -64,6 +64,33 @@ export function nearbyVolcanoes(list: unknown, lat: number, lng: number) {
     .map((x) => x.v);
 }
 
+const ARAH = ["utara", "timur laut", "timur", "tenggara", "selatan", "barat daya", "barat", "barat laut"] as const;
+
+/** Arah mata angin dari titik A menuju titik B (delapan penjuru). */
+export function arahKe(aLat: number, aLng: number, bLat: number, bLng: number): string {
+  const rad = Math.PI / 180;
+  const y = Math.sin((bLng - aLng) * rad) * Math.cos(bLat * rad);
+  const x = Math.cos(aLat * rad) * Math.sin(bLat * rad) - Math.sin(aLat * rad) * Math.cos(bLat * rad) * Math.cos((bLng - aLng) * rad);
+  const deg = (Math.atan2(y, x) / rad + 360) % 360;
+  return ARAH[Math.round(deg / 45) % 8] ?? "utara";
+}
+
+/** Jarak garis lurus dari titik ke puncak SEMUA gunung dalam daftar MAGMA, terdekat dulu. Hitungan kami, bukan data MAGMA. */
+export function volcanoDistances(list: unknown, lat: number, lng: number) {
+  return (Array.isArray(list) ? list : [])
+    .map(obj)
+    .map((v) => ({
+      kode: String(v.ga_code ?? ""),
+      nama: String(v.ga_nama_gapi ?? ""),
+      level: Number(v.ga_status),
+      lat: Number(v.ga_lat_gapi),
+      lng: Number(v.ga_lon_gapi),
+    }))
+    .filter((v) => /^[A-Z]{3}$/.test(v.kode) && v.nama !== "" && Number.isFinite(v.lat) && Number.isFinite(v.lng))
+    .map((v) => ({ kode: v.kode, nama: v.nama, level: v.level, jarak_km: Math.round(distanceKm(lat, lng, v.lat, v.lng) * 10) / 10, arah: arahKe(lat, lng, v.lat, v.lng) }))
+    .sort((x, y) => x.jarak_km - y.jarak_km);
+}
+
 export function projectReport(body: unknown) {
   const data = obj(body).data;
   const report = obj(obj(Array.isArray(data) ? data[0] : undefined).laporan_terakhir);
@@ -88,6 +115,21 @@ export function registerGeofenceRoutes(
     queue = run.catch(() => {}).then(() => new Promise((r) => setTimeout(r, gapMs)));
     return run;
   }
+
+  // Jarak ke semua gunung dari daftar MAGMA yang sudah di-cache; tanpa panggilan tambahan ke MAGMA per gunung.
+  app.get("/api/volcano/distances", async (req, reply) => {
+    const q = locationQuery.safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: "lat/lng tidak valid (wilayah Indonesia)" });
+    try {
+      const list = await cache.get("volcano:list", LIST_TTL_MS, () =>
+        spaced(() => magma.getJson<unknown>("/api/v2/volcano/list")),
+      );
+      return envelope({ value: { gunung: volcanoDistances(list.value, q.data.lat, q.data.lng) }, fetchedAt: list.fetchedAt, stale: list.stale });
+    } catch (err) {
+      app.log.warn({ message: err instanceof Error ? err.message : "unknown" }, "jarak gunung gagal");
+      return reply.code(503).send({ error: "Data belum tersedia saat ini" });
+    }
+  });
 
   app.get("/api/geofence", async (req, reply) => {
     const q = locationQuery.safeParse(req.query);

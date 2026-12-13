@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../../data/map_layers.dart';
 import '../../models/geofence.dart';
 import '../../util/time_format.dart';
+import '../motion/motion.dart';
 import '../theme.dart';
 import 'civic_components.dart';
 import 'ui_kit.dart';
@@ -144,7 +145,7 @@ class _MapCardState extends State<MapCard> {
                         MarkerLayer(markers: [
                           if (widget.onZoneTap == null)
                             for (final z in widget.zones)
-                              Marker(point: z.puncak, width: 28, height: 28, child: const Icon(Icons.terrain, size: 28, color: kInk)),
+                              Marker(point: z.puncak, width: 28, height: 28, child: const Icon(LucideIcons.mountain, size: 28, color: kInk)),
                           ...widget.markers,
                           Marker(point: point, width: 56, height: 56, child: const IgnorePointer(child: PulsingDot())),
                           if (widget.onZoneTap != null)
@@ -307,7 +308,7 @@ class _MapCardState extends State<MapCard> {
               TextButton.icon(
                 style: TextButton.styleFrom(padding: EdgeInsets.zero),
                 onPressed: () => setState(() => _legendHidden = !_legendHidden),
-                icon: Icon(_legendHidden ? Icons.expand_less : Icons.expand_more, size: 18),
+                icon: Icon(_legendHidden ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 18),
                 label: Text(_legendHidden ? 'Tampilkan legenda' : 'Sembunyikan legenda'),
               ),
               if (_layerFailed) Text('Lapisan belum dapat dimuat.', style: small?.copyWith(color: kAlert)),
@@ -344,7 +345,7 @@ class _MapCardState extends State<MapCard> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.layers_outlined, size: 20, color: kInk),
+                  const Icon(LucideIcons.layers, size: 20, color: kInk),
                   const SizedBox(width: 10),
                   Flexible(
                     child: Text(
@@ -355,7 +356,7 @@ class _MapCardState extends State<MapCard> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  const Icon(Icons.expand_more, size: 22, color: kInk),
+                  const Icon(LucideIcons.chevronDown, size: 22, color: kInk),
                 ],
               ),
             ),
@@ -391,7 +392,7 @@ class _MapCardState extends State<MapCard> {
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(top: 1),
-                      child: Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 22, color: selected ? kInk : kMuted),
+                      child: Icon(selected ? LucideIcons.circleDot : LucideIcons.circle, size: 22, color: selected ? kInk : kMuted),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -466,7 +467,7 @@ class _MapCardState extends State<MapCard> {
           const SizedBox(height: 4),
           TextButton.icon(
             onPressed: () => setState(() => _showLegend = !_showLegend),
-            icon: Icon(_showLegend ? Icons.expand_less : Icons.expand_more),
+            icon: Icon(_showLegend ? LucideIcons.chevronUp : LucideIcons.chevronDown),
             label: Text(_showLegend ? 'Sembunyikan legenda' : 'Lihat legenda'),
           ),
           if (_showLegend)
@@ -482,17 +483,47 @@ class _MapCardState extends State<MapCard> {
 }
 
 /// Lingkaran bahaya gunung api. Radius dihitung dalam piksel dari jarak meter di lintang puncak.
-class _ZoneCircles extends StatelessWidget {
+/// Saat muncul, lingkaran melebar dari puncak ke radius sebenarnya lalu beriak tiga kali di dalamnya,
+/// kemudian diam. Riak tidak pernah melewati garis lingkaran dan tidak menandakan penyebaran apa pun.
+class _ZoneCircles extends StatefulWidget {
   const _ZoneCircles({required this.zones});
 
   final List<VolcanoZone> zones;
+
+  @override
+  State<_ZoneCircles> createState() => _ZoneCirclesState();
+}
+
+class _ZoneCirclesState extends State<_ZoneCircles> with SingleTickerProviderStateMixin {
+  static const _reveal = 1100, _ripple = 1800, _ripples = 3;
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: _reveal + _ripple * _ripples));
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (reduceMotion(context)) {
+      _c.value = 1;
+    } else {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final camera = MapCamera.of(context);
     const dist = Distance();
     final circles = <_Circle>[];
-    for (final z in zones) {
+    for (final z in widget.zones) {
       final km = z.radiusKm;
       if (km == null) continue;
       final c = camera.latLngToScreenOffset(z.puncak);
@@ -500,7 +531,12 @@ class _ZoneCircles extends StatelessWidget {
       circles.add(_Circle(c, (edge.dx - c.dx).abs()));
     }
     return IgnorePointer(
-      child: SizedBox.expand(child: CustomPaint(painter: _CirclesPainter(circles))),
+      child: SizedBox.expand(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, _) => CustomPaint(painter: _CirclesPainter(circles, _c.value)),
+        ),
+      ),
     );
   }
 }
@@ -517,23 +553,41 @@ class _Circle {
 }
 
 class _CirclesPainter extends CustomPainter {
-  _CirclesPainter(this.circles);
+  _CirclesPainter(this.circles, this.t);
 
   final List<_Circle> circles;
 
+  /// Kemajuan animasi 0..1; 1 berarti selesai (lingkaran penuh, tanpa riak).
+  final double t;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final fill = Paint()..color = kAlert.withValues(alpha: 0.14);
+    const total = _ZoneCirclesState._reveal + _ZoneCirclesState._ripple * _ZoneCirclesState._ripples;
+    final ms = t * total;
+    final grow = t >= 1 ? 1.0 : Curves.easeOutCubic.transform((ms / _ZoneCirclesState._reveal).clamp(0.0, 1.0));
+    final fill = Paint()..color = kAlert.withValues(alpha: 0.14 * grow);
     final line = Paint()
       ..color = kAlert
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     for (final c in circles) {
-      canvas.drawCircle(c.center, c.radius, fill);
-      canvas.drawCircle(c.center, c.radius, line);
+      final r = c.radius * grow;
+      canvas.drawCircle(c.center, r, fill);
+      canvas.drawCircle(c.center, r, line);
+      if (t < 1 && ms > _ZoneCirclesState._reveal) {
+        final p = ((ms - _ZoneCirclesState._reveal) % _ZoneCirclesState._ripple) / _ZoneCirclesState._ripple;
+        canvas.drawCircle(
+          c.center,
+          c.radius * p,
+          Paint()
+            ..color = kAlert.withValues(alpha: 0.35 * (1 - p))
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2,
+        );
+      }
     }
   }
 
   @override
-  bool shouldRepaint(_CirclesPainter old) => !listEquals(old.circles, circles);
+  bool shouldRepaint(_CirclesPainter old) => old.t != t || !listEquals(old.circles, circles);
 }

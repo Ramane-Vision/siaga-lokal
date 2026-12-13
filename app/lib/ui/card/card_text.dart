@@ -37,7 +37,7 @@ String cardText(SavedPlace place, RiskEnvelope env, {SafePointsEnvelope? safe, D
   final d = env.data;
   final b = StringBuffer()
     ..writeln('KARTU SIAGA LOKAL')
-    ..writeln('Lokasi: ${place.name} (${d.kabKota}, ${d.provinsi})')
+    ..writeln('Lokasi: ${place.name} (wilayah menurut MAGMA: ${d.kabKota}, ${d.provinsi})')
     ..writeln('Koordinat: ${place.lat.toStringAsFixed(5)}, ${place.lng.toStringAsFixed(5)}')
     ..writeln();
   if (d.recordedZones.isEmpty) {
