@@ -407,9 +407,9 @@ class _SafePointsPageState extends State<SafePointsPage> {
         children: [
           if (stamp != null) ...[
             SourceStamp(meta: stamp.meta, now: now ?? widget.clock()),
-            const SizedBox(height: 14),
-            if (stamp.data.attribution.isNotEmpty) Text(stamp.data.attribution.join(' · '), style: small),
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
+            if (stamp.data.attribution.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 18), child: Text(stamp.data.attribution.join(' · '), style: small)),
+            const SizedBox(height: 6),
           ],
           Text(
             'Jarak: garis lurus. Rute: OSRM (perkiraan). Titik dari OpenStreetMap, belum tentu resmi BPBD. Ikuti arahan petugas.',
