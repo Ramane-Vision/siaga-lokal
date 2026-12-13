@@ -10,7 +10,7 @@ Screenshot of the Android app running against the live server with real data, ta
 
 Siaga Lokal is **not an official PVMBG warning channel**. For safety decisions, use magma.esdm.go.id and the guidance of your local disaster agency (BPBD).
 
-Live instance: https://70-153-8-41.sslip.io (web build, HTTPS).
+Live instance: https://siagalokal.dev (web build, HTTPS). The earlier address https://70-153-8-41.sslip.io still works.
 
 ## What it does
 

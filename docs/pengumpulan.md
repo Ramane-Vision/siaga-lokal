@@ -8,7 +8,7 @@ Tabel ini adalah petunjuknya. Kolom "Status" ditulis apa adanya: yang belum ada 
 | Kode sumber lengkap | repositori ini | ada |
 | Contoh variabel lingkungan tanpa rahasia | [`.env.example`](../.env.example) | ada |
 | Dokumentasi singkat (nama, deskripsi, fitur, pemanfaatan API, teknologi, cara instalasi) | [`README.md`](../README.md) | ada, ditulis ulang dalam bahasa Inggris 13 Des 2026 (fitur terbaru, pemakaian API, lisensi MIT) |
-| Aplikasi yang bisa dijalankan | lihat "Alamat aplikasi" di bawah | server hidup di https://70-153-8-41.sslip.io; alamat akhir menunggu keputusan tim |
+| Aplikasi yang bisa dijalankan | lihat "Alamat aplikasi" di bawah | https://siagalokal.dev (alamat sslip.io lama tetap hidup) |
 | Demonstrasi (video, dokumen, atau tutorial interaktif; aturan 6.4) | [`docs/demo.md`](demo.md) | dokumen bergambar ada (tangkapan layar data asli); video belum ada |
 | Daftar komponen dan dependensi (nama, versi, sumber, lisensi) | [`docs/komponen.md`](komponen.md) | ada, lengkap: layanan C#, 94 paket Flutter (`pubspec.lock`), paket produksi backend Node, font, dan layanan luar. 13 paket Flutter ditandai lisensinya belum terverifikasi |
 | Pemindaian kerentanan dependensi | [`docs/audit/npm-audit-backend.txt`](audit/npm-audit-backend.txt) | ada: `npm audit` backend dan pemindaian OSV untuk paket Flutter dan Node ([`pemindaian-osv-flutter-dan-node.txt`](audit/pemindaian-osv-flutter-dan-node.txt)) |
@@ -17,7 +17,7 @@ Tabel ini adalah petunjuknya. Kolom "Status" ditulis apa adanya: yang belum ada 
 
 ## Alamat aplikasi
 
-Server publik: `https://70-153-8-41.sslip.io` (Caddy, HTTPS). Belum dinyatakan final; isi alamat akhirnya di sini dan di formulir. Token MAGMA berakhir sekitar 13 sampai 14 Des 2026, sesudahnya data bisa berupa cache berlabel "data lama".
+Alamat utama: `https://siagalokal.dev` (domain .dev dari GitHub Student Pack, didaftarkan 13 Des 2026; DNS A ke server, Caddy HTTPS otomatis). Alamat lama `https://70-153-8-41.sslip.io` tetap dilayani server yang sama. Token MAGMA berakhir sekitar 13 sampai 14 Des 2026, sesudahnya data bisa berupa cache berlabel "data lama".
 
 ## Hasil pemindaian kerentanan
 
