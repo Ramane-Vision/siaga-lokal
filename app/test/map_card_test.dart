@@ -10,7 +10,7 @@ import 'package:siaga_lokal/ui/theme.dart';
 import 'package:siaga_lokal/ui/widgets/disclaimer_footer.dart';
 import 'package:siaga_lokal/ui/widgets/map_card.dart';
 
-Future<void> _pump(WidgetTester tester, {Size size = const Size(390, 844), double textScale = 1, bool tall = true}) async {
+Future<void> _pump(WidgetTester tester, {Size size = const Size(390, 844), double textScale = 1, bool tall = true, Future<DateTime?> Function(String)? savedLayerStatus}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -23,7 +23,14 @@ Future<void> _pump(WidgetTester tester, {Size size = const Size(390, 844), doubl
     home: Scaffold(
       body: SingleChildScrollView(
         child: Column(children: [
-          MapCard(lat: -7.4797, lng: 110.2177, clock: () => DateTime(2026, 12, 13, 8), tall: tall, showLayers: true),
+          MapCard(
+            lat: -7.4797,
+            lng: 110.2177,
+            clock: () => DateTime(2026, 12, 13, 8),
+            tall: tall,
+            showLayers: true,
+            savedLayerStatus: savedLayerStatus ?? (_) async => null,
+          ),
           const DisclaimerFooter(),
         ]),
       ),
@@ -82,6 +89,42 @@ void main() {
     await _pump(tester);
     await _openSheet(tester);
     expect(find.byKey(const ValueKey('catatan-magma-tak-menjawab')), findsNothing);
+  });
+
+  testWidgets('lapisan MAGMA dilayani dari ubin tersimpan: legenda memberi label "Lapisan tersimpan, diambil ..."', (tester) async {
+    final diminta = <String>[];
+    await _pump(tester, savedLayerStatus: (layer) async {
+      diminta.add(layer);
+      return DateTime(2026, 12, 13, 20, 45);
+    });
+    await _openSheet(tester);
+    await _tapSheetOption(tester, find.text(kStaticLayers.first.label).last);
+    expect(find.byKey(const ValueKey('catatan-lapisan-tersimpan')), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump();
+    expect(diminta, [kStaticLayers.first.wmsName]);
+    final note = find.byKey(const ValueKey('catatan-lapisan-tersimpan'));
+    expect(note, findsOneWidget);
+    expect(tester.widget<Text>(note).data, contains('Lapisan tersimpan, diambil 13 Des 2026, 20.45'));
+    expect(tester.widget<Text>(note).data, contains('bukan data terkini'));
+  });
+
+  testWidgets('lapisan segar atau InaRISK: tanpa label tersimpan dan server tidak ditanya untuk InaRISK', (tester) async {
+    var dipanggil = 0;
+    await _pump(tester, savedLayerStatus: (layer) async {
+      dipanggil++;
+      return null;
+    });
+    await _openSheet(tester);
+    await _tapSheetOption(tester, find.text(kInaRiskLayers.first.label).last);
+    await tester.pump(const Duration(seconds: 5));
+    expect(dipanggil, 0);
+    expect(find.byKey(const ValueKey('catatan-lapisan-tersimpan')), findsNothing);
+    await _openSheet(tester);
+    await _tapSheetOption(tester, find.text(kStaticLayers.first.label).last);
+    await tester.pump(const Duration(seconds: 4));
+    expect(dipanggil, 1);
+    expect(find.byKey(const ValueKey('catatan-lapisan-tersimpan')), findsNothing);
   });
 
   testWidgets('lapisan MAGMA tak termuat dalam batas waktu: menu memberi catatan dan InaRISK tetap bisa dipilih', (tester) async {

@@ -1,3 +1,4 @@
+import path from "node:path";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";
@@ -45,7 +46,7 @@ async function main(): Promise<void> {
   registerApiRoutes(app, { cfg, cache, magma });
   registerExternalRoutes(app, { cache });
   registerGeofenceRoutes(app, { cache, magma });
-  registerMapLayerRoutes(app);
+  registerMapLayerRoutes(app, fetch, { cacheDir: path.join(process.cwd(), ".cache", "magma-tiles") });
   registerInariskTileRoutes(app);
 
   await app.listen({ port: cfg.PORT, host: cfg.HOST });

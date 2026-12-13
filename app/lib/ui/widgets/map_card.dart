@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -37,6 +39,7 @@ class MapCard extends StatefulWidget {
     this.initialZoom = 11,
     this.markers = const [],
     this.onZoneTap,
+    this.savedLayerStatus = fetchSavedLayerStatus,
   });
 
   /// Peta memenuhi ruang induknya; tombol lapisan dan legenda mengambang di atas peta.
@@ -58,6 +61,10 @@ class MapCard extends StatefulWidget {
   /// Bila diisi, puncak gunung tampil sebagai pil nama yang bisa diketuk.
   final ValueChanged<VolcanoZone>? onZoneTap;
 
+  /// Menanyakan ke server apakah lapisan MAGMA ini baru saja dilayani dari ubin tersimpan (dan kapan diambil).
+  /// Dapat diganti untuk pengujian.
+  final Future<DateTime?> Function(String wmsLayer) savedLayerStatus;
+
   final double lat;
   final double lng;
   final DateTime Function() clock;
@@ -75,6 +82,22 @@ class MapCard extends StatefulWidget {
 
   @override
   State<MapCard> createState() => _MapCardState();
+}
+
+/// Waktu ambil ubin tersimpan bila lapisan MAGMA [wmsLayer] baru saja dilayani dari simpanan server karena MAGMA
+/// tidak menjawab; null bila tidak (atau server tidak terjangkau). Label ini memberi tahu pengguna bahwa peta bukan data terkini.
+Future<DateTime?> fetchSavedLayerStatus(String wmsLayer) async {
+  if (kApiBase.isEmpty) return null;
+  try {
+    final uri = Uri.parse('$kApiBase/api/map-layer/saved-status').replace(queryParameters: {'layer': wmsLayer});
+    final res = await http.get(uri).timeout(const Duration(seconds: 8));
+    if (res.statusCode != 200) return null;
+    final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    if (json['saved'] != true || json['fetched_at'] is! String) return null;
+    return DateTime.parse(json['fetched_at'] as String).toLocal();
+  } catch (_) {
+    return null;
+  }
 }
 
 /// Penyedia ubin yang melapor saat satu ubin berhasil termuat, agar kita tahu lapisan benar-benar tergambar.
@@ -147,6 +170,9 @@ class _ZoomSwitch extends StatelessWidget {
 class _MapCardState extends State<MapCard> {
   Timer? _layerTimer;
   Timer? _emptyTimer;
+  Timer? _savedTimer;
+  /// Waktu ambil ubin tersimpan bila lapisan yang tampil dilayani dari simpanan server; null bila segar.
+  DateTime? _savedAt;
   final LayerDataProbe _data = LayerDataProbe();
   bool _layerEmpty = false;
   bool _tileLoaded = false;
@@ -168,8 +194,20 @@ class _MapCardState extends State<MapCard> {
 
   List<MapLayerDef> get _layers => [...kStaticLayers, forecastLayer(widget.clock())];
 
+  void _scheduleSavedCheck(Duration after) {
+    _savedTimer?.cancel();
+    final layer = _layer;
+    if (layer == null || layer.isInaRisk) return;
+    _savedTimer = Timer(after, () async {
+      final at = await widget.savedLayerStatus(layer.wmsName);
+      if (!mounted || _layer != layer) return;
+      if (at != _savedAt) setState(() => _savedAt = at);
+    });
+  }
+
   void _tileOk(bool hasData) {
     if (!mounted) return;
+    _scheduleSavedCheck(const Duration(seconds: 2));
     _data.record(hasData);
     if (hasData) {
       if (_layerEmpty) setState(() => _layerEmpty = false);
@@ -195,6 +233,7 @@ class _MapCardState extends State<MapCard> {
   void dispose() {
     _layerTimer?.cancel();
     _emptyTimer?.cancel();
+    _savedTimer?.cancel();
     super.dispose();
   }
 
@@ -220,7 +259,9 @@ class _MapCardState extends State<MapCard> {
       _showLegend = false;
       _layerFailed = false;
       _legendHidden = false;
+      _savedAt = null;
     });
+    _scheduleSavedCheck(const Duration(seconds: 3));
   }
 
   void _tileFailed() {
@@ -534,6 +575,15 @@ class _MapCardState extends State<MapCard> {
                 icon: Icon(_legendHidden ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 18),
                 label: Text(_legendHidden ? 'Tampilkan legenda' : 'Sembunyikan legenda'),
               ),
+              if (_savedAt != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    'Lapisan tersimpan, diambil ${absoluteTime(_savedAt!)}. Server MAGMA belum menjawab, jadi ini bukan data terkini.',
+                    key: const ValueKey('catatan-lapisan-tersimpan'),
+                    style: small?.copyWith(color: kAlert, fontWeight: FontWeight.w600),
+                  ),
+                ),
               if (_layerEmpty && !_layerFailed) Text(emptyLayerMessage(layer), style: small),
               if (_layerFailed) Text('Lapisan belum dapat dimuat dari server ${layer.isInaRisk ? 'InaRISK BNPB' : 'MAGMA'}. Peta dasar tetap tampil.', style: small?.copyWith(color: kAlert)),
               if (_layerFailed)
@@ -773,6 +823,14 @@ class _MapCardState extends State<MapCard> {
                 : 'Sumber: MAGMA Indonesia, PVMBG${loaded == null ? '' : ' (${absoluteTime(loaded)})'}. Bukan kanal peringatan resmi PVMBG.',
             style: small,
           ),
+          if (_savedAt != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Lapisan tersimpan, diambil ${absoluteTime(_savedAt!)}. Server MAGMA belum menjawab, jadi ini bukan data terkini.',
+              key: const ValueKey('catatan-lapisan-tersimpan'),
+              style: small?.copyWith(color: kAlert, fontWeight: FontWeight.w600),
+            ),
+          ],
           const SizedBox(height: 4),
           if (!layer.isInaRisk) ...[
             TextButton.icon(
