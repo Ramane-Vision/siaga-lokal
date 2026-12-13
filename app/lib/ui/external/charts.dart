@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 
 import '../motion/motion.dart';
@@ -85,8 +86,7 @@ class BubbleStrip extends StatelessWidget {
         children: [
           Text(title, style: t.bodySmall?.copyWith(color: kInk, fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          GeserMendatar(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -127,6 +127,45 @@ class BubbleStrip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Baris yang bisa digeser ke samping dengan jari maupun mouse, dengan batang geser yang selalu terlihat.
+/// Bawaan Flutter di browser hanya menerima roda mouse, jadi isi di luar layar tidak terjangkau lewat tarik-geser.
+class GeserMendatar extends StatefulWidget {
+  const GeserMendatar({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<GeserMendatar> createState() => _GeserMendatarState();
+}
+
+class _GeserMendatarState extends State<GeserMendatar> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false, dragDevices: PointerDeviceKind.values.toSet()),
+        child: RawScrollbar(
+          controller: _scroll,
+          thumbVisibility: true,
+          thickness: 5,
+          radius: const Radius.circular(99),
+          thumbColor: kTeal.withAlpha(0x99),
+          child: SingleChildScrollView(
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(bottom: 14),
+            child: widget.child,
+          ),
+        ),
+      );
 }
 
 /// Pita proporsi yang mengalir: warna level menyatu halus, dengan gelombang pelan di atasnya.
