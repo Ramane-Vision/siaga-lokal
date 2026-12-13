@@ -142,3 +142,82 @@ class _Paper extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
+
+/// Latar layar lebar (laptop): gradasi terang dan kontur topografi di sisi kiri dan kanan.
+/// Garis memudar di tengah supaya tidak lewat di bawah kartu. Hiasan saja, tanpa arti data.
+class WideBackdrop extends StatelessWidget {
+  const WideBackdrop({super.key});
+
+  @override
+  Widget build(BuildContext context) => const IgnorePointer(
+        child: ExcludeSemantics(
+          child: RepaintBoundary(child: CustomPaint(painter: _Backdrop(), child: SizedBox.expand())),
+        ),
+      );
+}
+
+class _Backdrop extends CustomPainter {
+  const _Backdrop();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height, rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFF8F7F2), Color(0xFFEDF3EF), Color(0xFFDCEEEA)],
+          stops: [0, 0.55, 1],
+        ).createShader(rect),
+    );
+    for (final g in [
+      (Offset(w * 0.06, h * 0.82), 0.55 * h, const Color(0x2E2BB8A6)),
+      (Offset(w * 0.96, h * 0.18), 0.5 * h, const Color(0x24F2B84B)),
+    ]) {
+      canvas.drawRect(
+        rect,
+        Paint()..shader = RadialGradient(colors: [g.$3, const Color(0x00FFFFFF)]).createShader(Rect.fromCircle(center: g.$1, radius: g.$2)),
+      );
+    }
+
+    // Garis hanya jelas di tepi; pita tengah (lebar isi) hampir kosong.
+    final half = (math.min(w, 1120.0) / 2 + 40) / w;
+    final fade = LinearGradient(
+      colors: const [Color(0xFF0F766E), Color(0x000F766E), Color(0x000F766E), Color(0xFF0F766E)],
+      stops: [0, (0.5 - half).clamp(0.05, 0.45), (0.5 + half).clamp(0.55, 0.95), 1],
+    ).createShader(rect);
+    final contour = Paint()
+      ..style = PaintingStyle.stroke
+      ..shader = fade
+      ..color = const Color(0x520F766E);
+    void peak(Offset c, double maxR, double phase) {
+      var i = 0;
+      for (var r = 26.0; r < maxR; r += 30, i++) {
+        contour.strokeWidth = i % 4 == 3 ? 1.7 : 1.0;
+        final path = Path();
+        for (var k = 0; k <= 160; k++) {
+          final a = k / 160 * 2 * math.pi;
+          final wob = 1 + 0.10 * math.sin(3 * a + phase + r / 90) + 0.06 * math.sin(5 * a - phase + r / 60);
+          final p = Offset(c.dx + r * 1.25 * wob * math.cos(a), c.dy + r * 0.8 * wob * math.sin(a));
+          k == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+        }
+        canvas.drawPath(path..close(), contour);
+      }
+    }
+
+    peak(Offset(w * 0.07, h * 0.80), math.max(w, h) * 0.5, 0.6);
+    peak(Offset(w * 0.95, h * 0.2), math.max(w, h) * 0.42, 2.1);
+
+    final dot = Paint()..color = const Color(0x1A0F766E);
+    for (var x = 24.0; x < w; x += 48) {
+      for (var y = 24.0; y < h; y += 48) {
+        canvas.drawCircle(Offset(x, y), 1.1, dot);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
