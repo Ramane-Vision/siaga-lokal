@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 
 const List<(String, String)> kGlossary = [
-  ('MAGMA Indonesia', 'Layanan resmi Badan Geologi (PVMBG, Kementerian ESDM) yang memantau gunung api, gempa bumi, tsunami, dan gerakan tanah. Semua data bahaya di aplikasi ini bersumber dari sini.'),
+  ('MAGMA Indonesia', 'Layanan resmi Badan Geologi (PVMBG, Kementerian ESDM) yang memantau gunung api, gempa bumi, tsunami, dan gerakan tanah. Sumber utama data gunung api, gerakan tanah, dan zona rawan di aplikasi ini. Gempa, cuaca, dan titik kumpul berasal dari sumber lain yang disebut di tiap blok sumber.'),
   ('PVMBG', 'Pusat Vulkanologi dan Mitigasi Bencana Geologi, lembaga pemerintah yang mengelola MAGMA.'),
   ('Level gunung api', 'Tingkat aktivitas gunung dari I (Normal), II (Waspada), III (Siaga), sampai IV (Awas). Semakin tinggi, semakin besar kewaspadaan yang diminta.'),
   ('KRB', 'Kawasan Rawan Bencana: area di sekitar gunung api yang berpotensi terdampak letusan.'),
