@@ -310,7 +310,7 @@ class _HomePageState extends State<HomePage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _topBar(false),
+            _topBar(false, full: true),
             Expanded(
               child: MapScreen(
                 lat: p.lat,
@@ -652,7 +652,7 @@ class _HomePageState extends State<HomePage> {
         ),
       );
 
-  Widget _topBar(bool wide, {String? title, bool band = true}) {
+  Widget _topBar(bool wide, {String? title, bool band = true, bool full = false}) {
     final g = gutterFor(MediaQuery.sizeOf(context).width);
     final place = c.place;
     final iconStyle = IconButton.styleFrom(
@@ -713,6 +713,7 @@ class _HomePageState extends State<HomePage> {
     );
     if (!band) return bar;
     return HeaderBand(
+      full: full,
       child: title == null
           ? bar
           : Column(

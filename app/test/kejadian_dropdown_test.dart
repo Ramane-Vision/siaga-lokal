@@ -61,13 +61,14 @@ void main() {
     await _show(tester, BmkgSection(repository: _FakeExternal(), now: DateTime(2026, 12, 13, 2)));
 
     expect(find.text('GEMPA BUMI MENURUT BMKG'), findsOneWidget);
-    expect(find.textContaining('Dirasakan · M 4.1'), findsOneWidget);
-    expect(find.text('Wilayah terbaru contoh'), findsOneWidget); // terbaru terbuka
-    expect(find.text('Wilayah dirasakan contoh'), findsNothing); // dirasakan dilipat
-
-    await tester.tap(find.textContaining('Dirasakan · M 4.1'));
-    await tester.pumpAndSettle();
+    expect(find.text('4,1'), findsWidgets);
+    expect(find.text('Wilayah terbaru contoh'), findsOneWidget);
+    expect(find.text('Tidak berpotensi tsunami'), findsOneWidget);
     expect(find.text('Wilayah dirasakan contoh'), findsOneWidget);
+    expect(find.text('Dirasakan: II Contoh'), findsNothing); // rincian dilipat
+
+    await tester.tap(find.text('Wilayah dirasakan contoh'));
+    await tester.pumpAndSettle();
     expect(find.text('Dirasakan: II Contoh'), findsOneWidget);
   });
 }

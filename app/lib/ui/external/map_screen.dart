@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -145,7 +147,7 @@ class _MapScreenState extends State<MapScreen> {
                   fill: true,
                   controller: _map,
                   initialCenter: const LatLng(-2.5, 118),
-                  initialZoom: 3.5,
+                  initialZoom: _nationalZoom(box),
                   zones: zones,
                   otherPeaks: [
                     for (final d in nearby?.values ?? const <VolcanoDistance>[])
@@ -251,6 +253,14 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
+  /// Zoom awal agar Indonesia (sekitar 47° bujur, 18° lintang) mengisi area peta, bukan seluruh Asia di layar lebar.
+  double _nationalZoom(BoxConstraints box) {
+    final w = _side ? box.maxWidth - (box.maxWidth >= kWide ? 400 : 320) : box.maxWidth;
+    final h = box.maxHeight * (_side ? 1 : 1 - _collapsed);
+    double fit(double px, double degrees) => math.log(px * 360 / (256 * degrees)) / math.ln2;
+    return math.min(fit(w, 49), fit(h, 24)).clamp(3.3, 6.0);
+  }
+
   Widget _pill(IconData icon, String label, VoidCallback onTap, {double maxLabel = double.infinity}) => Material(
         color: Colors.white,
         shape: const StadiumBorder(side: BorderSide(color: kLine)),
@@ -345,7 +355,7 @@ class _MapScreenState extends State<MapScreen> {
               final events = quakeSnap.data!.data.mapEvents;
               final tsunamiCount = events.where((q) => q.hasTsunamiPotential).length;
               return Text(
-                '${events.length} gempa bertitik pada peta${tsunamiCount == 0 ? '' : ' · $tsunamiCount laporan menyebut potensi tsunami'}. Ketuk penanda untuk rincian.',
+                '${events.length} gempa di peta${tsunamiCount == 0 ? '' : ' · $tsunamiCount laporan menyebut potensi tsunami'}. Angka di penanda adalah magnitudo. Ketuk untuk rincian.',
                 style: muted,
               );
             }),
@@ -405,7 +415,7 @@ class _MapScreenState extends State<MapScreen> {
                   Expanded(
                     child: _summary(
                       'Titik kumpul OSM',
-                      points.first.name ?? 'Titik kumpul (OpenStreetMap)',
+                      points.first.name ?? 'Titik terdekat',
                       distanceLabel(points.first.distanceM),
                       kTeal,
                       () => _pointSheet(points.first),
@@ -446,14 +456,21 @@ class _MapScreenState extends State<MapScreen> {
       height: 38,
       child: Tooltip(
         message: '${tsunami ? 'Potensi tsunami · ' : ''}Gempa M ${quake.magnitude ?? '-'}',
-        child: Material(
-          color: tsunami ? kAlert : kBlue,
-          shape: const CircleBorder(side: BorderSide(color: Colors.white, width: 2)),
-          elevation: 3,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () => _quakeSheet(quake, meta),
-            child: Icon(tsunami ? LucideIcons.waves : LucideIcons.activity, size: 18, color: Colors.white),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => _quakeSheet(quake, meta),
+          // Area ketuk 38 dp, lingkaran tampak 28 dp supaya penanda berdekatan masih terbedakan.
+          child: Center(
+            child: Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: tsunami ? kAlert : kBlue, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5)),
+              child: tsunami
+                  ? const Icon(LucideIcons.waves, size: 15, color: Colors.white)
+                  : Text((quake.magnitude ?? '-').replaceAll('.', ','),
+                      textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+            ),
           ),
         ),
       ),

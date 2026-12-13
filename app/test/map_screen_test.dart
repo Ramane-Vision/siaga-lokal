@@ -84,7 +84,7 @@ void main() {
     expect(find.text('Merapi · Level III'), findsOneWidget);
     expect(find.text('Data OpenStreetMap, bukan rekomendasi evakuasi resmi.'), findsOneWidget);
     expect(find.text('CONTOH titik kumpul A'), findsOneWidget);
-    expect(find.textContaining('1 gempa bertitik pada peta · 1 laporan menyebut potensi tsunami'), findsOneWidget);
+    expect(find.textContaining('1 gempa di peta · 1 laporan menyebut potensi tsunami'), findsOneWidget);
     expect(find.byTooltip('Potensi tsunami · Gempa M 5.4'), findsOneWidget);
     // Daftar lengkap ada di tab Siaga, bukan di panel peta.
     expect(find.byType(Switch), findsNothing);
