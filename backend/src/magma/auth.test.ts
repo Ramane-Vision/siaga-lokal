@@ -93,4 +93,18 @@ describe("TokenManager", () => {
     await expect(tm.getToken()).rejects.toBeInstanceOf(MagmaAuthError);
     expect(f).toHaveBeenCalledTimes(1);
   });
+
+  it("login gagal selain 429 ditahan 5 menit, baru dicoba lagi", async () => {
+    let now = 0;
+    const f = vi.fn().mockRejectedValue(new Error("jaringan putus"));
+    const tm = new TokenManager(base, await tmpFile(), () => now, f as unknown as typeof fetch);
+    await expect(tm.getToken()).rejects.toThrow("jaringan putus");
+    await expect(tm.getToken()).rejects.toBeInstanceOf(MagmaAuthError);
+    expect(f).toHaveBeenCalledTimes(1);
+
+    now = 5 * 60 * 1000 + 1;
+    f.mockResolvedValue(new Response(JSON.stringify({ token: "token-setelah-jeda-12345" }), { status: 200 }));
+    expect(await tm.getToken()).toBe("token-setelah-jeda-12345");
+    expect(f).toHaveBeenCalledTimes(2);
+  });
 });
