@@ -7,6 +7,7 @@ import '../../models/latest.dart';
 import '../../util/time_format.dart';
 import '../motion/motion.dart';
 import '../theme.dart';
+import 'section_title.dart';
 import 'source_stamp.dart';
 import 'ui_kit.dart';
 
@@ -153,8 +154,9 @@ _Story _ground(Envelope<LandslideReport> env) {
 
 /// Kepala berita: foto resmi bila ada, dengan judul di atasnya.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.story, this.height = 210});
+  const _Hero({required this.story, this.height = 210, this.age});
   final _Story story;
+  final String? age;
   final double height;
 
   @override
@@ -181,6 +183,7 @@ class _Hero extends StatelessWidget {
                   gradient: LinearGradient(begin: Alignment.center, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xD9000000)]),
                 ),
               ),
+              if (age != null) Positioned(top: 12, left: 12, child: _AgePill(age!, color: Colors.white, onDark: true)),
               Positioned(
                 left: 16,
                 right: 16,
@@ -203,14 +206,54 @@ class _Hero extends StatelessWidget {
   }
 }
 
+IconData _kindIcon(String kind) {
+  if (kind.startsWith('Letusan')) return LucideIcons.mountain;
+  if (kind.startsWith('Notifikasi VONA')) return LucideIcons.plane;
+  if (kind.startsWith('Gempa')) return LucideIcons.activity;
+  return LucideIcons.mountainSnow;
+}
+
 class _Kicker extends StatelessWidget {
-  const _Kicker(this.story);
+  const _Kicker(this.story, {this.age});
   final _Story story;
+  final String? age;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(story.kind,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: story.color, fontWeight: FontWeight.w700)),
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(
+          children: [
+            ExcludeSemantics(child: IconChip(icon: _kindIcon(story.kind), color: story.color, size: 34)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(story.kind, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: story.color, fontWeight: FontWeight.w800)),
+            ),
+            if (age != null) _AgePill(age!, color: story.color),
+          ],
+        ),
+      );
+}
+
+class _AgePill extends StatelessWidget {
+  const _AgePill(this.age, {required this.color, this.onDark = false});
+  final String age;
+  final Color color;
+  final bool onDark;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: onDark ? const Color(0x99000000) : color.withAlpha(0x1A),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: onDark ? Colors.white54 : color.withAlpha(0x40)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 7, height: 7, decoration: BoxDecoration(color: onDark ? Colors.white : color, shape: BoxShape.circle)),
+            const SizedBox(width: 6),
+            Text(age, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: onDark ? Colors.white : color, fontWeight: FontWeight.w700)),
+          ],
+        ),
       );
 }
 
@@ -228,14 +271,14 @@ class _StoryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (story.photo != null) _Hero(story: story),
+          if (story.photo != null) _Hero(story: story, age: age),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (story.photo == null) ...[
-                  _Kicker(story),
+                  _Kicker(story, age: age),
                   Text(story.headline, maxLines: 4, overflow: TextOverflow.ellipsis, style: headlineStyle(24)),
                   const SizedBox(height: 8),
                 ],

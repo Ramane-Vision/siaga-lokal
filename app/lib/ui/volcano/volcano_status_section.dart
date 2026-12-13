@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/local_store.dart';
 import '../../data/repository.dart';
 import '../../state/risk_controller.dart';
 import '../motion/motion.dart';
 import '../theme.dart';
+import '../widgets/section_title.dart';
 import '../widgets/ui_kit.dart';
 import 'volcano_controller.dart';
 import 'volcano_status_card.dart';
@@ -103,7 +105,7 @@ class _VolcanoStatusSectionState extends State<VolcanoStatusSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(header: true, child: const Eyebrow('Status gunung api', color: kMuted, weight: FontWeight.w500)),
+          const SectionTitle(icon: LucideIcons.mountain, title: 'Status gunung api', subtitle: 'Berapa gunung yang sedang waspada hari ini? Buka tiap level untuk melihat daftarnya.', color: kAlert),
           const SizedBox(height: 18),
           child,
         ],

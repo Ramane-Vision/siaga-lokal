@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../models/risk.dart';
 import '../motion/motion.dart';
 import '../theme.dart';
 import 'expandable_text.dart';
 import 'source_stamp.dart';
+import 'section_title.dart';
 import 'ui_kit.dart';
 
 String hazardLabel(HazardKind? k) => switch (k) {
@@ -117,7 +119,12 @@ class _ZoneRow extends StatelessWidget {
           if (z.level != null && !z.modelOverlay) ...[const SizedBox(height: 8), LevelTag(z.level!)],
           if (detail.isNotEmpty) ...[
             const SizedBox(height: 8),
-            ExpandableText(detail, maxLines: 4, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: kMuted)),
+            SoftPanel(
+              label: 'Penjelasan resmi MAGMA',
+              icon: LucideIcons.bookOpen,
+              color: z.level == null ? kTeal : kAlert,
+              child: ExpandableText(detail, maxLines: 4, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: kInk.withAlpha(0xDD))),
+            ),
           ],
         ],
       ),

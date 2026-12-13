@@ -37,6 +37,7 @@ import 'widgets/source_stamp.dart';
 import 'widgets/status_banner.dart';
 import 'widgets/ui_kit.dart';
 import 'widgets/emergency_contacts.dart';
+import 'widgets/section_title.dart';
 
 /// Nama bawaan untuk lokasi dari GPS. Lokasi bernama (preset atau tersimpan) memakai nama itu sebagai judul.
 const String kGpsPlaceName = 'Lokasi saya';
@@ -798,7 +799,7 @@ class _HomePageState extends State<HomePage> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-              child: Semantics(header: true, child: const Eyebrow('Kejadian terbaru', color: kMuted)),
+              child: const SectionTitle(icon: LucideIcons.radioTower, title: 'Baru terjadi', subtitle: 'Letusan, gempa, dan gerakan tanah terbaru langsung dari MAGMA.', color: kAlert),
             ),
             LatestCard(events: l.events!, now: now, usingCache: l.usingCache),
           ],
@@ -808,7 +809,7 @@ class _HomePageState extends State<HomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(header: true, child: const Eyebrow('Kejadian terbaru', color: kMuted, weight: FontWeight.w500)),
+          const SectionTitle(icon: LucideIcons.radioTower, title: 'Baru terjadi', subtitle: 'Letusan, gempa, dan gerakan tanah terbaru langsung dari MAGMA.', color: kAlert),
           const SizedBox(height: 18),
           child,
         ],

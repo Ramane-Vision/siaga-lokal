@@ -242,7 +242,7 @@ void main() {
       await tester.tap(find.text('Kejadian'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('KEJADIAN TERBARU'), findsOneWidget);
+      expect(find.text('Baru terjadi'), findsOneWidget);
     });
   }
 
