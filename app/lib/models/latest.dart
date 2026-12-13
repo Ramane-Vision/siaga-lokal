@@ -158,6 +158,9 @@ class LatestEvents {
 
   bool get isEmpty => quake == null && ground == null && vona == null && eruption == null;
 
+  /// True bila isinya snapshot arsip bawaan aplikasi, bukan jawaban server.
+  bool get isArchive => [quake?.meta, ground?.meta, vona?.meta, eruption?.meta].any((m) => m?.archive ?? false);
+
   factory LatestEvents.fromJson(Map<String, dynamic> j) => LatestEvents(
         quake: _env(j['earthquake'], QuakeEvent.fromJson),
         ground: _env(j['ground_movement'], LandslideReport.fromJson),

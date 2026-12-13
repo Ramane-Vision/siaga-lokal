@@ -58,9 +58,11 @@ class SafePointsController extends ChangeNotifier {
     try {
       final fresh = await repository.fetchSafePoints(lat, lng, radiusM: kSafePointsRadiusM);
       if (mine != _seq) return;
+      // Arsip bawaan hanya cadangan terakhir: jangan menimpa data tersimpan yang lebih baru.
+      if (fresh.meta.archive && cached != null) throw RepositoryException('arsip lebih lama dari data tersimpan');
       envelope = fresh;
-      // Simpan hanya hasil yang berguna; jangan menimpa cadangan dengan daftar kosong.
-      if (!fresh.data.isEmpty) await store?.saveSafePoints(lat, lng, fresh);
+      // Simpan hanya hasil yang berguna; jangan menimpa cadangan dengan daftar kosong. Arsip tidak pernah disimpan.
+      if (!fresh.data.isEmpty && !fresh.meta.archive) await store?.saveSafePoints(lat, lng, fresh);
       status = LoadStatus.ready;
     } catch (e) {
       if (mine != _seq) return;

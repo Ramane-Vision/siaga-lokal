@@ -32,8 +32,10 @@ class LatestController extends ChangeNotifier {
 
     try {
       final fresh = await repository.fetchLatest();
+      // Arsip bawaan hanya cadangan terakhir: jangan menimpa data tersimpan yang lebih baru.
+      if (fresh.isArchive && cached != null) throw RepositoryException('arsip lebih lama dari data tersimpan');
       events = fresh;
-      await store.saveLatest(fresh);
+      if (!fresh.isArchive) await store.saveLatest(fresh);
       status = LoadStatus.ready;
     } catch (_) {
       if (cached != null) {

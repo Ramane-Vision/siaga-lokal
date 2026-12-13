@@ -49,7 +49,7 @@ export function inariskUpstreamUrl(layer: string, z: number, x: number, y: numbe
 }
 
 const querySchema = z.object({
-  layer: z.string().refine((l) => l in SOURCES),
+  layer: z.string().refine((l) => Object.hasOwn(SOURCES, l)),
   z: z.coerce.number().int().min(0).max(19),
   x: z.coerce.number().int().min(0),
   y: z.coerce.number().int().min(0),
@@ -125,7 +125,7 @@ export function registerInariskTileRoutes(
     if (x >= 2 ** zoom || y >= 2 ** zoom) return reply.code(400).send({ error: "Koordinat ubin di luar jangkauan" });
 
     const key = `${layer}_${zoom}_${x}_${y}`;
-    const file = path.join(cacheDir, `${key}.png`);
+    const file = path.join(cacheDir, path.basename(`${key}.png`));
     const send = (body: Buffer, state: "hit" | "miss" | "stale") =>
       reply
         .type("image/png")
