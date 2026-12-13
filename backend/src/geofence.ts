@@ -87,7 +87,7 @@ export function volcanoDistances(list: unknown, lat: number, lng: number) {
       lng: Number(v.ga_lon_gapi),
     }))
     .filter((v) => /^[A-Z]{3}$/.test(v.kode) && v.nama !== "" && Number.isFinite(v.lat) && Number.isFinite(v.lng))
-    .map((v) => ({ kode: v.kode, nama: v.nama, level: v.level, jarak_km: Math.round(distanceKm(lat, lng, v.lat, v.lng) * 10) / 10, arah: arahKe(lat, lng, v.lat, v.lng) }))
+    .map((v) => ({ kode: v.kode, nama: v.nama, level: v.level, lat: v.lat, lng: v.lng, jarak_km: Math.round(distanceKm(lat, lng, v.lat, v.lng) * 10) / 10, arah: arahKe(lat, lng, v.lat, v.lng) }))
     .sort((x, y) => x.jarak_km - y.jarak_km);
 }
 

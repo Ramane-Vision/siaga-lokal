@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 
 import '../app_info.dart';
+import '../data/repository.dart';
 import '../data/external_repository.dart';
 import '../data/local_store.dart';
 import '../data/safe_points_repository.dart';
@@ -314,6 +315,7 @@ class _HomePageState extends State<HomePage> {
                 lng: p.lng,
                 placeName: p.name,
                 repository: widget.external,
+                volcanoDistances: c.repository is VolcanoDistanceSource ? c.repository as VolcanoDistanceSource : null,
                 safePoints: widget.safePoints,
                 store: widget.store,
                 clock: widget.clock,

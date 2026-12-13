@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/external_repository.dart';
+import '../../data/repository.dart';
 import '../../data/local_store.dart';
 import '../../data/map_layers.dart';
 import '../../data/safe_points_repository.dart';
@@ -36,6 +37,7 @@ class MapScreen extends StatefulWidget {
     required this.lng,
     required this.placeName,
     this.repository,
+    this.volcanoDistances,
     this.safePoints,
     this.store,
     this.clock = DateTime.now,
@@ -47,6 +49,7 @@ class MapScreen extends StatefulWidget {
   final double lng;
   final String placeName;
   final ExternalRepository? repository;
+  final VolcanoDistanceSource? volcanoDistances;
   final SafePointsRepository? safePoints;
   final LocalStore? store;
   final DateTime Function() clock;
@@ -61,6 +64,7 @@ class _MapScreenState extends State<MapScreen> {
   final _map = MapController();
   final _sheet = DraggableScrollableController();
   late Future<Envelope<List<VolcanoZone>>>? _zones = widget.repository?.fetchZones(widget.lat, widget.lng);
+  late Future<Envelope<Map<String, VolcanoDistance>>>? _nearby = widget.volcanoDistances?.fetchVolcanoDistances(widget.lat, widget.lng);
   SafePointsController? _points;
   double _collapsed = 0.18;
   bool _side = false; // layar lebar: panel di samping peta, bukan lembar geser di bawah
@@ -77,6 +81,7 @@ class _MapScreenState extends State<MapScreen> {
     super.didUpdateWidget(old);
     if (old.lat != widget.lat || old.lng != widget.lng) {
       _zones = widget.repository?.fetchZones(widget.lat, widget.lng);
+      _nearby = widget.volcanoDistances?.fetchVolcanoDistances(widget.lat, widget.lng);
       _points?.load(widget.lat, widget.lng);
     }
   }
@@ -96,15 +101,18 @@ class _MapScreenState extends State<MapScreen> {
   void _setSheet(double size) => _sheet.animateTo(size, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<Envelope<List<VolcanoZone>>>(
-        future: _zones,
-        builder: (context, snap) => ListenableBuilder(
-          listenable: _points ?? const AlwaysStoppedAnimation<double>(0),
-          builder: (context, _) => LayoutBuilder(builder: (context, box) => _body(context, box, snap)),
+  Widget build(BuildContext context) => FutureBuilder<Envelope<Map<String, VolcanoDistance>>>(
+        future: _nearby,
+        builder: (context, nearbySnap) => FutureBuilder<Envelope<List<VolcanoZone>>>(
+          future: _zones,
+          builder: (context, snap) => ListenableBuilder(
+            listenable: _points ?? const AlwaysStoppedAnimation<double>(0),
+            builder: (context, _) => LayoutBuilder(builder: (context, box) => _body(context, box, snap, nearbySnap.data?.data)),
+          ),
         ),
       );
 
-  Widget _body(BuildContext context, BoxConstraints box, AsyncSnapshot<Envelope<List<VolcanoZone>>> snap) {
+  Widget _body(BuildContext context, BoxConstraints box, AsyncSnapshot<Envelope<List<VolcanoZone>>> snap, Map<String, VolcanoDistance>? nearby) {
     final env = snap.connectionState == ConnectionState.done ? snap.data : null;
     final zones = [...?env?.data]
       ..sort((a, b) => a.distanceKm(widget.lat, widget.lng).compareTo(b.distanceKm(widget.lat, widget.lng)));
@@ -127,6 +135,10 @@ class _MapScreenState extends State<MapScreen> {
                   fill: true,
                   controller: _map,
                   zones: zones,
+                  otherPeaks: [
+                    for (final d in nearby?.values ?? const <VolcanoDistance>[])
+                      if (d.lat != null && d.lng != null && d.nama != null && d.km <= 100 && !zones.any((z) => z.nama.toLowerCase() == d.nama!.toLowerCase())) d,
+                  ],
                   onZoneTap: (z) => _zoneSheet(z, env!.meta),
                   markers: [for (final p in points) _pointMarker(p)],
                 ),
