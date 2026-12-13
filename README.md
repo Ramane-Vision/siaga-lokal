@@ -66,6 +66,16 @@ Rules we follow, taken from the hackathon regulations and the organisers' answer
 - Status is never changed, reinterpreted or predicted. No PVMBG, ESDM or Badan Geologi logos are used.
 - BMKG, Open-Meteo, OpenStreetMap and OSRM are supplementary sources. BMKG and Open-Meteo can be switched off with `ENABLE_BMKG=false` and `ENABLE_OPENMETEO=false`.
 
+## Archive snapshot (when the server cannot be reached)
+
+The app bundles a snapshot of real server responses (`app/assets/snapshot/snapshot.json`: latest events, volcano status, BMKG quakes, and for each of the six preset places the risk, weather, volcano circles, volcano distances and safe points, plus the activity report of nearby volcanoes). If the API cannot be reached (no network, timeout, 5xx or 429), the app shows that snapshot instead of an error, so the submitted app still runs without a connection.
+
+- The snapshot is never presented as current: every card carries a "DATA ARSIP (snapshot bawaan aplikasi, bukan data terkini)" label with the time it was captured, and the home screen shows an archive banner.
+- It is used only for the preset places (and locations within 30 km of one). Anywhere else the app shows the normal error rather than data of another place.
+- A server answer always wins. An archive never overwrites data saved on the device, is never saved as cache, and never triggers a notification.
+- Map tiles (OpenStreetMap, MAGMA, InaRISK) are not archived.
+- Refresh it with `node scripts/capture-snapshot.mjs [base-url]` (Node 20+), then commit the changed JSON.
+
 ## Architecture
 
 ```

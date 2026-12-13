@@ -7,6 +7,7 @@ class Meta {
     required this.fetchedAt,
     required this.stale,
     required this.disclaimer,
+    this.archive = false,
   });
 
   final String source;
@@ -15,6 +16,10 @@ class Meta {
   /// Ditandai backend (upstream gagal atau data tua) atau oleh aplikasi saat memakai cache offline.
   final bool stale;
   final String disclaimer;
+
+  /// True bila ini snapshot arsip bawaan aplikasi (server tidak terjangkau), bukan jawaban server.
+  /// Selalu bersama stale=true dan wajib diberi label di UI.
+  final bool archive;
 
   /// Data dianggap lama bila ditandai stale ATAU umurnya melewati ambang.
   /// Aturan 8.4: data lama tidak boleh tampil sebagai data terkini.
@@ -26,6 +31,7 @@ class Meta {
         fetchedAt: fetchedAt,
         stale: stale ?? this.stale,
         disclaimer: disclaimer,
+        archive: archive,
       );
 
   factory Meta.fromJson(Map<String, dynamic> j) => Meta(
@@ -33,6 +39,7 @@ class Meta {
         fetchedAt: DateTime.parse(j['fetched_at'] as String).toLocal(),
         stale: j['stale'] as bool? ?? false,
         disclaimer: j['disclaimer'] as String? ?? kDefaultDisclaimer,
+        archive: j['archive'] as bool? ?? false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -40,6 +47,7 @@ class Meta {
         'fetched_at': fetchedAt.toUtc().toIso8601String(),
         'stale': stale,
         'disclaimer': disclaimer,
+        if (archive) 'archive': true,
       };
 }
 
