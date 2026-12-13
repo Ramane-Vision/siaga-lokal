@@ -1,0 +1,18 @@
+Pemindaian kerentanan dependensi lewat OSV (https://osv.dev), 13 Des 2026
+Cara: POST https://api.osv.dev/v1/querybatch berisi nama paket dan versi dari app/pubspec.lock (ekosistem Pub) dan
+backend/package-lock.json (ekosistem npm). Hanya nama dan versi paket yang dikirim.
+Jumlah paket yang diperiksa: 267 (90 paket Flutter dari pub.dev, 177 paket npm; paket SDK Flutter dilewati).
+
+Hasil: temuan hanya pada paket npm alat uji (rantai vitest), sama dengan docs/audit/npm-audit-backend.txt.
+Paket Flutter: tidak ada temuan di OSV.
+Paket npm produksi: tidak ada temuan.
+
+Temuan (semuanya dev-only, tidak ikut ke image produksi karena npm ci --omit=dev):
+  npm @vitest/mocker 2.1.9: GHSA-82fw-gwwq-j7x9, GHSA-qxg6-89mg-rqv8
+  npm tinypool 1.1.1: GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr
+  npm vite 5.4.21: GHSA-4w7w-66w2-5vf9, GHSA-587h-7wmj-h5pm, GHSA-698v-4r3x-3vcv, GHSA-9jrq-w75r-8gcw, GHSA-fx2h-pf6j-xcff, GHSA-r825-w8mm-5pxw, GHSA-rq7h-c2jc-7f22, GHSA-v6wh-96g9-6wx3
+  npm esbuild 0.21.5: GHSA-67mh-4wv8-2f99
+  npm vitest 2.1.9: GHSA-5xrq-8626-4rwp, GHSA-82fw-gwwq-j7x9
+
+Keterbatasan: OSV hanya memuat kerentanan yang sudah dilaporkan. Cakupan ekosistem Pub di OSV lebih tipis dibanding npm,
+jadi "tidak ada temuan" bukan jaminan bersih. Ini bukan pemindaian kode sumber paket.

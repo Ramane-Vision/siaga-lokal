@@ -68,19 +68,26 @@ class _Ridges extends CustomPainter {
       canvas.drawLine(p.translate(-4, 0), p.translate(4, 0), cross);
       canvas.drawLine(p.translate(0, -4), p.translate(0, 4), cross);
     }
+    // Siluet diulang (selang-seling dibalik agar sambungannya mulus) sampai memenuhi lebar layar.
     Path ridge(List<Offset> pts) {
-      final path = Path()..moveTo(-10, h);
-      for (final p in pts) {
-        path.lineTo(p.dx * k, h - p.dy);
+      final path = Path()..moveTo(-10, h - pts.first.dy);
+      final tile = 400 * k;
+      for (var t = 0; t * tile < w + tile; t++) {
+        final flip = t.isOdd;
+        for (final p in flip ? pts.reversed : pts) {
+          final x = flip ? 400 - p.dx : p.dx;
+          path.lineTo(x * k + t * tile, h - p.dy);
+        }
       }
       return path
-        ..lineTo(w + 10, h)
+        ..lineTo(w + tile, h)
+        ..lineTo(-10, h)
         ..close();
     }
 
-    canvas.drawPath(ridge(const [Offset(-10, 8), Offset(70, 62), Offset(135, 34), Offset(232, 106), Offset(315, 48), Offset(400, 82)]),
+    canvas.drawPath(ridge(const [Offset(0, 8), Offset(70, 62), Offset(135, 34), Offset(232, 106), Offset(315, 48), Offset(400, 82)]),
         Paint()..color = const Color(0x5A0D2B2E));
-    canvas.drawPath(ridge(const [Offset(-10, 4), Offset(95, 48), Offset(175, 22), Offset(268, 78), Offset(355, 34), Offset(400, 54)]),
+    canvas.drawPath(ridge(const [Offset(0, 4), Offset(95, 48), Offset(175, 22), Offset(268, 78), Offset(355, 34), Offset(400, 54)]),
         Paint()..color = const Color(0x730D2B2E));
   }
 

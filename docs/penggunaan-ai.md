@@ -7,10 +7,11 @@ Aplikasi sendiri tidak memanggil model AI apa pun saat dijalankan.
 
 | Alat | Dipakai untuk | Oleh |
 |---|---|---|
-| Claude Code (Anthropic) | membantu menulis dan meninjau kode aplikasi dan backend, menulis tes, menyusun dokumen | Nopal |
+| Claude Code (Anthropic) | membantu menulis dan meninjau kode aplikasi dan backend, menulis tes, menyusun dokumen (termasuk README, daftar komponen, dan pemindaian kerentanan), menerapkan desain Stitch | Nopal |
 | Claude (percakapan, Anthropic) | memilah ide aplikasi dan membaca peraturan, 9 Des 2026 | Nopal |
 | Antigravity CLI | brainstorming fitur dan perbaikan tampilan; keluarannya hanya jadi bahan diskusi | Nopal |
 | Gemini | saran gaya visual (palet, ikon, tipografi) dan analisis dokumen; kode disesuaikan dan diuji sendiri, tidak ditempel apa adanya | Nopal |
+| Google Stitch | membuat rancangan antarmuka (layar, tata letak, warna) yang kami jadikan acuan desain; rancangan diterapkan ulang dan disesuaikan di Flutter, bukan diekspor sebagai kode | Nopal |
 | Claude Code (Anthropic) | membantu menulis kode dan tes untuk bagian backend, layanan titik aman, dan deploy (rincian di bawah) | Arifin |
 | (El: lengkapi) | | El |
 
