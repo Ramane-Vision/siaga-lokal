@@ -387,7 +387,7 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: kCanvas,
       extendBody: true, // isi sampai ke bawah, menu bawah melayang di atasnya
       body: useRail
-          ? Row(children: [_SideRail(tabs: _tabs, selected: _tab, onSelected: select), Expanded(child: content)])
+          ? Row(children: [_SideRail(tabs: _tabs, selected: _tab, onSelected: select), Expanded(child: ClipRect(child: content))]) // ClipRect: hiasan latar tidak boleh meluber ke menu samping
           : content,
       bottomNavigationBar: useRail ? null : _FloatingNav(tabs: _tabs, selected: _tab, onSelected: select),
     );
