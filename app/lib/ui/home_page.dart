@@ -275,12 +275,11 @@ class _HomePageState extends State<HomePage> {
             if (notificationsSupported) const Cell(padding: EdgeInsets.symmetric(vertical: 4), child: NotificationTile()),
             VolcanoStatusSection(repository: c.repository, store: widget.store),
           ];
-          final feed = <Widget>[
-            if (widget.latest != null) _latest(now),
-            if (widget.external != null) BmkgSection(repository: widget.external!, now: now),
-          ];
-          if (twoCol) return _lift(_twoColumns(status, feed));
-          return _lift(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...status, ...feed]));
+          final quakes = <Widget>[if (widget.external != null) BmkgSection(repository: widget.external!, now: now)];
+          final feed = <Widget>[if (widget.latest != null) _latest(now)];
+          // Dua kolom: umpan kejadian yang panjang di kanan; status dan gempa di kiri supaya tinggi kolom seimbang.
+          if (twoCol) return _lift(_twoColumns([...status, ...quakes], feed));
+          return _lift(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...status, ...feed, ...quakes]));
         }(),
       ],
       // Siaga

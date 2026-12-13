@@ -38,6 +38,7 @@ class RiskCard extends StatelessWidget {
       children: [
         FadeSlideIn(
           child: Cell(
+          top: false, // kartu ini terangkat ke atas pita header; garis tepi atas akan tampak di atas gambar
           padding: EdgeInsets.zero,
           child: Stack(
             children: [
