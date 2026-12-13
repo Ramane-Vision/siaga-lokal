@@ -353,7 +353,7 @@ class _HomePageState extends State<HomePage> {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              const Positioned.fill(child: ClipRect(child: MapPaper())),
+              if (!useRail) const Positioned.fill(child: MapPaper()),
               Positioned(
                 top: -MediaQuery.paddingOf(context).top,
                 left: 0,
