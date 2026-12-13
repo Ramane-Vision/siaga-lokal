@@ -1,0 +1,99 @@
+name: Deploy
+
+# Memasang main ke VPS setelah CI di main hijau. Hanya jalan untuk push ke main (bukan PR).
+# Butuh secret repositori: VPS_HOST, VPS_USER, VPS_SSH_KEY (kunci khusus deploy), VPS_KNOWN_HOSTS,
+# dan variabel repositori APP_URL (mis. https://70-153-8-41.sslip.io). Tanpa itu, job berhenti dengan catatan.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ke VPS
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - name: Cek rahasia
+        id: gate
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KH: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$KEY" ] || [ -z "$KH" ] || [ -z "$APP_URL" ]; then
+            echo "::notice::Rahasia deploy belum lengkap; deploy dilewati."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.ok == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: subosito/flutter-action@v2
+        if: steps.gate.outputs.ok == 'true'
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+
+      - name: Bangun web
+        if: steps.gate.outputs.ok == 'true'
+        run: API_BASE="$APP_URL" ./scripts/build-web.sh
+
+      - name: Siapkan SSH
+        if: steps.gate.outputs.ok == 'true'
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KH: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KH" > ~/.ssh/known_hosts
+          printf 'Host vps\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  StrictHostKeyChecking yes\n' "$VPS_HOST" "$VPS_USER" > ~/.ssh/config
+
+      - name: Cadangan di server
+        if: steps.gate.outputs.ok == 'true'
+        run: |
+          STAMP=$(date +%Y%m%d-%H%M%S)
+          ssh vps "umask 077; tar -czf ~/cadangan-siaga-$STAMP.tar.gz -C ~ siaga-lokal && ls -t ~/cadangan-siaga-*.tar.gz | tail -n +6 | xargs -r rm"
+
+      - name: Kirim berkas
+        if: steps.gate.outputs.ok == 'true'
+        run: |
+          # --delete hanya di folder kode, supaya .env, .cache, dan volume token MAGMA tidak tersentuh.
+          rsync -az --delete --exclude node_modules --exclude dist backend/src/ vps:siaga-lokal/backend/src/
+          rsync -az --delete --exclude bin --exclude obj safepoints/ vps:siaga-lokal/safepoints/
+          rsync -az --exclude .git --exclude .github --exclude /app --exclude /safepoints --exclude /backend/src --exclude /img \
+            --exclude .env --exclude '.env.bak*' --exclude .cache ./ vps:siaga-lokal/
+          rsync -az --delete app/build/web/ vps:siaga-lokal/app/build/web/
+
+      - name: Bangun ulang dan periksa
+        if: steps.gate.outputs.ok == 'true'
+        run: |
+          ssh vps 'cd ~/siaga-lokal && docker compose up -d --build --quiet-pull >/tmp/update.log 2>&1 || { tail -30 /tmp/update.log; exit 1; }'
+          for p in /api/health /api/volcano/status /api/latest "/api/risk?lat=-7.48&lng=110.22"; do
+            code=000
+            for _ in $(seq 1 12); do
+              code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "$APP_URL$p" || true)
+              [ "$code" = 200 ] && break
+              sleep 5
+            done
+            echo "$p -> $code"
+            [ "$code" = 200 ] || { echo "::error::Gagal memeriksa $p. Cadangan ada di server (~/cadangan-siaga-*.tar.gz)."; exit 1; }
+          done
