@@ -25,6 +25,7 @@ import 'widgets/guidance_card.dart';
 import 'widgets/risk_card.dart';
 import 'card/card_entry.dart';
 import 'external/bmkg_section.dart';
+import 'external/tsunami_section.dart';
 import 'external/geofence_section.dart';
 import 'external/geofence_watcher.dart';
 import 'external/map_screen.dart';
@@ -280,7 +281,10 @@ class _HomePageState extends State<HomePage> {
             if (notificationsSupported) const Cell(padding: EdgeInsets.symmetric(vertical: 4), child: NotificationTile()),
             VolcanoStatusSection(repository: c.repository, store: widget.store, place: c.place),
           ];
-          final quakes = <Widget>[if (widget.external != null) BmkgSection(repository: widget.external!, now: now)];
+          final quakes = <Widget>[
+            if (widget.external != null) BmkgSection(repository: widget.external!, now: now),
+            if (widget.external != null) TsunamiSection(repository: widget.external!, now: now),
+          ];
           final feed = <Widget>[if (widget.latest != null) _latest(now)];
           // Dua kolom: umpan kejadian yang panjang di kanan; status dan gempa di kiri supaya tinggi kolom seimbang.
           if (twoCol) return _lift(_twoColumns([...status, ...quakes], feed));
