@@ -8,6 +8,10 @@ The app interface is in Indonesian. This README and the code are in English.
 
 Screenshot of the Android app running against the live server with real data, taken on 13 Dec 2026 with the location set to Malang. Zone text, volcano levels and events come from MAGMA at that moment. Assembly points come from OpenStreetMap and weather from Open-Meteo.
 
+![Siaga Lokal web version on a laptop: Home in two columns, Map with a side panel, Events](img/tampilan-web.jpg)
+
+Screenshot of the web version at 1440 x 900 on https://siagalokal.dev, taken on 13 Dec 2026 with the location set to Malang and the same live data as above.
+
 Siaga Lokal is **not an official PVMBG warning channel**. For safety decisions, use magma.esdm.go.id and the guidance of your local disaster agency (BPBD).
 
 Live instance: https://siagalokal.dev (web build, HTTPS). The earlier address https://70-153-8-41.sslip.io still works.
@@ -23,6 +27,21 @@ Live instance: https://siagalokal.dev (web build, HTTPS). The earlier address ht
 - **Offline.** The last result is stored on the device and is labelled "old data" when it is older than 30 minutes or comes from cache.
 - **Local notifications** for new events. Off until switched on, checked roughly every 15 minutes, so they can be late. They do not replace official alerts.
 - **Accessibility.** Tap targets of at least 48 px, text scaling up to 160%, and animations follow the reduce-motion setting.
+
+## Web version
+
+The same Flutter code also runs in a browser at https://siagalokal.dev, and the layout follows the screen:
+
+| Screen | Navigation | Content |
+|---|---|---|
+| Phone, or tablet in portrait (under 840 px wide) | bottom bar | one column |
+| Tablet in landscape, laptop (840 px and wider), or a phone turned sideways | side rail | one column, up to 760 px wide |
+| Wide screen (1180 px and wider) | side rail | Home and Events in two columns, up to 1120 px wide; the Map tab shows its information in a 400 px side panel next to the map |
+
+- **Keyboard.** Keys 1 to 4 switch between Home, Map, Events and Siaga.
+- **Same data and rules.** The web build talks to the same backend as the Android app, with the same source labels and "old data" handling.
+- **What differs from Android.** The official MAGMA map layers do not load in a browser (see Known limits). Local notifications and the background check are Android only.
+- **Not tested.** We have not tested Safari or Firefox, a touch laptop, or text scaled to 160% on screens wider than 1180 px.
 
 ## How the MAGMA API is used
 
@@ -137,7 +156,7 @@ scripts/    build-web.sh
 - The danger circle is a simplification of the recommendation text, not an official zone.
 - Assembly points from OpenStreetMap can be missing or unnamed, and are not an evacuation recommendation.
 - The region name from MAGMA can differ from the city you picked. The screen states where each name comes from.
-- The official MAGMA map layers (WMS) are wired into the map, but we could not confirm that the tiles draw on every network. If a layer shows nothing, treat it as unavailable.
+- The official MAGMA map layers (WMS) draw on Android: we checked "Rawan gunung api" on an emulator on 13 Dec 2026, and the legend loads. In a browser they do not: the MAGMA WMS server answered HTTP 403 to every request that carried an `Origin` from our domain or from localhost (and 200 without one), so the web map shows "Lapisan belum dapat dimuat". This cannot be fixed in the app. Treat map layers as unavailable on the web.
 - Notifications do not replace official alerts. The danger circle alert only works while the app is open.
 - The MAGMA credential issued to the team expires around 13 to 14 Dec 2026. After that, data from the server may be cached and labelled "old data".
 - Not built: per-region offline maps, and danger circle alerts while the app is closed (they need "always" location permission).
