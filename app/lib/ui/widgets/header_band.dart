@@ -7,6 +7,12 @@ import '../theme.dart';
 /// Lebar isi maksimum di layar lebar (tablet, laptop). Pita latar tetap selebar layar.
 const double kContentMax = 760;
 
+/// Layar sangat lebar (laptop): isi dibuat dua kolom dan boleh lebih lebar.
+const double kTwoColumnFrom = 1180;
+const double kContentMaxWide = 1120;
+
+double contentMaxFor(double width) => width >= kTwoColumnFrom ? kContentMaxWide : kContentMax;
+
 /// Kepala teal gelap dengan garis kontur dan siluet gunung. Semua hiasan, tanpa arti data.
 class HeaderBand extends StatelessWidget {
   const HeaderBand({super.key, required this.child});
@@ -22,12 +28,15 @@ class HeaderBand extends StatelessWidget {
             stops: [0, 0.58, 1],
           ),
         ),
-        child: CustomPaint(
-          painter: const _Ridges(),
-          child: Align(
-            alignment: Alignment.topCenter,
-            heightFactor: 1,
-            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: kContentMax), child: child),
+        // ClipRect: punggungan tidak boleh tergambar keluar pita (mis. ke menu samping).
+        child: ClipRect(
+          child: CustomPaint(
+            painter: const _Ridges(),
+            child: Align(
+              alignment: Alignment.topCenter,
+              heightFactor: 1,
+              child: ConstrainedBox(constraints: BoxConstraints(maxWidth: contentMaxFor(MediaQuery.sizeOf(context).width)), child: child),
+            ),
           ),
         ),
       );

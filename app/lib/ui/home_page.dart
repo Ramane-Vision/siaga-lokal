@@ -220,6 +220,7 @@ class _HomePageState extends State<HomePage> {
     final size = MediaQuery.sizeOf(context);
     // Menu samping untuk layar lebar (tablet landscape, laptop) dan HP landscape, yang tingginya sempit.
     final useRail = size.width >= 840 || (size.width > size.height && size.width >= 600 && size.height < 520);
+    final twoCol = size.width >= kTwoColumnFrom;
     final ready = c.status == LoadStatus.ready && c.envelope != null;
     final p = c.place;
     Widget needLocation(String what) => Padding(
@@ -269,15 +270,18 @@ class _HomePageState extends State<HomePage> {
       // Kejadian
       [
         _topBar(false, title: 'Kejadian geologi'),
-        _lift(Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        () {
+          final status = <Widget>[
             if (notificationsSupported) const Cell(padding: EdgeInsets.symmetric(vertical: 4), child: NotificationTile()),
             VolcanoStatusSection(repository: c.repository, store: widget.store),
+          ];
+          final feed = <Widget>[
             if (widget.latest != null) _latest(now),
             if (widget.external != null) BmkgSection(repository: widget.external!, now: now),
-          ],
-        )),
+          ];
+          if (twoCol) return _lift(_twoColumns(status, feed));
+          return _lift(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...status, ...feed]));
+        }(),
       ],
       // Siaga
       [
@@ -329,7 +333,11 @@ class _HomePageState extends State<HomePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Pita header selebar layar (membatasi isinya sendiri); isi lain dibatasi lebarnya.
-              for (final w in items) w is HeaderBand ? w : _centered(w),
+              if (twoCol && index == 0 && items.length > 2) ...[
+                items[0],
+                _centered(_twoColumns([items[1]], items.sublist(2))),
+              ] else
+                for (final w in items) w is HeaderBand ? w : _centered(w),
               _centered(const DisclaimerFooter()),
               const SizedBox(height: 12),
             ],
@@ -362,7 +370,7 @@ class _HomePageState extends State<HomePage> {
                       ? child
                       : SlideTransition(position: Tween(begin: const Offset(0, 0.025), end: Offset.zero).animate(anim), child: child),
                 ),
-                child: KeyedSubtree(key: ValueKey(_tab), child: pages[_tab]),
+                child: KeyedSubtree(key: ValueKey(_tab), child: SizedBox.expand(child: pages[_tab])),
               ),
             ],
           ),
@@ -396,7 +404,17 @@ class _HomePageState extends State<HomePage> {
   Widget _centered(Widget child) => Align(
         alignment: Alignment.topCenter,
         heightFactor: 1,
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: kContentMax), child: child),
+        child: ConstrainedBox(constraints: BoxConstraints(maxWidth: contentMaxFor(MediaQuery.sizeOf(context).width)), child: child),
+      );
+
+  /// Dua kolom untuk layar lebar: kolom kiri lebih lebar, kolom kanan untuk pelengkap.
+  Widget _twoColumns(List<Widget> left, List<Widget> right) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: left)),
+          const SizedBox(width: 12),
+          Expanded(flex: 2, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: right)),
+        ],
       );
 
   // ---------- Kartu status lokasi (ringkas, untuk ponsel) ----------
