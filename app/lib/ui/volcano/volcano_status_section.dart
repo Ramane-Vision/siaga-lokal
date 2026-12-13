@@ -12,11 +12,14 @@ import 'volcano_status_card.dart';
 /// Titik pasang milik C: status gunung api per level (`/api/volcano/status`).
 /// Tidak bergantung pada lokasi pengguna; mengelola controllernya sendiri.
 class VolcanoStatusSection extends StatefulWidget {
-  const VolcanoStatusSection({super.key, required this.repository, required this.store, this.clock = DateTime.now});
+  const VolcanoStatusSection({super.key, required this.repository, required this.store, this.place, this.clock = DateTime.now});
 
   final RiskRepository repository;
   final LocalStore store;
   final DateTime Function() clock;
+
+  /// Lokasi pengguna; bila ada, tiap gunung diberi jarak dan arah dari lokasi ini.
+  final SavedPlace? place;
 
   @override
   State<VolcanoStatusSection> createState() => _VolcanoStatusSectionState();
@@ -30,6 +33,29 @@ class _VolcanoStatusSectionState extends State<VolcanoStatusSection> {
     super.initState();
     _c.addListener(_onChange);
     _c.load();
+    _loadDistances();
+  }
+
+  Map<String, VolcanoDistance>? _distances;
+
+  Future<void> _loadDistances() async {
+    final repo = widget.repository, p = widget.place;
+    if (p == null || repo is! VolcanoDistanceSource) return;
+    try {
+      final r = await (repo as VolcanoDistanceSource).fetchVolcanoDistances(p.lat, p.lng);
+      if (mounted && widget.place == p) setState(() => _distances = r.data);
+    } catch (_) {
+      // Jarak hanya pelengkap; tanpa jarak, daftar tetap tampil seperti biasa.
+    }
+  }
+
+  @override
+  void didUpdateWidget(VolcanoStatusSection old) {
+    super.didUpdateWidget(old);
+    if (old.place?.lat != widget.place?.lat || old.place?.lng != widget.place?.lng) {
+      _distances = null;
+      _loadDistances();
+    }
   }
 
   @override
@@ -69,6 +95,8 @@ class _VolcanoStatusSectionState extends State<VolcanoStatusSection> {
           now: widget.clock(),
           usingCache: _c.usingCache,
           reports: repo is VolcanoReportSource ? repo as VolcanoReportSource : null,
+          distances: _distances,
+          placeName: widget.place?.name,
         );
     }
     return Cell(
