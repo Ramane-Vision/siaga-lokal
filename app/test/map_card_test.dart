@@ -37,6 +37,12 @@ Future<void> _openSheet(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _tapSheetOption(WidgetTester tester, Finder option) async {
+  await tester.ensureVisible(option);
+  await tester.tap(option);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('satu tombol Lapisan menggantikan deretan kapsul', (tester) async {
     await _pump(tester);
@@ -49,35 +55,47 @@ void main() {
     await _pump(tester);
     await _openSheet(tester);
     expect(find.text('LAPISAN PETA'), findsOneWidget);
-    expect(find.textContaining('Lapisan resmi MAGMA Indonesia, PVMBG'), findsOneWidget);
+    expect(find.textContaining('Pilih lapisan MAGMA atau baseline risiko InaRISK BNPB'), findsOneWidget);
+    expect(find.textContaining('Lapisan operasional MAGMA Indonesia, PVMBG'), findsOneWidget);
     for (final l in kStaticLayers) {
       expect(find.text(l.label), findsOneWidget, reason: l.id);
     }
     expect(find.textContaining('Prakiraan gerakan tanah'), findsWidgets);
+    expect(find.textContaining('Alternatif InaRISK BNPB'), findsOneWidget);
+    for (final l in kInaRiskLayers) {
+      expect(find.text(l.label), findsOneWidget, reason: l.id);
+    }
     expect(find.text('Tanpa lapisan'), findsNWidgets(2)); // tombol dan pilihan
   });
 
   testWidgets('memilih lapisan menampilkan sumber, waktu muat, bukan kanal resmi, dan legenda', (tester) async {
     await _pump(tester);
     await _openSheet(tester);
-    await tester.tap(find.text('Rawan gempa bumi').last);
-    await tester.pumpAndSettle();
+    await _tapSheetOption(tester, find.text('Rawan gempa bumi').last);
     expect(find.text('Rawan gempa bumi'), findsWidgets);
     expect(find.textContaining('Sumber: MAGMA Indonesia, PVMBG'), findsOneWidget);
     expect(find.textContaining('Bukan kanal peringatan resmi PVMBG'), findsWidgets);
     expect(find.text('Lihat legenda'), findsOneWidget);
   });
 
+  testWidgets('lapisan alternatif memberi atribusi BNPB dan menjelaskan bahwa data bukan real-time', (tester) async {
+    await _pump(tester);
+    await _openSheet(tester);
+    final option = find.text(kInaRiskLayers.first.label);
+    await _tapSheetOption(tester, option);
+    expect(find.textContaining('Sumber: InaRISK, BNPB'), findsOneWidget);
+    expect(find.textContaining('bukan peringatan real-time'), findsOneWidget);
+    expect(find.textContaining('Sumber: MAGMA Indonesia, PVMBG'), findsNothing);
+  });
+
   testWidgets('memilih Tanpa lapisan menghapus lapisan dan keterangannya', (tester) async {
     await _pump(tester);
     await _openSheet(tester);
-    await tester.tap(find.text('Rawan tsunami').last);
-    await tester.pumpAndSettle();
+    await _tapSheetOption(tester, find.text('Rawan tsunami').last);
     expect(find.textContaining('Sumber: MAGMA Indonesia, PVMBG'), findsOneWidget);
 
     await _openSheet(tester);
-    await tester.tap(find.text('Tanpa lapisan').last);
-    await tester.pumpAndSettle();
+    await _tapSheetOption(tester, find.text('Tanpa lapisan').last);
     expect(find.textContaining('Sumber: MAGMA Indonesia, PVMBG'), findsNothing);
     expect(find.text('Lihat legenda'), findsNothing);
   });
@@ -85,8 +103,7 @@ void main() {
   testWidgets('menutup lembar tanpa memilih tidak mengubah lapisan', (tester) async {
     await _pump(tester);
     await _openSheet(tester);
-    await tester.tap(find.text('Rawan tsunami').last);
-    await tester.pumpAndSettle();
+    await _tapSheetOption(tester, find.text('Rawan tsunami').last);
     await _openSheet(tester);
     await tester.tapAt(const Offset(200, 40)); // area gelap di luar lembar
     await tester.pumpAndSettle();
@@ -107,8 +124,7 @@ void main() {
         expect(tester.takeException(), isNull);
         await _openSheet(tester);
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('Zona rekomendasi gunung api').last);
-        await tester.pumpAndSettle();
+        await _tapSheetOption(tester, find.text('Zona rekomendasi gunung api').last);
         expect(tester.takeException(), isNull);
       });
     }

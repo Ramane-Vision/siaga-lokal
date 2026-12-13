@@ -29,4 +29,16 @@ void main() {
     expect(url, contains('request=GetLegendGraphic'));
     expect(url.toLowerCase(), isNot(contains('getcapabilities')));
   });
+
+  test('alternatif InaRISK memakai layanan raster BNPB dan membentuk ubin ArcGIS', () {
+    expect(kInaRiskLayers.map((l) => l.inariskService), containsAll(kInaRiskServices));
+    final uri = Uri.parse(inaRiskTileUrl('INDEKS_BAHAYA_GUNUNGAPI', 11, 1652, 1067));
+    expect(uri.host, 'gis.bnpb.go.id');
+    expect(uri.path, endsWith('/INDEKS_BAHAYA_GUNUNGAPI/ImageServer/exportImage'));
+    expect(uri.queryParameters['bboxSR'], '3857');
+    expect(uri.queryParameters['imageSR'], '3857');
+    expect(uri.queryParameters['f'], 'image');
+    expect(uri.queryParameters['bbox']!.split(','), hasLength(4));
+    expect(() => inaRiskTileUrl('OTHER_SERVER', 11, 1652, 1067), throwsArgumentError);
+  });
 }
