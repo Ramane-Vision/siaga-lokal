@@ -55,6 +55,7 @@ All MAGMA calls go through our backend. The app never holds a credential.
 | `/api/geofence` | `/api/v2/volcano/list`, `/api/v2/volcano/var/{code}` |
 | `/api/latest` | `/api/v2/earthquake-tsunami/latest`, `/api/v2/ground-movement/latest`, `/api/v2/volcano/vona/latest`, `/api/v2/volcano/ven/latest` |
 | `/api/photo/eruption` | the eruption photo, only from `magma.vsi.esdm.go.id/img/` |
+| `/api/map-layer/wms` | Public MAGMA WMS `GetMap` and `GetLegendGraphic`; allowlisted layers only, PNG responses cached for five minutes |
 
 Rules we follow, taken from the hackathon regulations and the organisers' answers:
 
@@ -156,7 +157,7 @@ scripts/    build-web.sh
 - The danger circle is a simplification of the recommendation text, not an official zone.
 - Assembly points from OpenStreetMap can be missing or unnamed, and are not an evacuation recommendation.
 - The region name from MAGMA can differ from the city you picked. The screen states where each name comes from.
-- The official MAGMA map layers (WMS) draw on Android: we checked "Rawan gunung api" on an emulator on 13 Dec 2026, and the legend loads. In a browser they do not: the MAGMA WMS server answered HTTP 403 to every request that carried an `Origin` from our domain or from localhost (and 200 without one), so the web map shows "Lapisan belum dapat dimuat". This cannot be fixed in the app. Treat map layers as unavailable on the web.
+- Official MAGMA map layers (WMS) are requested through `/api/map-layer/wms` so web and Android use the same path and browser CORS does not block direct requests. The backend only forwards known layer names and caches successful PNGs. If MAGMA blocks or times out requests from the server, the layer is unavailable until the upstream service responds.
 - Notifications do not replace official alerts. The danger circle alert only works while the app is open.
 - The MAGMA credential issued to the team expires around 13 to 14 Dec 2026. After that, data from the server may be cached and labelled "old data".
 - Not built: per-region offline maps, and danger circle alerts while the app is closed (they need "always" location permission).
