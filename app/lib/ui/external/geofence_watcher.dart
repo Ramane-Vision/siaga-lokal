@@ -57,7 +57,10 @@ class _GeofenceWatcherState extends State<GeofenceWatcher> {
     // Daftar lingkaran dimuat ulang bila sudah bergeser sekitar 20 km.
     if (at == null || (at.lat - lat).abs() > 0.2 || (at.lng - lng).abs() > 0.2) {
       try {
-        _zones = (await widget.repository!.fetchZones(lat, lng)).data;
+        final env = await widget.repository!.fetchZones(lat, lng);
+        // Arsip bukan kondisi terkini: jangan pernah memicu notifikasi dari data arsip.
+        if (env.meta.archive) return;
+        _zones = env.data;
         _loadedAt = (lat: lat, lng: lng);
       } catch (_) {
         return; // Tanpa jaringan: coba lagi pada posisi berikutnya.

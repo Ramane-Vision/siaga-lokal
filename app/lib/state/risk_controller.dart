@@ -45,8 +45,10 @@ class RiskController extends ChangeNotifier {
     try {
       final fresh = await repository.fetchRisk(p.lat, p.lng);
       if (place != p) return; // pengguna sudah pindah lokasi
+      // Arsip bawaan hanya cadangan terakhir: jangan menimpa data tersimpan yang lebih baru.
+      if (fresh.meta.archive && cached != null) throw RepositoryException('arsip lebih lama dari data tersimpan');
       envelope = fresh;
-      await store.saveRisk(p.lat, p.lng, fresh);
+      if (!fresh.meta.archive) await store.saveRisk(p.lat, p.lng, fresh);
       status = LoadStatus.ready;
     } catch (e) {
       if (place != p) return;

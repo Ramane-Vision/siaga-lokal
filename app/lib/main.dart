@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import 'app_info.dart';
 import 'config.dart';
+import 'data/archive_client.dart';
 import 'data/external_repository.dart';
 import 'data/local_store.dart';
 import 'data/mock_repository.dart';
@@ -15,18 +17,23 @@ import 'ui/motion/intro.dart';
 import 'ui/theme.dart';
 
 void main() {
-  final RiskRepository repo = useMockData ? MockRiskRepository() : HttpRiskRepository(kApiBase);
+  // Bila server tidak terjangkau, jatuh ke snapshot arsip bawaan (selalu berlabel "DATA ARSIP").
+  final client = ArchiveClient(http.Client(), kApiBase, _arsipSekali);
+  final RiskRepository repo = useMockData ? MockRiskRepository() : HttpRiskRepository(kApiBase, client: client);
   final store = LocalStore();
   runApp(SiagaApp(
     controller: RiskController(repository: repo, store: store),
     store: store,
     location: GeolocatorService(),
     latest: LatestController(repository: repo, store: store),
-    safePoints: useMockData ? MockSafePointsRepository() : HttpSafePointsRepository(kApiBase),
-    external: useMockData ? null : HttpExternalRepository(kApiBase),
+    safePoints: useMockData ? MockSafePointsRepository() : HttpSafePointsRepository(kApiBase, client: client),
+    external: useMockData ? null : HttpExternalRepository(kApiBase, client: client),
     intro: true,
   ));
 }
+
+Future<ArchiveSnapshot>? _arsip;
+Future<ArchiveSnapshot> _arsipSekali() => _arsip ??= ArchiveSnapshot.fromAsset();
 
 class SiagaApp extends StatelessWidget {
   const SiagaApp({

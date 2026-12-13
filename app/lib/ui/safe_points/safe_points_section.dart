@@ -73,7 +73,7 @@ class _SafePointsSectionState extends State<SafePointsSection> {
     final now = widget.clock();
     final old = meta.isStale(now);
     final source = c.repository.isMock ? 'Data tiruan' : 'OpenStreetMap contributors';
-    final text = '${old ? 'DATA LAMA · ' : ''}$source · diperbarui ${relativeAge(now, meta.fetchedAt)}'
+    final text = '${meta.archive ? 'DATA ARSIP (snapshot bawaan, bukan data terkini) · ' : old ? 'DATA LAMA · ' : ''}$source · ${meta.archive ? 'diambil' : 'diperbarui'} ${relativeAge(now, meta.fetchedAt)}'
         '${c.refreshing ? ' · memperbarui…' : ''}';
     return Text(
       text,
@@ -125,6 +125,7 @@ class _SafePointsSectionState extends State<SafePointsSection> {
               head,
               const SizedBox(height: 12),
               Text('Tidak ada titik kumpul tercatat di OpenStreetMap dalam radius ${kSafePointsRadiusM ~/ 1000} km dari lokasi ini.', style: muted),
+              if (c.envelope?.meta.archive ?? false) ...[const SizedBox(height: 8), _stamp(context, c, c.envelope!.meta)],
             ],
           );
         }

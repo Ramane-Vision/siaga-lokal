@@ -30,7 +30,8 @@ class SourceStamp extends StatelessWidget {
         Expanded(
           child: Text(
             'Sumber: ${meta.source}\n'
-            '${stale ? 'DATA LAMA. ' : ''}Diperbarui ${relativeAge(now, meta.fetchedAt)} '
+            '${meta.archive ? 'DATA ARSIP (snapshot bawaan aplikasi, bukan data terkini). Diambil ' : stale ? 'DATA LAMA. Diperbarui ' : 'Diperbarui '}'
+            '${relativeAge(now, meta.fetchedAt)} '
             '(${absoluteTime(meta.fetchedAt)})\n'
             'Bukan kanal peringatan resmi PVMBG.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color, fontWeight: stale ? FontWeight.w600 : null),
