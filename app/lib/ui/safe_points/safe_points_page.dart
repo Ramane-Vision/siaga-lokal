@@ -152,9 +152,17 @@ class _SafePointsPageState extends State<SafePointsPage> {
 
     final map = widget.showMap ? _map(data, shown, selected, wide, g) : const SizedBox.shrink();
     final list = <Widget>[
-      if (shown.isEmpty)
-        _message(g, data.isEmpty ? 'Tidak ada titik kumpul tercatat di OpenStreetMap dalam radius ${kSafePointsRadiusM ~/ 1000} km dari lokasi ini.' : 'Tidak ada titik untuk filter ini.')
-      else
+      if (shown.isEmpty) ...[
+        _message(g, data.isEmpty ? 'Tidak ada titik kumpul tercatat di OpenStreetMap dalam radius ${kSafePointsRadiusM ~/ 1000} km dari lokasi ini.' : 'Tidak ada titik untuk filter ini.'),
+        if (!data.isEmpty)
+          Padding(
+            padding: EdgeInsets.fromLTRB(g, 0, g, 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ArrowLink('Tampilkan semua', onTap: () => setState(() => _filter = _Filter.all)),
+            ),
+          ),
+      ] else
         for (final e in shown) _tile(context, e.n, e.p, data.origin, selected?.p.id == e.p.id, g),
     ];
 
@@ -371,7 +379,7 @@ class _SafePointsPageState extends State<SafePointsPage> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text(p.name ?? 'Titik tanpa nama', style: titleStyle(26)),
+                Text(p.name ?? 'Titik kumpul (OpenStreetMap)', style: titleStyle(26)),
                 const SizedBox(height: 8),
                 Text(meta.toUpperCase(), style: eyebrowStyle(color: kMuted, weight: FontWeight.w500, size: 11)),
                 const SizedBox(height: 14),

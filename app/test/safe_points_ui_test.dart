@@ -197,7 +197,7 @@ void main() {
     testWidgets('titik tanpa nama diberi teks netral', (tester) async {
       await _pumpSection(tester);
       await _openPage(tester);
-      expect(find.text('Titik tanpa nama'), findsWidgets);
+      expect(find.text('Titik kumpul (OpenStreetMap)'), findsWidgets);
     });
 
     testWidgets('filter ≤ 1 km dan filter jenis mengubah daftar', (tester) async {

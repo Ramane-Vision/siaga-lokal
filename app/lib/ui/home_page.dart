@@ -36,6 +36,7 @@ import 'widgets/latest_card.dart';
 import 'widgets/source_stamp.dart';
 import 'widgets/status_banner.dart';
 import 'widgets/ui_kit.dart';
+import 'widgets/emergency_contacts.dart';
 
 /// Nama bawaan untuk lokasi dari GPS. Lokasi bernama (preset atau tersimpan) memakai nama itu sebagai judul.
 const String kGpsPlaceName = 'Lokasi saya';
@@ -292,6 +293,7 @@ class _HomePageState extends State<HomePage> {
               GuidanceCard(isMock: c.repository.isMock, latest: widget.latest, now: now, left: false),
               SafePointsSection(lat: p.lat, lng: p.lng, repository: widget.safePoints, store: widget.store, clock: widget.clock, showMap: widget.showMap),
               CardEntry(place: p, envelope: c.envelope!),
+              const EmergencyContacts(),
             ],
           ))
         else
