@@ -28,12 +28,15 @@ class HeaderBand extends StatelessWidget {
             stops: [0, 0.58, 1],
           ),
         ),
-        child: CustomPaint(
-          painter: const _Ridges(),
-          child: Align(
-            alignment: Alignment.topCenter,
-            heightFactor: 1,
-            child: ConstrainedBox(constraints: BoxConstraints(maxWidth: contentMaxFor(MediaQuery.sizeOf(context).width)), child: child),
+        // ClipRect: punggungan tidak boleh tergambar keluar pita (mis. ke menu samping).
+        child: ClipRect(
+          child: CustomPaint(
+            painter: const _Ridges(),
+            child: Align(
+              alignment: Alignment.topCenter,
+              heightFactor: 1,
+              child: ConstrainedBox(constraints: BoxConstraints(maxWidth: contentMaxFor(MediaQuery.sizeOf(context).width)), child: child),
+            ),
           ),
         ),
       );

@@ -353,7 +353,7 @@ class _HomePageState extends State<HomePage> {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              const Positioned.fill(child: MapPaper()),
+              const Positioned.fill(child: ClipRect(child: MapPaper())),
               Positioned(
                 top: -MediaQuery.paddingOf(context).top,
                 left: 0,
@@ -370,7 +370,7 @@ class _HomePageState extends State<HomePage> {
                       ? child
                       : SlideTransition(position: Tween(begin: const Offset(0, 0.025), end: Offset.zero).animate(anim), child: child),
                 ),
-                child: KeyedSubtree(key: ValueKey(_tab), child: pages[_tab]),
+                child: KeyedSubtree(key: ValueKey(_tab), child: SizedBox.expand(child: pages[_tab])),
               ),
             ],
           ),
