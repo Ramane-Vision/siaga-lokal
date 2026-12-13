@@ -8,6 +8,7 @@ Tabel ini adalah petunjuknya. Kolom "Status" ditulis apa adanya: yang belum ada 
 | Kode sumber lengkap | repositori ini | ada |
 | Contoh variabel lingkungan tanpa rahasia | [`.env.example`](../.env.example) | ada |
 | Dokumentasi singkat (nama, deskripsi, fitur, pemanfaatan API, teknologi, cara instalasi) | [`README.md`](../README.md) | ada, ditulis ulang dalam bahasa Inggris 13 Des 2026 (fitur terbaru, pemakaian API, lisensi MIT) |
+| Penjelasan bila API tidak dapat diakses (untuk juri) | [`docs/kendala-akses-api.md`](kendala-akses-api.md) | ada: penyebab (blokir IP oleh MAGMA, kredensial berakhir, server mati atau dibatasi laju) dan arsip snapshot berlabel yang tampil sebagai gantinya |
 | Aplikasi yang bisa dijalankan | lihat "Alamat aplikasi" di bawah | https://siagalokal.dev (alamat sslip.io lama tetap hidup) |
 | Demonstrasi (video, dokumen, atau tutorial interaktif; aturan 6.4) | [`docs/demo.md`](demo.md) | dokumen bergambar ada (tangkapan layar data asli); video demo 91 detik sudah dirender (13 Des 2026, di luar repositori karena 48 MB), tinggal diunggah dan tautannya dicantumkan di formulir |
 | Daftar komponen dan dependensi (nama, versi, sumber, lisensi) | [`docs/komponen.md`](komponen.md) | ada, lengkap: layanan C#, 94 paket Flutter (`pubspec.lock`), paket produksi backend Node, font, dan layanan luar. 13 paket Flutter ditandai lisensinya belum terverifikasi |
