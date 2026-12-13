@@ -25,6 +25,7 @@ void main() {
   test('URL legenda memakai GetLegendGraphic, bukan GetCapabilities', () {
     final url = kStaticLayers.first.legendUrl;
     expect(url, startsWith(kWmsBaseUrl));
+    expect(url, contains('/api/map-layer/wms?'));
     expect(url, contains('request=GetLegendGraphic'));
     expect(url.toLowerCase(), isNot(contains('getcapabilities')));
   });
