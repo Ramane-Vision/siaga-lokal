@@ -352,7 +352,7 @@ class _HomePageState extends State<HomePage> {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              if (!useRail) const Positioned.fill(child: MapPaper()),
+              Positioned.fill(child: useRail ? const WideBackdrop() : const MapPaper()),
               Positioned(
                 top: -MediaQuery.paddingOf(context).top,
                 left: 0,
@@ -554,8 +554,7 @@ class _HomePageState extends State<HomePage> {
             RiskCard(
               envelope: env,
               now: now,
-              title: named ? null : env.data.kabKota,
-              region: named ? null : env.data.provinsi,
+              region: named ? null : 'Wilayah menurut MAGMA: ${env.data.kabKota}, ${env.data.provinsi}',
               tiles: _hazardTiles(env),
             ),
           if (_locationError != null && env != null)
