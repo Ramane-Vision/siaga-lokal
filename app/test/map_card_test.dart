@@ -87,7 +87,7 @@ void main() {
   testWidgets('lapisan MAGMA tak termuat dalam batas waktu: menu memberi catatan dan InaRISK tetap bisa dipilih', (tester) async {
     await _pump(tester);
     await _openSheet(tester);
-    await _tapSheetOption(tester, find.text('Rawan gempa bumi').last);
+    await _tapSheetOption(tester, find.text('Rawan gunung api').last);
     await tester.pump(kLayerTimeout + const Duration(seconds: 1));
     await _openSheet(tester);
     expect(find.byKey(const ValueKey('catatan-magma-tak-menjawab')), findsOneWidget);

@@ -30,7 +30,7 @@ void main() {
   });
 
   test('alternatif InaRISK memakai layanan raster BNPB dan membentuk ubin ArcGIS', () {
-    expect(kInaRiskLayers.map((l) => l.inariskService), containsAll(kInaRiskServices));
+    expect(kInaRiskLayers.map((l) => l.inariskService), everyElement(isIn(kInaRiskServices)));
     final uri = Uri.parse(inaRiskTileUrl('INDEKS_BAHAYA_GUNUNGAPI', 11, 1652, 1067));
     expect(uri.host, 'gis.bnpb.go.id');
     expect(uri.path, endsWith('/layer_bahaya_letusan_gunungapi/MapServer/export'));
