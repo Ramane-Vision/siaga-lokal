@@ -1,56 +1,73 @@
 # Siaga Lokal
 
-Cek bahaya geologi di sekitar lokasi Anda, dari data resmi MAGMA Indonesia (PVMBG). Dibuat untuk MAGMA API Hackathon 2026.
+Siaga Lokal shows the geological hazards recorded at your location, using official data from MAGMA Indonesia (PVMBG), and keeps working when the signal drops. It was built for the MAGMA API Hackathon 2026.
 
-![Tangkapan layar Siaga Lokal di HP: Beranda, Peta, Titik kumpul, Kejadian, Siaga](img/tampilan-hp.jpg)
+The app interface is in Indonesian. This README and the code are in English.
 
-> Tangkapan layar aplikasi Android yang berjalan dengan **data asli dari server**, diambil 13 Des 2026 dengan lokasi diatur ke Malang. Teks zona, level gunung api, dan kejadian berasal dari MAGMA saat itu. Titik kumpul dari OpenStreetMap, cuaca dari Open-Meteo.
+![Siaga Lokal on an Android phone: Home, Map, Assembly points, Events, Siaga](img/tampilan-hp.jpg)
 
-Siaga Lokal **bukan kanal peringatan resmi PVMBG**. Untuk keputusan keselamatan, rujuk magma.esdm.go.id dan arahan BPBD setempat.
+Screenshot of the Android app running against the live server with real data, taken on 13 Dec 2026 with the location set to Malang. Zone text, volcano levels and events come from MAGMA at that moment. Assembly points come from OpenStreetMap and weather from Open-Meteo.
 
-## Apa yang bisa dilakukan
+Siaga Lokal is **not an official PVMBG warning channel**. For safety decisions, use magma.esdm.go.id and the guidance of your local disaster agency (BPBD).
 
-- **Zona bahaya di titik Anda.** Dari GPS, lokasi tersimpan (maksimal 3), atau pilihan manual. Teks zona dan tingkat ditampilkan apa adanya dari MAGMA, tanpa ditafsirkan ulang.
-- **Jenis bahaya.** Gunung api, gerakan tanah, gempa bumi, dan tsunami. Sebuah jenis ditandai "tercatat" hanya bila MAGMA mengembalikan zona jenis itu untuk titik Anda. Titik tanpa zona tercatat ditulis jelas sebagai bukan jaminan keamanan.
-- **Peta topografi** dengan posisi Anda, gunung api level II ke atas, dan **lingkaran bahaya gunung api**. Radius lingkaran adalah jarak terjauh yang disebut dalam rekomendasi MAGMA, jadi hanya penyederhanaan: bahaya sebenarnya bisa mengikuti sungai dan sektor tertentu, dan di luar lingkaran bukan berarti aman. Notifikasi masuk lingkaran hanya muncul selama aplikasi terbuka.
-- **Titik kumpul terdekat dengan rute jalan kaki** (OpenStreetMap, rute OSRM), lengkap dengan zona MAGMA di tiap titik. Data titik kumpul di OpenStreetMap Indonesia jarang dan bisa memuat tempat berteduh biasa, jadi daftarnya bukan rekomendasi evakuasi resmi.
-- **Kejadian terbaru.** Letusan, VONA, gempa bumi, dan gerakan tanah terbaru dari MAGMA, ditambah gempa dari BMKG, masing-masing dengan sumber dan umur datanya. Status gunung api ditampilkan per level.
-- **Cuaca di lokasi** (hujan dan angin dari Open-Meteo) sebagai prakiraan model, bukan peringatan.
-- **Notifikasi lokal** untuk kejadian baru (opsional, mati sampai dinyalakan). Dicek sekitar tiap 15 menit sehingga bisa terlambat, dan bukan pengganti peringatan resmi.
-- **Kartu Siaga Desa.** Ringkasan satu layar berisi zona tercatat, umur data, dan kode QR lokasi. Bisa dibagikan dan diunduh sebagai PDF.
-- **Tetap berguna saat sinyal hilang.** Hasil terakhir disimpan di perangkat dan selalu ditandai "data lama" bila sudah melewati 30 menit atau diambil dari cache.
-- **Mudah dibaca.** Tombol minimal 48 px, teks bisa diperbesar sampai 160%, animasi mengikuti pengaturan "kurangi gerakan".
+Live instance: https://70-153-8-41.sslip.io (web build, HTTPS).
 
-## Prinsip
+## What it does
 
-- Semua permintaan ke MAGMA lewat backend. Kunci rahasia tidak pernah ada di aplikasi klien.
-- Teks resmi tampil apa adanya. Tidak ada klaim "aman", prediksi, atau skor buatan sendiri.
-- Setiap informasi kebencanaan membawa sumber, waktu pembaruan, dan penanda data lama.
-- Akses MAGMA hanya ke endpoint yang terdokumentasi. BMKG, Open-Meteo, OpenStreetMap, dan OSRM adalah sumber pelengkap; BMKG dan Open-Meteo bisa dimatikan (`ENABLE_BMKG`, `ENABLE_OPENMETEO`). Hasil di-cache, tidak ada polling di bawah 3 detik, login MAGMA dipakai ulang (batas 1x per jam) dan login yang gagal ditahan 5 menit.
-- Atribusi OpenStreetMap (ODbL) ada di peta dan footer. Tidak memakai logo PVMBG/ESDM/Badan Geologi.
+- **Hazard zones at a point.** From GPS, up to three saved places, or a manual pick. MAGMA's zone text and level are shown as returned, without reinterpretation. A hazard type is marked "recorded" only when MAGMA returns a zone of that type for the point. A point with no zone says plainly that this is not a guarantee of safety.
+- **Map.** Topographic base map, your position, volcanoes at level II and above, and a danger circle per volcano. The circle radius is the farthest distance named in MAGMA's recommendation text, so it is a simplification: real hazards can follow rivers and sectors, and being outside the circle does not mean being safe.
+- **Assembly points with walking routes.** Points come from OpenStreetMap, routes from OSRM, and each point is checked against MAGMA's zones. Coverage of OpenStreetMap in Indonesia is uneven and some points are ordinary shelters, so this list is not an evacuation recommendation.
+- **Latest events.** Newest eruption (with photo), VONA, earthquake and ground movement reports from MAGMA, a daily activity report per volcano, and earthquakes from BMKG. Every item carries its source and the age of the data. Volcano status is shown per level.
+- **Weather.** Rain and wind at the location from Open-Meteo, labelled as a model forecast, not a warning.
+- **Village Safety Card (Kartu Siaga Desa).** One page with the recorded zones, the age of the data and a QR code for the location. It can be shared or saved as a PDF.
+- **Offline.** The last result is stored on the device and is labelled "old data" when it is older than 30 minutes or comes from cache.
+- **Local notifications** for new events. Off until switched on, checked roughly every 15 minutes, so they can be late. They do not replace official alerts.
+- **Accessibility.** Tap targets of at least 48 px, text scaling up to 160%, and animations follow the reduce-motion setting.
 
-## Arsitektur
+## How the MAGMA API is used
+
+All MAGMA calls go through our backend. The app never holds a credential.
+
+| Backend route | MAGMA endpoint |
+|---|---|
+| `/api/risk` | `/api/public/geohazard/my-location` |
+| `/api/volcano/status` | `/api/v2/volcano/list/status-date` |
+| `/api/volcano/report` | `/api/v2/volcano/list`, `/api/v2/volcano/var/{code}` |
+| `/api/geofence` | `/api/v2/volcano/list`, `/api/v2/volcano/var/{code}` |
+| `/api/latest` | `/api/v2/earthquake-tsunami/latest`, `/api/v2/ground-movement/latest`, `/api/v2/volcano/vona/latest`, `/api/v2/volcano/ven/latest` |
+| `/api/photo/eruption` | the eruption photo, only from `magma.vsi.esdm.go.id/img/` |
+
+Rules we follow, taken from the hackathon regulations and the organisers' answers:
+
+- Only documented endpoints. A path allowlist in the backend rejects anything else.
+- The MAGMA login is reused (limit: one per hour) and a failed login is held back for five minutes. A 429 is handled using `Retry-After`.
+- Responses are cached, and nothing polls faster than every 3 seconds.
+- Every hazard view shows the source "MAGMA Indonesia, PVMBG", the update time and "not an official PVMBG warning channel". Data older than 30 minutes is labelled "old data".
+- Status is never changed, reinterpreted or predicted. No PVMBG, ESDM or Badan Geologi logos are used.
+- BMKG, Open-Meteo, OpenStreetMap and OSRM are supplementary sources. BMKG and Open-Meteo can be switched off with `ENABLE_BMKG=false` and `ENABLE_OPENMETEO=false`.
+
+## Architecture
 
 ```
-Flutter (web / Android)  ->  Backend Node (Fastify, TypeScript)  ->  MAGMA API
+Flutter (web / Android)  ->  Node backend (Fastify, TypeScript)  ->  MAGMA API
         |                           |                             ->  BMKG, Open-Meteo
-        | peta                      +-> /api/safe-points -> layanan titik aman (C#)
-        v                                                     -> Overpass (OpenStreetMap), OSRM
+        | map tiles                 +-> /api/safe-points -> safe points service (C#)
+        v                                                     -> Overpass (OSM), OSRM
   OpenTopoMap / OpenStreetMap
 ```
 
-| Bagian | Teknologi |
+| Part | Technology |
 |---|---|
-| Aplikasi | Flutter 3 (web dan Android), font Inter dan Plus Jakarta Sans dibundel |
-| Backend | Node 20+, Fastify, Zod, cache TTL di memori |
-| Layanan titik aman | C# (ASP.NET Core 8), tanpa paket NuGet pihak ketiga |
-| Produksi | Docker Compose, Caddy (HTTPS otomatis) |
+| App | Flutter 3.38 (web and Android), Inter and Plus Jakarta Sans bundled |
+| Backend | Node 20+, Fastify, Zod, in-memory TTL cache |
+| Safe points service | C# (ASP.NET Core 8), no third-party NuGet packages |
+| Production | Docker Compose, Caddy (automatic HTTPS) |
 
-## Menjalankan untuk pengembangan
+## Running it
 
-Prasyarat: Flutter SDK, Node 20+. Layanan titik aman (C#) dijalankan lewat Docker Compose; tanpa `SAFE_POINTS_URL`, fitur titik kumpul dinonaktifkan.
+Requirements: Flutter SDK and Node 20+. The safe points service (C#) runs through Docker Compose. Without `SAFE_POINTS_URL` the assembly point feature is disabled.
 
-### 1. Mode data tiruan (tanpa backend dan tanpa kunci MAGMA)
+### Mock data (no backend, no MAGMA key)
 
 ```bash
 cd app
@@ -58,91 +75,86 @@ flutter pub get
 flutter run -d chrome --web-port 5000
 ```
 
-Tanpa `API_BASE`, aplikasi memakai data tiruan dan menampilkan pita "MODE DATA TIRUAN".
+Without `API_BASE` the app uses mock data and shows a mock data banner.
 
-### 2. Dengan data MAGMA sungguhan
+### Real MAGMA data
 
 Terminal A, backend:
 
 ```bash
 cd backend
-cp ../.env.example .env     # isi MAGMA_APP_ID dan MAGMA_SECRET_KEY dari panitia
+cp ../.env.example .env     # fill MAGMA_APP_ID and MAGMA_SECRET_KEY from the organisers
 npm install
 npm run dev                 # http://localhost:8080
 ```
 
-Terminal B, aplikasi:
+Terminal B, app:
 
 ```bash
 cd app
 flutter run -d chrome --web-port 5000 --dart-define=API_BASE=http://localhost:8080
 ```
 
-Pakai `--web-port 5000`: `CORS_ORIGINS` bawaan hanya mengizinkan `localhost:5000` dan `localhost:8080`.
+Use `--web-port 5000`: the default `CORS_ORIGINS` only allows `localhost:5000` and `localhost:8080`.
 
-`backend/.env` berisi kredensial tim. Jangan di-commit dan jangan dibagikan di luar tim.
+`backend/.env` holds the team's credentials. Never commit it.
 
-### Tes
+### Tests
 
 ```bash
 cd app && flutter test && flutter analyze
 cd backend && npm test && npm run typecheck
+cd safepoints && dotnet test
 ```
 
-### Build dan deploy
+### Build and deploy
 
 ```bash
-API_BASE=https://domain-anda.id ./scripts/build-web.sh
-SITE_ADDRESS=domain-anda.id docker compose up -d --build
+API_BASE=https://your-domain.example ./scripts/build-web.sh
+SITE_ADDRESS=your-domain.example docker compose up -d --build
 
-# APK Android (satu berkas per jenis prosesor, jauh lebih kecil)
-cd app && flutter build apk --release --split-per-abi --dart-define=API_BASE=https://domain-anda.id
+# Android APK (one file per CPU type, much smaller)
+cd app && flutter build apk --release --split-per-abi --dart-define=API_BASE=https://your-domain.example
 ```
 
-Caddy menyajikan aplikasi web dan meneruskan `/api/*` ke backend pada domain yang sama. Berkas rahasia (`backend/.env`, token MAGMA) tidak ikut ke repositori. Jangan menjalankan `docker compose down -v`: volume ikut terhapus bersama cache token MAGMA, dan login dibatasi 1x per jam.
+Caddy serves the web app and forwards `/api/*` to the backend on the same domain. Do not run `docker compose down -v`: it deletes the volume that holds the cached MAGMA token, and logins are limited to one per hour.
 
-## Struktur folder
+## Repository layout
 
 ```
-app/        Aplikasi Flutter (lib/ui, lib/models, lib/state, lib/data, test/)
-backend/    Proxy MAGMA, BMKG, Open-Meteo, geofence (src/routes, src/magma, cache, tes vitest)
-safepoints/ Layanan titik aman C# (SafePoints.Api, SafePoints.Tests)
+app/        Flutter app (lib/ui, lib/models, lib/state, lib/data, test/)
+backend/    MAGMA, BMKG and Open-Meteo proxy, geofence (src/routes, src/magma, tests with vitest)
+safepoints/ C# safe points service (SafePoints.Api, SafePoints.Tests)
 deploy/     Caddyfile
-docs/       Kontrak layanan titik aman, jobs, demo, komponen, pengumpulan
-img/        Tangkapan layar README, mockup desain
+docs/       Submission material, components and licenses, AI usage, demo
+img/        README screenshots, design mockups
 scripts/    build-web.sh
 ```
 
-## Batas yang perlu diketahui
+## Known limits
 
-- Teks MAGMA kadang terpotong di sumbernya dan ditampilkan apa adanya.
-- Lingkaran bahaya gunung api adalah penyederhanaan dari teks rekomendasi, bukan zona resmi.
-- Titik kumpul dari OpenStreetMap bisa kosong atau memuat tempat berteduh biasa; bukan rekomendasi evakuasi.
-- Wilayah menurut MAGMA bisa berbeda dari kota yang dipilih; layar menyebut sumbernya.
-- Lapisan WMS MAGMA di peta dimatikan secara bawaan (`ENABLE_WMS`) karena belum terbukti tergambar.
-- Notifikasi (kejadian dan lingkaran bahaya) tidak menggantikan peringatan resmi. Notifikasi lingkaran bahaya hanya selama aplikasi terbuka.
-- Kredensial MAGMA berakhir sekitar 13 sampai 14 Des 2026. Sesudahnya data dari server bisa berupa cache berlabel "data lama".
+- MAGMA text is sometimes cut off at the source (for example ending in "b*"). It is shown as received.
+- The danger circle is a simplification of the recommendation text, not an official zone.
+- Assembly points from OpenStreetMap can be missing or unnamed, and are not an evacuation recommendation.
+- The region name from MAGMA can differ from the city you picked. The screen states where each name comes from.
+- The official MAGMA map layers (WMS) are wired into the map, but we could not confirm that the tiles draw on every network. If a layer shows nothing, treat it as unavailable.
+- Notifications do not replace official alerts. The danger circle alert only works while the app is open.
+- The MAGMA credential issued to the team expires around 13 to 14 Dec 2026. After that, data from the server may be cached and labelled "old data".
+- Not built: per-region offline maps, and danger circle alerts while the app is closed (they need "always" location permission).
 
-## Rencana
+## Submission material
 
-Lihat [`docs/rencana-perbaikan.md`](docs/rencana-perbaikan.md). Yang belum ada:
+Where to find the documentation, component list, vulnerability scan results, AI usage and demo is listed in [`docs/pengumpulan.md`](docs/pengumpulan.md) (in Indonesian).
 
-- Peta offline per wilayah.
-- Notifikasi lingkaran bahaya saat aplikasi tertutup (butuh izin lokasi "sepanjang waktu").
+## Data sources and attribution
 
-Mockup desain awal ada di folder [`img/`](img) (`01-beranda`, `02-titik-kumpul`, `03-offline`, `04-web-desktop`); itu rancangan, bukan tangkapan layar.
+- Hazard data: MAGMA Indonesia, PVMBG.
+- Extra earthquakes: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika).
+- Rain and wind forecasts: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0, free for non-commercial use).
+- Map and assembly points: © OpenStreetMap contributors (ODbL). Topographic map: OpenTopoMap (CC-BY-SA), SRTM data. Walking routes: OSRM.
+- Fonts Inter and Plus Jakarta Sans: SIL Open Font License 1.1, licenses in `app/assets/fonts/`.
+- Third-party components and their licenses: [`docs/komponen.md`](docs/komponen.md).
 
-## Bahan pengumpulan
+## License
 
-Letak dokumentasi, daftar komponen, hasil pemindaian kerentanan, penggunaan AI, dan demonstrasi ada di [`docs/pengumpulan.md`](docs/pengumpulan.md).
-
-## Sumber data dan atribusi
-
-- Data kebencanaan: MAGMA Indonesia, PVMBG.
-- Gempa tambahan: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika).
-- Prakiraan hujan dan angin: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0, gratis untuk nonkomersial).
-- Peta dan titik kumpul: © OpenStreetMap contributors (ODbL). Peta topografi: OpenTopoMap (CC-BY-SA), data SRTM. Rute jalan kaki: OSRM.
-- Font Inter dan Plus Jakarta Sans: SIL Open Font License 1.1, lisensinya ada di `app/assets/fonts/`.
-- Daftar komponen dan lisensinya: [`docs/komponen.md`](docs/komponen.md).
-
-Lisensi kode proyek ini belum ditentukan.
+MIT. See [LICENSE](LICENSE).
