@@ -168,6 +168,7 @@ scripts/    build-web.sh
 - Assembly points from OpenStreetMap can be missing or unnamed, and are not an evacuation recommendation.
 - The region name from MAGMA can differ from the city you picked. The screen states where each name comes from.
 - Official MAGMA map layers (WMS) are requested through `/api/map-layer/wms` so web and Android use the same path and browser CORS does not block direct requests. The backend only forwards known layer names and caches successful PNGs. If MAGMA blocks or times out requests from the server, choose the separately labeled InaRISK BNPB baseline layers; these are hazard indices, not operational zones or warnings.
+- If the API cannot be reached (MAGMA blocking our server's IP, the team's MAGMA credential expiring around 13 to 14 Dec 2026, or the server being down), the app shows a labelled archive snapshot. Explanation for judges: [docs/kendala-akses-api.md](docs/kendala-akses-api.md).
 - Notifications do not replace official alerts. The danger circle alert only works while the app is open.
 - The MAGMA credential issued to the team expires around 13 to 14 Dec 2026. After that, data from the server may be cached and labelled "old data".
 - Not built: per-region offline maps, and danger circle alerts while the app is closed (they need "always" location permission).
