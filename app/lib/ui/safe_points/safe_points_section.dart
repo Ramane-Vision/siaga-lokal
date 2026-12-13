@@ -142,7 +142,7 @@ class _SafePointsSectionState extends State<SafePointsSection> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 12,
                 children: [
-                  Text(first.name ?? 'Titik tanpa nama', style: titleStyle(22, weight: FontWeight.w600)),
+                  Text(first.name ?? 'Titik kumpul (OpenStreetMap)', style: titleStyle(22, weight: FontWeight.w600)),
                   ExcludeSemantics(child: Text(distanceLabel(first.distanceM), style: headlineStyle(32, color: kTeal))),
                 ],
               ),
