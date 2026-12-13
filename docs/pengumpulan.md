@@ -13,7 +13,7 @@ Tabel ini adalah petunjuknya. Kolom "Status" ditulis apa adanya: yang belum ada 
 | Daftar komponen dan dependensi (nama, versi, sumber, lisensi) | [`docs/komponen.md`](komponen.md) | ada, lengkap: layanan C#, 94 paket Flutter (`pubspec.lock`), paket produksi backend Node, font, dan layanan luar. 13 paket Flutter ditandai lisensinya belum terverifikasi |
 | Pemindaian kerentanan dependensi | [`docs/audit/npm-audit-backend.txt`](audit/npm-audit-backend.txt) | ada: `npm audit` backend dan pemindaian OSV untuk paket Flutter dan Node ([`pemindaian-osv-flutter-dan-node.txt`](audit/pemindaian-osv-flutter-dan-node.txt)) |
 | Daftar asisten AI dan kegunaannya | [`docs/penggunaan-ai.md`](penggunaan-ai.md) | ada bagian Nopal (Claude Code, Claude, Antigravity, Gemini, Stitch) dan Arifin; bagian El belum diisi |
-| Surat pernyataan pengalihan hak ekonomi (ditandatangani semua anggota) | disimpan di luar repositori (memuat tanda tangan dan NIM) | PDF siap dengan tanda tangan 3 anggota (13 Des 2026); diunggah langsung ke formulir, tidak ke repositori publik |
+| Surat pernyataan pengalihan hak ekonomi (ditandatangani semua anggota) | disimpan di luar repositori (memuat tanda tangan dan NIM) | PDF siap dengan tanda tangan 3 anggota (13 Des 2026). Panitia menyatakan di grup WhatsApp peserta (13 Des 2026, sekitar 19.10) bahwa surat ini tidak menjadi syarat karena mengikuti kompetisi dianggap setuju, dan boleh dimasukkan ke repositori. Formulir tidak memiliki kolom unggah. Tidak dimasukkan ke repositori publik karena memuat tanda tangan dan NIM |
 
 ## Alamat aplikasi
 
