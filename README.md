@@ -23,7 +23,7 @@ Live instance: https://siagalokal.dev (web build, HTTPS). The earlier address ht
 - **Assembly points with walking routes.** Points come from OpenStreetMap, routes from OSRM, and each point is checked against MAGMA's zones. Coverage of OpenStreetMap in Indonesia is uneven and some points are ordinary shelters, so this list is not an evacuation recommendation.
 - **Latest events.** Newest eruption (with photo), VONA, earthquake and ground movement reports from MAGMA, a daily activity report per volcano, and earthquakes from BMKG. Every item carries its source and the age of the data. Volcano status is shown per level.
 - **Weather.** Rain and wind at the location from Open-Meteo, labelled as a model forecast, not a warning.
-- **Village Safety Card (Kartu Siaga Desa).** One page with the recorded zones, the age of the data and a QR code for the location. It can be shared or saved as a PDF.
+- **Community Safety Card (Kartu Siaga Warga).** One page with the recorded zones, the age of the data and a QR code for the location. It can be shared or saved as a PDF.
 - **Offline.** The last result is stored on the device and is labelled "old data" when it is older than 30 minutes or comes from cache.
 - **Local notifications** for new events. Off until switched on, checked roughly every 15 minutes, so they can be late. They do not replace official alerts.
 - **Accessibility.** Tap targets of at least 48 px, text scaling up to 160%, and animations follow the reduce-motion setting.

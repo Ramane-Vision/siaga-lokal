@@ -45,7 +45,7 @@ Lisensi dibaca dari berkas LICENSE tiap paket di cache pub, 13 Des 2026. Daftar 
 
 | Paket | Versi | Lisensi | Dipakai untuk |
 |---|---|---|---|
-| qr_flutter | 4.1.0 | BSD-3-Clause | Kode QR `geo:` di Kartu Siaga Desa |
+| qr_flutter | 4.1.0 | BSD-3-Clause | Kode QR `geo:` di Kartu Siaga Warga |
 | share_plus | 13.3.1 | BSD-3-Clause (teks LICENSE paket) | Bagikan ringkasan kartu |
 | printing | 5.14.3 | Apache-2.0 | Cetak atau simpan PDF kartu |
 | pdf | 3.12.0 | Apache-2.0 | Membuat PDF kartu |
@@ -60,6 +60,7 @@ Lisensi dibaca dari berkas LICENSE tiap paket di cache pub, 13 Des 2026. Daftar 
 | Layanan | Lisensi data | Catatan pemakaian |
 |---|---|---|
 | OpenTopoMap | CC-BY-SA 3.0 (peta), data OSM ODbL dan SRTM | Atribusi tampil di peta. Server dikelola sukarelawan dengan batas pemakaian; cukup untuk demo, produksi perlu server ubin sendiri |
+| InaRISK BNPB (ImageServer publik) | Lisensi data belum diverifikasi; sumber dicantumkan di peta | Empat lapisan indeks bahaya dasar (gunung api, gempa, tsunami, longsor), dimuat langsung oleh perangkat sebagai lapisan cadangan. Bukan data operasional MAGMA dan bukan peringatan. Perlu konfirmasi syarat pemakaian BNPB sebelum dipakai di luar demo |
 
 | BMKG Data Terbuka | Sesuai ketentuan BMKG, wajib mencantumkan sumber | Gempa terbaru dan dirasakan, lewat backend Node (cache 2 menit). Matikan dengan `ENABLE_BMKG=false` |
 | Open-Meteo | Data CC BY 4.0, gratis untuk nonkomersial | Prakiraan hujan dan angin, lewat backend Node (cache 30 menit, koordinat dibulatkan ~1 km). Matikan dengan `ENABLE_OPENMETEO=false` |

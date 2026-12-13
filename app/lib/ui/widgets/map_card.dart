@@ -199,7 +199,7 @@ class _MapCardState extends State<MapCard> {
                                 : TileLayer(
                                     key: ValueKey(layer.wmsName),
                                     tileProvider: _probe,
-                                    wmsOptions: WMSTileLayerOptions(baseUrl: '$kWmsBaseUrl?', layers: [layer.wmsName]),
+                                    wmsOptions: WMSTileLayerOptions(baseUrl: '$kWmsDirectUrl?', layers: [layer.wmsName]),
                                     userAgentPackageName: 'id.siagalokal.siaga_lokal',
                                     keepBuffer: 0,
                                     panBuffer: 0,
@@ -425,8 +425,6 @@ class _MapCardState extends State<MapCard> {
               if (!_legendHidden) ...[
                 if (layer.isInaRisk)
                   Text('Raster indeks bahaya InaRISK BNPB; bukan zona operasional atau peringatan real-time.', style: small)
-                else if (_layerFailed)
-                  Text('Legenda ikut belum dapat dimuat karena server MAGMA tidak menjawab.', style: small)
                 else
                   Image.network(
                     layer.legendUrl,
