@@ -177,6 +177,21 @@ String inaRiskTileUrl(String service, int z, int x, int y, {int tileSize = 256})
   ).toString();
 }
 
+/// Ubin InaRISK lewat cache backend kita. BNPB lambat dan kadang tidak menjawab; backend menyimpan ubin
+/// yang pernah dimuat sehingga tetap tersedia. Tanpa backend (mode contoh) pemanggil memakai [inaRiskTileUrl].
+String? inaRiskProxyTileUrl(String service, int z, int x, int y) {
+  if (kApiBase.isEmpty) return null;
+  if (!kInaRiskServices.contains(service) || z < 0 || z > 19 || x < 0 || y < 0) {
+    throw ArgumentError('InaRISK tile parameter is not allowed');
+  }
+  return Uri.parse('${kApiBase.replaceFirst(RegExp(r'/$'), '')}/api/inarisk/tile').replace(queryParameters: {
+    'layer': service,
+    'z': '$z',
+    'x': '$x',
+    'y': '$y',
+  }).toString();
+}
+
 /// Prakiraan gerakan tanah bulanan: peta ZKGT PVMBG ditumpuk curah hujan BMKG (kata panitia).
 /// Format nama: `prakiraan_{tahun 4 digit}_{bulan tanpa nol di depan}`.
 MapLayerDef forecastLayer(DateTime now) => MapLayerDef(
