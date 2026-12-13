@@ -13,13 +13,12 @@ Dokumen ini menjelaskan satu hal: **jika aplikasi Siaga Lokal tidak dapat mengam
 
 ## Penyebab yang mungkin
 
-### 1. Server MAGMA menolak permintaan dari server kami (terjadi pada 13 Des 2026)
+### 1. Lapisan peta MAGMA (WMS) bergantung pada server `vsi.esdm.go.id`
 
-- Server aplikasi kami (VPS) mulai menerima respons **HTTP 403 "Request Rejected"** dari `vsi.esdm.go.id`, host yang melayani **lapisan peta resmi MAGMA (WMS)**. Isi penolakannya menyebut adanya aktivitas yang dianggap mencurigakan pada perangkat atau jaringan.
-- Akibatnya enam lapisan peta MAGMA (rawan gunung api, zona rekomendasi, rawan gempa bumi, rawan tsunami, potensi tsunami, kerentanan gerakan tanah) tidak termuat lewat server kami. Di jaringan perangkat tertentu, lapisan masih bisa dimuat langsung dari perangkat (jalur cadangan); di jaringan lain tetap gagal.
-- Pada saat yang sama, **API data MAGMA dengan token kami tetap menjawab** (status gunung api, laporan, VONA).
-- **Dugaan kami (belum terbukti):** permintaan ubin peta dari server kami terlalu rapat sehingga alamat IP server dianggap mencurigakan oleh sistem pengaman MAGMA. Kami tidak mencoba menembus pemblokiran itu.
-- Tindakan kami: permintaan ke MAGMA dibatasi **paling cepat sekali per jam** per kunci data (termasuk ubin peta), menu lapisan memberi catatan "Server MAGMA belum menjawab dari jaringan ini", dan lapisan **InaRISK BNPB** (indeks bahaya dasar, berlabel terpisah) tetap tersedia sebagai pengganti.
+- Pada 13 Des 2026 sempat tercatat respons **HTTP 403 "Request Rejected"** dari `vsi.esdm.go.id` ke server kami. Pemeriksaan ulang malam harinya: ketujuh lapisan MAGMA kembali menghasilkan gambar lewat proxy server (`/api/map-layer/wms`), dan aplikasi sekarang memakai proxy itu lebih dulu, dengan jalur langsung dari perangkat sebagai cadangan.
+- Bila 403 terulang, lapisan MAGMA tidak termuat dan legenda menyembunyikan dirinya dengan pesan jelas; lapisan **InaRISK BNPB** (berlabel terpisah, lewat cache server) tetap tersedia sebagai pengganti.
+- **Dugaan kami (belum terbukti):** permintaan ubin yang terlalu rapat membuat alamat IP server dianggap mencurigakan. Kami tidak mencoba menembus pemblokiran.
+- **API data MAGMA dengan token kami berjalan terpisah** dari WMS (status gunung api, laporan, VONA).
 
 ### 2. Kredensial MAGMA tim berakhir sekitar 13 sampai 14 Des 2026
 
